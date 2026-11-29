@@ -57,26 +57,26 @@ void UiSmokeTest::selectionAndRoute() {
 
     QCOMPARE(lineList->count(), 2);
 
-    // 点击红线中点，应选中第 1 条线路并启用编辑按钮。
-    const QPoint redPoint = view->mapFromScene(QPointF(-0.5, 0.0));
+    // 点击第 1 条线路（NE-EAST-CENTRAL-NORTH）中点。
+    const QPoint redPoint = view->mapFromScene(QPointF(1.0, -0.5));
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, redPoint);
     QCOMPARE(lineList->currentRow(), 0);
     QVERIFY(editButton->isEnabled());
 
-    // 点击蓝线中点，应切换到第 2 条线路。
-    const QPoint bluePoint = view->mapFromScene(QPointF(0.0, -0.5));
+    // 点击第 2 条线路（WEST-CENTRAL-SOUTH-SE）中点。
+    const QPoint bluePoint = view->mapFromScene(QPointF(-0.5, 0.0));
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, bluePoint);
     QCOMPARE(lineList->currentRow(), 1);
 
     // 查询 WEST -> SE，结果面板应出现行程信息。
     fromCombo->setCurrentIndex(fromCombo->findData(QStringLiteral("WEST")));
-    toCombo->setCurrentIndex(toCombo->findData(QStringLiteral("SE")));
+    toCombo->setCurrentIndex(toCombo->findData(QStringLiteral("NE")));
     routeButton->click();
     const QString text = routeOutput->toPlainText();
     QVERIFY2(text.contains("Arrive"), qPrintable(text));
     QVERIFY2(text.contains("Transfers"), qPrintable(text));
-    QVERIFY2(text.contains("Red"), qPrintable(text));
-    QVERIFY2(text.contains("Blue"), qPrintable(text));
+    QVERIFY2(text.contains("Planned 1"), qPrintable(text));
+    QVERIFY2(text.contains("Planned 2"), qPrintable(text));
 }
 
 void UiSmokeTest::editingWorkflow() {

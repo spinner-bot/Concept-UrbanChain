@@ -23,7 +23,6 @@
 #include "edit/editor.h"
 #include "ui/language.h"
 #include "ui/map_scene.h"
-#include "ui/station_item.h"
 
 namespace uc {
 namespace {
@@ -184,11 +183,6 @@ void MapView::drawBackground(QPainter* painter, const QRectF& rect) {
     scene_->paintNetwork(painter, rect);
 }
 
-void MapView::drawForeground(QPainter* painter, const QRectF& rect) {
-    scene_->paintOverlay(painter, rect);
-    QGraphicsView::drawForeground(painter, rect);
-}
-
 void MapView::wheelEvent(QWheelEvent* event) {
     const double factor = std::pow(1.0015, static_cast<double>(event->angleDelta().y()));
     const double next = transform().m11() * factor;
@@ -200,15 +194,10 @@ void MapView::wheelEvent(QWheelEvent* event) {
     event->accept();
 }
 
-StationItem* MapView::stationAt(const QPoint& viewPosition) const {
-    QGraphicsItem* item = itemAt(viewPosition);
-    while (item != nullptr) {
-        if (auto* station = dynamic_cast<StationItem*>(item)) {
-            return station;
-        }
-        item = item->parentItem();
-    }
-    return nullptr;
+int MapView::stationIndexAt(const QPoint& viewPosition) const {
+    const QPointF scenePos = mapToScene(viewPosition);
+    const double scale = std::max(0.0001, transform().m11());
+    return scene_->stationAt(scenePos, 7.0 / scale);
 }
 
 void MapView::createStationAt(const QPointF& scenePos) {
@@ -340,13 +329,13 @@ void MapView::deleteEdge(int edgeIndex) {
 
 void MapView::handleLeftPress(const QPoint& viewPosition) {
     const QPointF scenePos = mapToScene(viewPosition);
-    StationItem* station = stationAt(viewPosition);
+    const int stationIndex = stationIndexAt(viewPosition);
     std::string error;
 
     switch (mode_) {
         case EditMode::Select: {
-            if (station != nullptr) {
-                const int index = station->stationIndex();
+            if (stationIndex >= 0) {
+                const int index = stationIndex;
                 scene_->setSelectedStation(index);
                 if (selectedLine_ != -1) {
                     selectedLine_ = -1;
@@ -357,7 +346,8 @@ void MapView::handleLeftPress(const QPoint& viewPosition) {
                 dragMoved_ = false;
                 dragStation_ = index;
                 dragStartScene_ = scenePos;
-                dragStationStart_ = station->pos();
+                dragStationStart_ = QPointF(editor_.network().map().station(index).position.x,
+                                            -editor_.network().map().station(index).position.y);
                 scene_->setDraggingStation(index, dragStationStart_);
             } else {
                 const int line = scene_->lineAt(scenePos, hitThreshold(*this, 12.0));
@@ -370,7 +360,7 @@ void MapView::handleLeftPress(const QPoint& viewPosition) {
             break;
         }
         case EditMode::AddStation: {
-            if (station != nullptr) {
+            if (stationIndex >= 0) {
                 notifyStatus(L("Click an empty area to place a station"));
                 break;
             }
@@ -378,20 +368,20 @@ void MapView::handleLeftPress(const QPoint& viewPosition) {
             break;
         }
         case EditMode::AddEdge: {
-            if (station == nullptr) {
+            if (stationIndex < 0) {
                 pendingStation_ = -1;
                 scene_->clearPreview();
                 notifyStatus(L("Click the first station"));
                 break;
             }
             if (pendingStation_ < 0) {
-                pendingStation_ = station->stationIndex();
+                pendingStation_ = stationIndex;
                 scene_->setPreview(scenePos, pendingStation_, -1);
                 notifyStatus(L("Click the second station"));
                 break;
             }
             const int first = pendingStation_;
-            const int second = station->stationIndex();
+            const int second = stationIndex;
             pendingStation_ = -1;
             if (first == second) {
                 scene_->clearPreview();
@@ -408,7 +398,7 @@ void MapView::handleLeftPress(const QPoint& viewPosition) {
             break;
         }
         case EditMode::DrawLine: {
-            if (station == nullptr) {
+            if (stationIndex < 0) {
                 notifyStatus(L("Click a station to add it to the line"));
                 break;
             }
@@ -419,7 +409,7 @@ void MapView::handleLeftPress(const QPoint& viewPosition) {
                     break;
                 }
             }
-            if (!editor_.appendStop(activeLine_, station->stationIndex(), &error)) {
+            if (!editor_.appendStop(activeLine_, stationIndex, &error)) {
                 notifyStatus(fromUtf8(error));
                 break;
             }
@@ -431,8 +421,8 @@ void MapView::handleLeftPress(const QPoint& viewPosition) {
             break;
         }
         case EditMode::Delete: {
-            if (station != nullptr) {
-                deleteStation(station->stationIndex());
+            if (stationIndex >= 0) {
+                deleteStation(stationIndex);
                 break;
             }
             const int line = scene_->lineAt(scenePos, hitThreshold(*this, 12.0));
@@ -453,17 +443,16 @@ void MapView::handleLeftPress(const QPoint& viewPosition) {
 
 void MapView::showContextMenu(const QPoint& viewPosition, const QPoint& globalPosition) {
     const QPointF scenePos = mapToScene(viewPosition);
-    StationItem* station = stationAt(viewPosition);
-    const int line = station == nullptr
+    const int stationIndex = stationIndexAt(viewPosition);
+    const int line = stationIndex < 0
                          ? scene_->lineAt(scenePos, hitThreshold(*this, 12.0))
                          : -1;
-    const int edge = station == nullptr && line < 0
+    const int edge = stationIndex < 0 && line < 0
                          ? scene_->edgeAt(scenePos, hitThreshold(*this, 10.0))
                          : -1;
 
     QMenu menu(this);
-    if (station != nullptr) {
-        const int stationIndex = station->stationIndex();
+    if (stationIndex >= 0) {
         QAction* renameAction = menu.addAction(L("Rename Station..."));
         QAction* deleteAction = menu.addAction(L("Delete Station"));
         QAction* chosen = menu.exec(globalPosition);
@@ -537,7 +526,6 @@ void MapView::mouseMoveEvent(QMouseEvent* event) {
             dragMoved_ = true;
         }
         const QPointF visualPosition = dragStationStart_ + delta;
-        scene_->setStationVisualPosition(dragStation_, visualPosition);
         scene_->setDraggingStation(dragStation_, visualPosition);
         event->accept();
         return;
@@ -588,8 +576,9 @@ void MapView::mouseDoubleClickEvent(QMouseEvent* event) {
             return;
         }
         if (mode_ == EditMode::Select) {
-            if (StationItem* station = stationAt(event->pos())) {
-                renameStationDialog(station->stationIndex());
+            const int stationIndex = stationIndexAt(event->pos());
+            if (stationIndex >= 0) {
+                renameStationDialog(stationIndex);
                 event->accept();
                 return;
             }

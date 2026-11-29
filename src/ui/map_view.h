@@ -18,7 +18,6 @@ namespace uc {
 
 class Editor;
 class MapScene;
-class StationItem;
 
 enum class EditMode {
     Select,
@@ -50,6 +49,7 @@ public:
     void setSelectionCallback(std::function<void(int)> callback);
 
 protected:
+    void drawBackground(QPainter* painter, const QRectF& rect) override;
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
@@ -57,11 +57,9 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
-    void drawBackground(QPainter* painter, const QRectF& rect) override;
-    void drawForeground(QPainter* painter, const QRectF& rect) override;
 
 private:
-    StationItem* stationAt(const QPoint& viewPosition) const;
+    int stationIndexAt(const QPoint& viewPosition) const;
     void handleLeftPress(const QPoint& viewPosition);
     void createStationAt(const QPointF& scenePos);
     void renameStationDialog(int stationIndex);

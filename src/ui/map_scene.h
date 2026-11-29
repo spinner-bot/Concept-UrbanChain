@@ -1,20 +1,16 @@
 #pragma once
 
 #include <QGraphicsScene>
-#include <QPainterPath>
 #include <QPointF>
 
-#include "core/map.h"
-#include "core/types.h"
-#include "ds/dynamic_array.h"
+#include "scene/canvas_controller.h"
+#include "scene/scene_types.h"
 
 namespace uc {
 
 class Editor;
-class Line;
-class Network;
-class StationItem;
 
+// Qt 渲染适配器：只负责把虚拟画布画到 QGraphicsScene。
 class MapScene : public QGraphicsScene {
 public:
     explicit MapScene(Editor& editor, QObject* parent = nullptr);
@@ -27,20 +23,17 @@ public:
     void setSelectedLine(int lineIndex);
     int selectedLine() const { return selectedLine_; }
 
-    void setPreview(const QPointF& scenePos, int pendingStation, int activeLine);
+    void setPreview(const QPointF& canvasPos, int pendingStation, int activeLine);
     void clearPreview();
 
-    StationItem* stationItem(int stationIndex) const;
-    void setStationVisualPosition(int stationIndex, const QPointF& position);
-    void setDraggingStation(int stationIndex, const QPointF& scenePosition);
+    void setDraggingStation(int stationIndex, const QPointF& canvasPosition);
     void clearDraggingStation();
 
-    // 返回距离 scenePos 最近且在 threshold 内的线路索引，未命中返回 -1。
-    int lineAt(const QPointF& scenePos, double threshold) const;
-    // 返回距离 scenePos 最近且在 threshold 内的区间索引，未命中返回 -1。
-    int edgeAt(const QPointF& scenePos, double threshold) const;
+    // 命中检测在虚拟画布上完成，不依赖 QGraphicsItem。
+    int stationAt(const QPointF& canvasPos, double radius) const;
+    int lineAt(const QPointF& canvasPos, double threshold) const;
+    int edgeAt(const QPointF& canvasPos, double threshold) const;
 
-    // 供 QGraphicsView 的绘制回调使用。
     void paintNetwork(QPainter* painter, const QRectF& rect) const;
     void paintOverlay(QPainter* painter, const QRectF& rect) const;
 
@@ -49,13 +42,12 @@ protected:
     void drawForeground(QPainter* painter, const QRectF& rect) override;
 
 private:
-    QPointF displayPoint(const Network& network, Index station) const;
-    DynamicArray<Vec2> lineSamples(const Line& line) const;
-    QPainterPath buildLinePath(const Line& line, const QPointF* extra = nullptr) const;
-    void paintBackgroundFeatures(QPainter* painter, const Map& map) const;
+    void rebuild();
+    void rebuildSceneRect();
 
     Editor& editor_;
-    DynamicArray<StationItem*> stationItems_;
+    scene::SceneSnapshot snapshot_;
+    scene::CanvasController controller_;
     int selectedStation_ = -1;
     int selectedLine_ = -1;
     int draggedStation_ = -1;

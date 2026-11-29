@@ -870,9 +870,9 @@ footer .big{font-family:var(--serif);font-style:italic;font-size:30px;color:rgba
       <h3><span class="h3n">5.3</span>聚类数量与距离衰减参数</h3>
       <p>当 \(K>1\) 时，强制：</p>
       <div class="fx" data-label="Constraint">
-        \[ \beta=0 \]
+        \[ \beta=1 \]
       </div>
-      <p>即多聚类模式下不额外施加距离衰减，需求由站点权重直接决定。当 \(K=1\) 时，\(\beta\) 可以作为独立参数配置。</p>
+      <p>即多聚类模式下采用一次距离衰减。当 \(K=1\) 时，\(\beta\) 可以作为独立参数配置。</p>
 
       <h3><span class="h3n">5.4</span>待定义事项</h3>
       <div class="callout warn">

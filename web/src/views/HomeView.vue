@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { useTheme } from '@/composables/useTheme'
+import WindowControls from '@/components/WindowControls.vue'
 
 const { theme, toggleTheme } = useTheme()
 </script>
@@ -17,7 +18,7 @@ const { theme, toggleTheme } = useTheme()
 <template>
   <div class="home">
     <div class="home-grid" aria-hidden="true" />
-    <header class="home-nav">
+    <header class="home-nav" data-tauri-drag-region>
       <div class="brand">
         <div class="brand-mark">UC</div>
         <div class="brand-copy">
@@ -35,6 +36,7 @@ const { theme, toggleTheme } = useTheme()
           <Moon v-else :size="16" />
         </button>
       </div>
+      <WindowControls />
     </header>
 
     <main class="home-main">

@@ -19,6 +19,7 @@ import {
 import MapCanvas from '@/components/MapCanvas.vue'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
 import { useTheme } from '@/composables/useTheme'
+import WindowControls from '@/components/WindowControls.vue'
 
 interface StationMeta {
   index: number
@@ -201,7 +202,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="app-shell">
-    <header class="topbar">
+    <header class="topbar" data-tauri-drag-region>
       <RouterLink class="brand brand-link" to="/">
         <div class="brand-mark">UC</div>
         <div class="brand-copy">
@@ -228,6 +229,7 @@ onBeforeUnmount(() => {
         <Sun v-if="theme === 'dark'" :size="16" />
         <Moon v-else :size="16" />
       </button>
+      <WindowControls />
     </header>
 
     <aside class="left-rail" aria-label="工具">

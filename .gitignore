@@ -12,3 +12,7 @@ cmake-build-*/
 *.ilk
 
 aqtinstall.log
+
+# Web
+web/node_modules/
+web/dist/

@@ -52,10 +52,20 @@ async function loadScene() {
   loading.value = true
   errorMessage.value = ''
   try {
+    if ('__TAURI_INTERNALS__' in window) {
+      const { invoke } = await import('@tauri-apps/api/core')
+      const json = await invoke<string>('load_scene', {
+        mapPath: 'data/city60.cuc4m',
+        linesPath: 'data/city60.cuc3l',
+      })
+      scene.value = JSON.parse(json) as SceneSnapshot
+      statusText.value = '示例城市已加载 · C++ sidecar'
+      return
+    }
     const response = await fetch('/demo-scene.json')
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     scene.value = (await response.json()) as SceneSnapshot
-    statusText.value = '示例城市已加载'
+    statusText.value = '示例城市已加载 · 静态场景'
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = '场景加载失败'

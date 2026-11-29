@@ -494,7 +494,7 @@ dist[s] = 0; heap.push(0, s)
       <div class="formula rv" data-label="Gravity">
         <span class="eq">q<sub>ij</sub> = <span class="frac"><span class="top">w<sub>i</sub> · w<sub>j</sub></span><span class="bot">d<sub>ij</sub><sup>β</sup></span></span></span>
       </div>
-      <p class="rv">其中 \(w_i\) 是站点权重，\(d_{ij}\) 是欧氏距离，\(\beta\) 是距离衰减指数。多簇时默认强制 \(\beta=1\)。OD 矩阵对称，必要时归一化。</p>
+      <p class="rv">其中 \(w_i\) 是站点权重，\(d_{ij}\) 是欧氏距离，\(\beta\) 是距离衰减指数。多簇时默认强制 \(\beta=0\)。OD 矩阵对称，必要时归一化。</p>
 
       <h3 class="rv"><span class="n">2.4</span>时间相关最短路</h3>
       <p class="rv">评价 R3/R4/R5 时，路径不只看距离，还要看运营时间：</p>
@@ -586,7 +586,7 @@ dist[s] = 0; heap.push(0, s)
       <div class="formula rv" data-label="OD Demand">
         <span class="eq">q<sub>ij</sub> = w<sub>i</sub>w<sub>j</sub> / d<sub>ij</sub><sup>β</sup></span>
       </div>
-      <p class="rv">其中 \(d_{ij}\) 是欧氏距离，\(\beta\) 是衰减指数。多簇时默认 \(\beta=1\)，避免距离衰减与聚类结构重复放大。</p>
+      <p class="rv">其中 \(d_{ij}\) 是欧氏距离，\(\beta\) 是衰减指数。多簇时默认 \(\beta=0\)，不额外施加距离衰减。</p>
       <ul class="rv">
         <li>矩阵对称：\(q_{ij}=q_{ji}\)；</li>
         <li>对角线为 0；</li>

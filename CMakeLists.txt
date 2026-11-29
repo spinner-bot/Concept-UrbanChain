@@ -38,11 +38,12 @@ target_link_libraries(uc_plan PUBLIC uc_core)
 add_library(uc_scene STATIC
     src/scene/scene_builder.cpp
     src/scene/canvas_controller.cpp
+    src/scene/scene_json.cpp
 )
 target_link_libraries(uc_scene PUBLIC uc_core)
 
 add_executable(plan_lab tools/plan_lab.cpp)
-target_link_libraries(plan_lab PRIVATE uc_plan)
+target_link_libraries(plan_lab PRIVATE uc_plan uc_scene)
 
 option(UC_BUILD_GUI "Build the Qt Widgets GUI" ON)
 if(UC_BUILD_GUI)

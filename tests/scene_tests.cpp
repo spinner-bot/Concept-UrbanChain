@@ -4,6 +4,7 @@
 #include "core/network.h"
 #include "scene/canvas_controller.h"
 #include "scene/scene_builder.h"
+#include "scene/scene_json.h"
 
 namespace {
 
@@ -108,6 +109,12 @@ void testSnapshotAndHitTest() {
     const uc::scene::HitResult empty = controller.hitTest(
         uc::Vec2{5.0, 40.0}, 0.1, 1.0, 1.0);
     CHECK(empty.kind == uc::scene::SemanticKind::None);
+
+    const std::string json = uc::scene::sceneToJson(snapshot);
+    CHECK(json.find("\"version\":1") != std::string::npos);
+    CHECK(json.find("\"kind\":\"circle\"") != std::string::npos);
+    CHECK(json.find("\"kind\":\"station\"") != std::string::npos);
+    CHECK(json.find("\"role\":\"line\"") != std::string::npos);
 }
 
 void testCoordinateConversion() {

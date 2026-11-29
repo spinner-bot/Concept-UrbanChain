@@ -35,6 +35,12 @@ add_library(uc_plan STATIC
 )
 target_link_libraries(uc_plan PUBLIC uc_core)
 
+add_library(uc_scene STATIC
+    src/scene/scene_builder.cpp
+    src/scene/canvas_controller.cpp
+)
+target_link_libraries(uc_scene PUBLIC uc_core)
+
 add_executable(plan_lab tools/plan_lab.cpp)
 target_link_libraries(plan_lab PRIVATE uc_plan)
 
@@ -49,11 +55,11 @@ if(UC_BUILD_GUI)
             src/ui/main_window.cpp
             src/ui/map_view.cpp
             src/ui/map_scene.cpp
-            src/ui/station_item.cpp
+            src/ui/qt_scene_renderer.cpp
             src/ui/line_dialog.cpp
             src/ui/transfer_dialog.cpp
         )
-        target_link_libraries(uc_ui PUBLIC uc_core Qt6::Widgets)
+        target_link_libraries(uc_ui PUBLIC uc_core uc_scene Qt6::Widgets)
 
         add_executable(urbanchain WIN32 src/ui/main.cpp)
         target_link_libraries(urbanchain PRIVATE uc_ui)
@@ -97,6 +103,10 @@ enable_testing()
 add_executable(uc_tests tests/test_main.cpp)
 target_link_libraries(uc_tests PRIVATE uc_core)
 add_test(NAME uc_tests COMMAND uc_tests)
+
+add_executable(uc_scene_tests tests/scene_tests.cpp)
+target_link_libraries(uc_scene_tests PRIVATE uc_scene)
+add_test(NAME uc_scene_tests COMMAND uc_scene_tests)
 
 add_executable(uc_plan_tests tests/plan_tests.cpp)
 target_link_libraries(uc_plan_tests PRIVATE uc_plan)

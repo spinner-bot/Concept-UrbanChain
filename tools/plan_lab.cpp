@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -22,6 +23,8 @@
 #include "plan/evaluator.h"
 #include "plan/search.h"
 #include "plan/weights.h"
+#include "scene/scene_builder.h"
+#include "scene/scene_json.h"
 
 using namespace uc;
 using namespace uc::plan;
@@ -789,6 +792,29 @@ void modePlanFile(const std::string& mapPath, const std::string& outLinesPath,
     auditNetwork(output, 3, 8);
 }
 
+void modeExportScene(const std::string& mapPath, const std::string& linePath,
+                    const std::string& outPath) {
+    Network network;
+    std::string error;
+    if (!io::loadMap(mapPath, network.map(), &error)) {
+        std::cout << "map load failed: " << error << '\n';
+        return;
+    }
+    if (!io::loadLines(linePath, network, &error)) {
+        std::cout << "line load failed: " << error << '\n';
+        return;
+    }
+    const scene::SceneSnapshot snapshot = scene::buildScene(network);
+    std::ofstream output(outPath, std::ios::binary | std::ios::trunc);
+    if (!output) {
+        std::cout << "cannot write scene file: " << outPath << '\n';
+        return;
+    }
+    output << scene::sceneToJson(snapshot);
+    std::cout << "scene exported: " << outPath << " layers=" << snapshot.layers.size()
+              << '\n';
+}
+
 void modeCorridors(const std::string& mapPath, const std::string& linePath,
                    double corridorEdgeRatio) {
     Map map;
@@ -927,6 +953,7 @@ int main(int argc, char** argv) {
     std::string mapPath = "data/demo.cuc4m";
     std::string linePath = "data/demo.cuc3l";
     std::string outMapPath = "data/city_planned.cuc4m";
+    std::string outScenePath = "web/public/demo-scene.json";
     std::string outLinesPath = "data/city_demo_planned.cuc3l";
 
     for (int i = 2; i < argc; ++i) {
@@ -1004,6 +1031,8 @@ int main(int argc, char** argv) {
             outLinesPath = argv[++i];
         } else if (arg == "--out-map" && i + 1 < argc) {
             outMapPath = argv[++i];
+        } else if (arg == "--out-scene" && i + 1 < argc) {
+            outScenePath = argv[++i];
         }
     }
 
@@ -1034,6 +1063,8 @@ int main(int argc, char** argv) {
         modeAudit(mapPath, linePath, shortThreshold);
     } else if (mode == "check-map") {
         modeCheckMap(mapPath);
+    } else if (mode == "export-scene") {
+        modeExportScene(mapPath, linePath, outScenePath);
     } else if (mode == "corridors") {
         modeCorridors(mapPath, linePath, corridorEdgeRatio);
     } else if (mode == "demo") {

@@ -42,6 +42,9 @@ add_library(uc_scene STATIC
 )
 target_link_libraries(uc_scene PUBLIC uc_core)
 
+add_executable(uc_sidecar tools/uc_sidecar.cpp)
+target_link_libraries(uc_sidecar PRIVATE uc_scene uc_core)
+
 add_executable(plan_lab tools/plan_lab.cpp)
 target_link_libraries(plan_lab PRIVATE uc_plan uc_scene)
 

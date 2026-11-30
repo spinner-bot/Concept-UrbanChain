@@ -1,0 +1,582 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { ArrowLeftRight, Clock3, Footprints, Route as RouteIcon, Search, TrainFront } from 'lucide-vue-next'
+import type { CityDocument, RouteOption } from '@/api/desktop'
+
+const props = defineProps<{
+  document: CityDocument | null
+  routes: RouteOption[]
+  busy: boolean
+  preference: string
+  activeIndex: number
+}>()
+
+const emit = defineEmits<{
+  (event: 'search', value: { from: number; to: number; departSec: number }): void
+  (event: 'preference', value: string): void
+  (event: 'selectRoute', value: number): void
+  (event: 'clear'): void
+}>()
+
+const from = ref(0)
+const to = ref(1)
+const departTime = ref('08:00')
+
+const stations = computed(() => props.document?.stations ?? [])
+const lines = computed(() => props.document?.lines ?? [])
+
+const preferences = [
+  { id: 'recommended', label: '推荐' },
+  { id: 'time', label: '时间短' },
+  { id: 'transfers', label: '换乘少' },
+  { id: 'walk', label: '走路少' },
+]
+
+const ranked = computed(() => {
+  const items = props.routes.map((route, index) => ({ route, index }))
+  const score = (route: RouteOption) => {
+    if (props.preference === 'time') return route.totalSec
+    if (props.preference === 'transfers') {
+      return route.transfers * 100000 + route.totalSec
+    }
+    if (props.preference === 'walk') {
+      return route.walkSec * 100000 + route.totalSec
+    }
+    return route.totalSec + route.transfers * 150 + route.walkSec * 0.4
+  }
+  return items.sort((a, b) => score(a.route) - score(b.route))
+})
+
+const fastestIndex = computed(() => {
+  let best = -1
+  let bestTime = Infinity
+  props.routes.forEach((route, index) => {
+    if (route.totalSec < bestTime) {
+      bestTime = route.totalSec
+      best = index
+    }
+  })
+  return best
+})
+
+const fewestIndex = computed(() => {
+  let best = -1
+  let bestTransfers = Infinity
+  props.routes.forEach((route, index) => {
+    if (route.transfers < bestTransfers) {
+      bestTransfers = route.transfers
+      best = index
+    }
+  })
+  return best
+})
+
+const leastWalkIndex = computed(() => {
+  let best = -1
+  let bestWalk = Infinity
+  props.routes.forEach((route, index) => {
+    if (route.walkSec < bestWalk) {
+      bestWalk = route.walkSec
+      best = index
+    }
+  })
+  return best
+})
+
+function formatDuration(seconds: number): string {
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return `${minutes} 分钟`
+  const hours = Math.floor(minutes / 60)
+  return `${hours} 小时 ${minutes % 60} 分`
+}
+
+function formatTime(seconds: number): string {
+  const total = Math.round(seconds) % 86400
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
+
+function lineOf(index: number) {
+  return lines.value.find((line) => line.index === index)
+}
+
+function stationName(index: number) {
+  return stations.value.find((station) => station.index === index)?.name ?? `S${index}`
+}
+
+function swap() {
+  const value = from.value
+  from.value = to.value
+  to.value = value
+}
+
+function search() {
+  if (from.value === to.value) return
+  const [hours, minutes] = departTime.value.split(':').map(Number)
+  const departSec = (hours || 0) * 3600 + (minutes || 0) * 60
+  emit('search', { from: from.value, to: to.value, departSec })
+}
+
+function tagsFor(index: number): string[] {
+  const tags: string[] = []
+  if (index === ranked.value[0]?.index) tags.push('推荐')
+  if (index === fastestIndex.value) tags.push('最快')
+  if (index === fewestIndex.value && props.routes[index].transfers < 2) tags.push('换乘少')
+  if (index === leastWalkIndex.value) tags.push('走路少')
+  return tags
+}
+</script>
+
+<template>
+  <aside class="nav-panel">
+    <div class="panel-head">
+      <div>
+        <span class="eyebrow">NAVIGATION</span>
+        <h2>路线导航</h2>
+      </div>
+      <RouteIcon :size="17" class="head-icon" />
+    </div>
+
+    <div class="panel-body">
+      <div class="search-card">
+        <div class="endpoint">
+          <span class="dot origin" />
+          <select v-model.number="from" aria-label="起点">
+            <option v-for="station in stations" :key="station.index" :value="station.index">
+              {{ station.name }}
+            </option>
+          </select>
+        </div>
+        <div class="endpoint">
+          <span class="dot target" />
+          <select v-model.number="to" aria-label="终点">
+            <option v-for="station in stations" :key="station.index" :value="station.index">
+              {{ station.name }}
+            </option>
+          </select>
+          <button type="button" class="swap" title="交换起终点" @click="swap">
+            <ArrowLeftRight :size="13" />
+          </button>
+        </div>
+        <div class="search-row">
+          <label class="time-field">
+            <Clock3 :size="13" />
+            <input v-model="departTime" type="time" />
+          </label>
+          <button type="button" class="search-button" :disabled="busy || from === to" @click="search">
+            <Search :size="14" />
+            {{ busy ? '计算中…' : '查询路线' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="preference-row">
+        <button
+          v-for="item in preferences"
+          :key="item.id"
+          type="button"
+          class="preference"
+          :class="{ active: preference === item.id }"
+          @click="emit('preference', item.id)"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
+      <div v-if="routes.length" class="route-list">
+        <div class="route-list-head">
+          <span>{{ routes.length }} 条候选路线</span>
+          <button type="button" class="clear-button" @click="emit('clear')">清除</button>
+        </div>
+        <button
+          v-for="item in ranked"
+          :key="item.index"
+          type="button"
+          class="route-card"
+          :class="{ active: activeIndex === item.index }"
+          @click="emit('selectRoute', item.index)"
+        >
+          <div class="route-top">
+            <strong>{{ formatDuration(item.route.totalSec) }}</strong>
+            <span class="route-time">{{ formatTime(item.route.legs[0]?.boardTime ?? 0) }}</span>
+          </div>
+          <div class="route-metrics">
+            <span><TrainFront :size="11" /> {{ item.route.transfers }} 次换乘</span>
+            <span><Footprints :size="11" /> {{ Math.round(item.route.walkSec / 60) }} 分步行</span>
+          </div>
+          <div class="route-tags">
+            <span v-for="tag in tagsFor(item.index)" :key="tag">{{ tag }}</span>
+          </div>
+          <div class="leg-list">
+            <div v-for="(leg, legIndex) in item.route.legs" :key="legIndex" class="leg-row">
+              <span
+                class="leg-line"
+                :style="{ background: lineOf(leg.line)?.color ?? '#3ce6d2' }"
+              >
+                {{ lineOf(leg.line)?.name ?? `L${leg.line + 1}` }}
+              </span>
+              <span class="leg-stations">
+                {{ stationName(leg.fromStation) }} → {{ stationName(leg.toStation) }}
+              </span>
+            </div>
+          </div>
+        </button>
+      </div>
+      <div v-else class="empty-hint">
+        {{ busy ? '正在搜索候选路线…' : '选择起终点并查询，地图会高亮涉及线路、站点与换乘站。' }}
+      </div>
+
+      <div class="section-label">线网</div>
+      <div class="detail-card">
+        <div class="detail-row"><span>线路</span><b>{{ lines.length }}</b></div>
+        <div class="detail-row"><span>站点</span><b>{{ stations.length }}</b></div>
+      </div>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.nav-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface-1);
+  border-left: 1px solid var(--border);
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+
+.panel-head h2 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.head-icon {
+  color: var(--text-3);
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 28px;
+}
+
+.search-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.endpoint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot.origin {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(60, 230, 210, 0.6);
+}
+
+.dot.target {
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 200, 87, 0.5);
+}
+
+.endpoint select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.endpoint select:focus {
+  outline: 0;
+  border-color: var(--accent);
+}
+
+.swap {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-3);
+}
+
+.swap:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.search-row {
+  display: flex;
+  gap: 7px;
+  margin-top: 3px;
+}
+
+.time-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-3);
+}
+
+.time-field input {
+  width: 64px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.search-button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #04201d;
+  font-size: 11.5px;
+  font-weight: 650;
+  transition: var(--transition);
+}
+
+.search-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.search-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.preference-row {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+}
+
+.preference {
+  flex: 1;
+  padding: 6px 4px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 10.5px;
+  transition: var(--transition);
+}
+
+.preference:hover {
+  color: var(--text-2);
+}
+
+.preference.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.route-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.route-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+
+.clear-button {
+  color: var(--text-3);
+  font-size: 10px;
+}
+
+.clear-button:hover {
+  color: var(--danger);
+}
+
+.route-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: left;
+  transition: var(--transition);
+}
+
+.route-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+
+.route-card.active {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 87, 0.25);
+}
+
+.route-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.route-top strong {
+  font-size: 15px;
+  font-weight: 640;
+}
+
+.route-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.route-metrics {
+  display: flex;
+  gap: 12px;
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.route-metrics span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.route-tags {
+  display: flex;
+  gap: 5px;
+}
+
+.route-tags span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 200, 87, 0.13);
+  color: var(--amber);
+  font-size: 9px;
+}
+
+.leg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+}
+
+.leg-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.leg-line {
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #071018;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.leg-stations {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-label {
+  margin: 16px 0 8px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.detail-row b {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.empty-hint {
+  padding: 16px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+</style>

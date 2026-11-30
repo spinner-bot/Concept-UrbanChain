@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import {
   Command,
   Layers,
@@ -19,6 +19,7 @@ import {
 import MapCanvas from '@/components/MapCanvas.vue'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
 import { useTheme } from '@/composables/useTheme'
+import { findCity } from '@/api/cities'
 import WindowControls from '@/components/WindowControls.vue'
 
 interface StationMeta {
@@ -40,6 +41,9 @@ const loading = ref(true)
 const errorMessage = ref('')
 const selection = ref<HitResult | null>(null)
 const { theme, toggleTheme } = useTheme()
+const route = useRoute()
+const cityId = typeof route.query.city === 'string' ? route.query.city : 'city60'
+const cityName = ref('示例城市 · city60')
 const zoom = ref(1)
 const pointer = ref({ x: 0, y: 0 })
 const fps = ref(0)
@@ -52,20 +56,23 @@ async function loadScene() {
   loading.value = true
   errorMessage.value = ''
   try {
-    if ('__TAURI_INTERNALS__' in window) {
+    const city = await findCity(cityId).catch(() => null)
+    if (city) cityName.value = city.name
+    if ('__TAURI_INTERNALS__' in window && city?.legacyMap && city?.legacyLines) {
       const { invoke } = await import('@tauri-apps/api/core')
       const json = await invoke<string>('load_scene', {
-        mapPath: 'data/city60.cuc4m',
-        linesPath: 'data/city60.cuc3l',
+        mapPath: city.legacyMap,
+        linesPath: city.legacyLines,
       })
       scene.value = JSON.parse(json) as SceneSnapshot
-      statusText.value = '示例城市已加载 · C++ sidecar'
+      statusText.value = `${city.name} 已加载 · C++ sidecar`
       return
     }
-    const response = await fetch('/demo-scene.json')
+    const scenePath = city?.scene || '/demo-scene.json'
+    const response = await fetch(scenePath)
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     scene.value = (await response.json()) as SceneSnapshot
-    statusText.value = '示例城市已加载 · 静态场景'
+    statusText.value = `${city?.name ?? '示例城市'} 已加载 · 静态场景`
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = '场景加载失败'
@@ -223,7 +230,7 @@ onBeforeUnmount(() => {
       <div class="crumbs">
         <RouterLink to="/">城市库</RouterLink>
         <span>/</span>
-        <b>示例城市 · city60</b>
+        <b>{{ cityName }}</b>
       </div>
       <div class="mode-tabs">
         <button class="mode-tab" disabled title="v5 创作模式将在后续阶段开放">创作</button>

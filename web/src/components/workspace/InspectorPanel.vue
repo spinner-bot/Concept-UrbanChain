@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Copy, Eye, EyeOff, Lock, Sparkles, Trash2, Unlock } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import {
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Eye,
+  EyeOff,
+  Lock,
+  Sparkles,
+  Trash2,
+  Unlock,
+} from 'lucide-vue-next'
 import type {
   CityDocument,
   ElementMeta,
@@ -33,6 +43,33 @@ const emit = defineEmits<{
 const elements = computed(() => props.document?.elements ?? [])
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+
+const collapsedGroups = ref<string[]>([])
+
+const groupedElements = computed(() => {
+  const groups = new Map<string, ElementMeta[]>()
+  for (const element of elements.value) {
+    const key = element.type
+    const list = groups.get(key)
+    if (list) list.push(element)
+    else groups.set(key, [element])
+  }
+  return [...groups.entries()]
+    .map(([key, items]) => ({ key, items }))
+    .sort((left, right) => left.key.localeCompare(right.key))
+})
+
+function isGroupCollapsed(key: string): boolean {
+  return collapsedGroups.value.includes(key)
+}
+
+function toggleGroup(key: string) {
+  if (isGroupCollapsed(key)) {
+    collapsedGroups.value = collapsedGroups.value.filter((item) => item !== key)
+  } else {
+    collapsedGroups.value = [...collapsedGroups.value, key]
+  }
+}
 
 const selectedElement = computed<ElementMeta | null>(() => {
   if (props.selection?.kind !== 'background') return null
@@ -180,43 +217,55 @@ function renameElement(element: ElementMeta, event: Event) {
         <div class="section-label">
           <span>{{ t('元素') }} · {{ elements.length }}</span>
         </div>
-        <div class="item-list">
-          <div
-            v-for="element in elements"
-            :key="element.index"
-            class="item-row"
-            role="button"
-            tabindex="0"
-            :class="{ active: selection?.kind === 'background' && selection.index === element.index }"
-            @click="select({ kind: 'background', index: element.index })"
-            @keydown.enter="select({ kind: 'background', index: element.index })"
-          >
-            <span
-              class="item-swatch"
-              :style="{ background: element.color ?? 'var(--surface-3)' }"
-            />
-            <span class="item-name">{{ elementLabel(element) }}</span>
-            <span class="item-kind">{{ t(typeLabels[element.type] ?? element.type) }}</span>
-            <span class="item-actions">
-              <button
-                type="button"
-                class="mini-button"
-                :title="element.visible ? '隐藏' : '显示'"
-                @click.stop="toggleVisible(element)"
+        <div class="element-groups">
+          <div v-for="group in groupedElements" :key="group.key" class="element-group">
+            <button type="button" class="group-head" @click="toggleGroup(group.key)">
+              <component
+                :is="isGroupCollapsed(group.key) ? ChevronRight : ChevronDown"
+                :size="13"
+              />
+              <span>{{ t(typeLabels[group.key] ?? group.key) }}</span>
+              <small>{{ group.items.length }}</small>
+            </button>
+            <div v-if="!isGroupCollapsed(group.key)" class="item-list">
+              <div
+                v-for="element in group.items"
+                :key="element.index"
+                class="item-row"
+                role="button"
+                tabindex="0"
+                :class="{ active: selection?.kind === 'background' && selection.index === element.index }"
+                @click="select({ kind: 'background', index: element.index })"
+                @keydown.enter="select({ kind: 'background', index: element.index })"
               >
-                <Eye v-if="element.visible" :size="13" />
-                <EyeOff v-else :size="13" />
-              </button>
-              <button
-                type="button"
-                class="mini-button"
-                :title="element.locked ? '解锁' : '锁定'"
-                @click.stop="toggleLocked(element)"
-              >
-                <Lock v-if="element.locked" :size="13" />
-                <Unlock v-else :size="13" />
-              </button>
-            </span>
+                <span
+                  class="item-swatch"
+                  :style="{ background: element.color ?? 'var(--surface-3)' }"
+                />
+                <span class="item-name">{{ elementLabel(element) }}</span>
+                <span class="item-kind">{{ element.geometry }}</span>
+                <span class="item-actions">
+                  <button
+                    type="button"
+                    class="mini-button"
+                    :title="element.visible ? '隐藏' : '显示'"
+                    @click.stop="toggleVisible(element)"
+                  >
+                    <Eye v-if="element.visible" :size="13" />
+                    <EyeOff v-else :size="13" />
+                  </button>
+                  <button
+                    type="button"
+                    class="mini-button"
+                    :title="element.locked ? '解锁' : '锁定'"
+                    @click.stop="toggleLocked(element)"
+                  >
+                    <Lock v-if="element.locked" :size="13" />
+                    <Unlock v-else :size="13" />
+                  </button>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
         <div v-if="elements.length === 0" class="empty-hint">
@@ -614,6 +663,41 @@ function renameElement(element: ElementMeta, event: Event) {
   border-radius: 999px;
   padding: 2px 8px;
   font-size: 9px;
+}
+
+.element-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.element-group {
+  border-radius: 8px;
+}
+
+.group-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: var(--text-2);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+
+.group-head:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.group-head small {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
 }
 
 .item-list {

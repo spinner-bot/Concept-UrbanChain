@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   ArrowRight,
   FolderOpen,
@@ -12,16 +12,56 @@ import {
 } from 'lucide-vue-next'
 import { useTheme } from '@/composables/useTheme'
 import { listCities, type CityInfo } from '@/api/cities'
+import { isDesktop, listCities as listDesktopCities } from '@/api/desktop'
 import WindowControls from '@/components/WindowControls.vue'
 
 const { theme, toggleTheme } = useTheme()
 const cities = ref<CityInfo[]>([])
+const scanning = ref(true)
+
+const featuredCity = computed(() => cities.value[0]?.id ?? 'city60')
+const totals = computed(() => {
+  let stations = 0
+  let lines = 0
+  for (const city of cities.value) {
+    stations += city.stationCount
+    lines += city.lineCount
+  }
+  return { stations, lines }
+})
+
+function mergeCatalog(remote: Awaited<ReturnType<typeof listDesktopCities>>): CityInfo[] {
+  return remote.map((city) => ({
+    id: city.id,
+    name: city.name,
+    stationCount: city.stationCount,
+    lineCount: city.lineCount,
+    nearestX: city.nearestX,
+    scene: `/cities/${city.id}.json`,
+    legacyMap: '',
+    legacyLines: '',
+  }))
+}
 
 onMounted(async () => {
   try {
+    if (isDesktop()) {
+      const remote = await listDesktopCities()
+      if (remote.length > 0) {
+        cities.value = mergeCatalog(remote)
+        scanning.value = false
+        return
+      }
+    }
     cities.value = await listCities()
   } catch {
-    cities.value = []
+    try {
+      cities.value = await listCities()
+    } catch {
+      cities.value = []
+    }
+  } finally {
+    scanning.value = false
   }
 })
 </script>
@@ -60,19 +100,20 @@ onMounted(async () => {
             让规划算法沿着真实需求生长出一张可解释的线网。
           </p>
           <div class="hero-actions">
-            <button class="primary-action" type="button" disabled title="创作模式将在下一阶段开放">
+            <RouterLink class="primary-action" :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'">
               <Plus :size="16" />
               开始创作
-            </button>
-            <RouterLink class="secondary-action" to="/studio">
+            </RouterLink>
+            <RouterLink class="secondary-action" :to="`/studio?city=${featuredCity}`">
               <FolderOpen :size="16" />
               打开示例城市
               <ArrowRight :size="14" />
             </RouterLink>
           </div>
           <div class="hero-meta">
-            <span><b>65</b> 站点</span>
-            <span><b>12</b> 线路</span>
+            <span><b>{{ totals.stations }}</b> 站点</span>
+            <span><b>{{ totals.lines }}</b> 线路</span>
+            <span><b>{{ cities.length }}</b> 城市包</span>
             <span><b>Canvas 2D</b> 渲染</span>
             <span><b>SceneSnapshot</b> 协议</span>
           </div>
@@ -120,7 +161,9 @@ onMounted(async () => {
           <div>
             <div class="eyebrow small"><span /> CITY LIBRARY</div>
             <h2>城市库</h2>
-            <p>本机城市包会出现在这里。当前先展示 v5 渲染纵向切片。</p>
+            <p>
+              {{ scanning ? '正在扫描本机城市包…' : `扫描 data/cities · 共 ${cities.length} 个城市包` }}
+            </p>
           </div>
           <button class="ghost-action" type="button" title="城市包导入将在下一阶段开放">
             <Upload :size="15" />
@@ -159,18 +202,21 @@ onMounted(async () => {
             <div class="city-open">进入预览 <ArrowRight :size="14" /></div>
           </RouterLink>
 
-          <div class="city-card empty">
+          <RouterLink
+            class="city-card empty"
+            :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'"
+          >
             <div class="city-thumb city-thumb-empty">
               <Plus :size="26" />
             </div>
             <div class="city-body">
               <div class="city-title">
                 <strong>新建城市</strong>
-                <span>later</span>
+                <span>new</span>
               </div>
               <p>创建空白 cuc5m 地图并进入创作模式。</p>
             </div>
-          </div>
+          </RouterLink>
         </div>
       </section>
     </main>

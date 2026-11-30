@@ -1,163 +1,289 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   Command,
-  Layers,
-  MapPin,
   Maximize2,
   Minus,
   Moon,
-  MousePointer2,
   Plus,
-  Route,
+  Redo2,
+  Save,
   Search,
   Sun,
-  TrainFront,
-  Waypoints,
+  Undo2,
 } from 'lucide-vue-next'
 import MapCanvas from '@/components/MapCanvas.vue'
-import type { HitResult, SceneSnapshot } from '@/scene/types'
+import WindowControls from '@/components/WindowControls.vue'
+import InspectorPanel from '@/components/workspace/InspectorPanel.vue'
+import NavigationPanel from '@/components/workspace/NavigationPanel.vue'
+import PlanDialog from '@/components/workspace/PlanDialog.vue'
+import type { PlanOptions } from '@/tools/plan'
+import ToolRail from '@/components/workspace/ToolRail.vue'
+import type { DraftShape } from '@/components/MapCanvas.vue'
 import { useTheme } from '@/composables/useTheme'
 import { findCity } from '@/api/cities'
-import WindowControls from '@/components/WindowControls.vue'
+import {
+  cityRoot,
+  findRoutes,
+  isDesktop,
+  listCities,
+  loadCity,
+  newCity,
+  runPlan,
+  saveCity,
+  sendCommand,
+  type CityDocument,
+  type ElementMeta,
+  type PlanMetrics,
+  type RouteOption,
+  type SidecarResponse,
+  type WorkspaceState,
+} from '@/api/desktop'
+import type { SceneHighlight } from '@/scene/renderer'
+import type { HitResult, SceneSnapshot } from '@/scene/types'
+import { findPreset, toolPresets, type ToolPreset } from '@/tools/presets'
 
-interface StationMeta {
-  index: number
-  name: string
-  x: number
-  y: number
-}
+type Mode = 'create' | 'plan' | 'preview'
 
-interface LineMeta {
-  index: number
-  color: string
-  pointCount: number
-}
+const route = useRoute()
+const { theme, toggleTheme } = useTheme()
+const desktop = isDesktop()
 
 const canvasRef = ref<InstanceType<typeof MapCanvas> | null>(null)
 const scene = ref<SceneSnapshot | null>(null)
-const loading = ref(true)
-const errorMessage = ref('')
+const document = ref<CityDocument | null>(null)
+const state = ref<WorkspaceState | null>(null)
+const metrics = ref<PlanMetrics | null>(null)
 const selection = ref<HitResult | null>(null)
-const { theme, toggleTheme } = useTheme()
-const route = useRoute()
-const cityId = typeof route.query.city === 'string' ? route.query.city : 'city60'
-const cityName = ref('示例城市 · city60')
+const mode = ref<Mode>('preview')
+const activeToolId = ref('select')
+const advanced = ref(false)
+const draft = ref<DraftShape | null>(null)
+const draftPresetId = ref<string | null>(null)
+const lineStops = ref<number[]>([])
+const loading = ref(true)
+const busy = ref(false)
+const planOpen = ref(false)
+const planRunning = ref(false)
+const errorMessage = ref('')
+const statusText = ref('')
+const cityPath = ref('')
+const cityId = ref('')
+const cityName = ref('尚未载入城市')
 const zoom = ref(1)
 const pointer = ref({ x: 0, y: 0 })
 const fps = ref(0)
-const inspectorTab = ref<'lines' | 'stations' | 'metrics'>('lines')
 const paletteOpen = ref(false)
 const paletteQuery = ref('')
-const statusText = ref('正在载入示例城市…')
+const navRoutes = ref<RouteOption[]>([])
+const navBusy = ref(false)
+const navPreference = ref('recommended')
+const navActive = ref(-1)
 
-async function loadScene() {
-  loading.value = true
+const activePreset = computed(() => findPreset(activeToolId.value) ?? toolPresets[0])
+const canEdit = computed(() => desktop && mode.value !== 'preview')
+
+const mapTool = computed(() => {
+  if (mode.value === 'preview') return 'select'
+  const base = activePreset.value.base
+  if (base === 'station') return 'station'
+  if (base === 'line') return 'line'
+  if (base === 'select') return 'select'
+  return 'draw'
+})
+
+const selectedElement = computed<ElementMeta | null>(() => {
+  if (selection.value?.kind !== 'background' || !document.value) return null
+  return document.value.elements.find((item) => item.index === selection.value?.index) ?? null
+})
+
+const editPoints = computed<[number, number][] | null>(() => {
+  if (mode.value !== 'create' || !selectedElement.value || selectedElement.value.locked) return null
+  // 文档使用地图坐标（y 向上），画布使用 (x, -y)。
+  return selectedElement.value.points.map(
+    ([x, y]) => [x, -y] as [number, number],
+  )
+})
+
+const navHighlight = computed<SceneHighlight | null>(() => {
+  if (navActive.value < 0) return null
+  const route = navRoutes.value[navActive.value]
+  if (!route) return null
+  const lines = new Set<number>()
+  const stations = new Set<number>()
+  for (const leg of route.legs) {
+    lines.add(leg.line)
+    stations.add(leg.fromStation)
+    stations.add(leg.toStation)
+  }
+  return { lines: [...lines], stations: [...stations] }
+})
+
+const draftHint = computed(() => {
+  if (!draft.value) return ''
+  if (lineStops.value.length > 0) {
+    return `线路草稿 · ${lineStops.value.length} 站 · 双击 / 右键 / Enter 完成`
+  }
+  const geometry = activePreset.value.geometry
+  const count = draft.value.points.length
+  return `${geometry === 'polygon' ? '多边形' : '折线'}草稿 · ${count} 点 · 双击 / 右键 / Enter 完成 · Backspace 删除上一点`
+})
+
+const canvasBackground = computed(() => (theme.value === 'dark' ? '#080d17' : '#eef2f8'))
+
+const modeLabel = computed(() => {
+  if (mode.value === 'create') return '创作'
+  if (mode.value === 'plan') return '规划'
+  return '预览'
+})
+
+function applyResponse(response: SidecarResponse, fit = false): boolean {
+  if (!response.ok) {
+    errorMessage.value = response.error ?? '操作失败'
+    statusText.value = errorMessage.value
+    return false
+  }
+  if (response.scene) scene.value = response.scene
+  if (response.document) document.value = response.document
+  if (response.state) {
+    state.value = response.state
+    if (response.state.meta.name) cityName.value = response.state.meta.name
+    if (response.state.meta.id) cityId.value = response.state.meta.id
+  }
+  if (response.metrics) metrics.value = response.metrics
   errorMessage.value = ''
+  if (fit) {
+    void nextTick(() => canvasRef.value?.fit())
+  }
+  return true
+}
+
+async function run(
+  name: string,
+  fields: Record<string, unknown> = {},
+): Promise<SidecarResponse | null> {
+  if (!desktop) return null
   try {
-    const city = await findCity(cityId).catch(() => null)
-    if (city) cityName.value = city.name
-    if ('__TAURI_INTERNALS__' in window && city?.legacyMap && city?.legacyLines) {
-      const { invoke } = await import('@tauri-apps/api/core')
-      const json = await invoke<string>('load_scene', {
-        mapPath: city.legacyMap,
-        linesPath: city.legacyLines,
-      })
-      scene.value = JSON.parse(json) as SceneSnapshot
-      statusText.value = `${city.name} 已加载 · C++ sidecar`
-      return
-    }
-    const scenePath = city?.scene || '/demo-scene.json'
-    const response = await fetch(scenePath)
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    scene.value = (await response.json()) as SceneSnapshot
-    statusText.value = `${city?.name ?? '示例城市'} 已加载 · 静态场景`
+    const response = await sendCommand(name, fields)
+    applyResponse(response)
+    return response
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
-    statusText.value = '场景加载失败'
+    statusText.value = errorMessage.value
+    return null
+  }
+}
+
+async function bootstrap() {
+  loading.value = true
+  errorMessage.value = ''
+  navRoutes.value = []
+  navActive.value = -1
+  try {
+    if (!desktop) {
+      const city = await findCity(
+        typeof route.query.city === 'string' ? route.query.city : 'city60',
+      ).catch(() => null)
+      cityName.value = city?.name ?? '示例城市'
+      const response = await fetch(city?.scene || '/demo-scene.json')
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      scene.value = (await response.json()) as SceneSnapshot
+      mode.value = 'preview'
+      statusText.value = '浏览器只读预览 · 编辑功能需在桌面端运行'
+      return
+    }
+
+    const wantsNew = route.query.new === '1'
+    if (wantsNew) {
+      const id = `city-${Date.now().toString(36)}`
+      const name = typeof route.query.name === 'string' ? route.query.name : '新建城市'
+      cityId.value = id
+      cityName.value = name
+      const response = await newCity(id, name)
+      applyResponse(response, true)
+      mode.value = 'create'
+      activeToolId.value = 'road'
+      statusText.value = '新城市已创建 · 从绘制道路或区域开始'
+      return
+    }
+
+    const wanted = typeof route.query.city === 'string' ? route.query.city : ''
+    if (!wanted) {
+      const response = await newCity('untitled', '未命名城市')
+      applyResponse(response, true)
+      mode.value = 'create'
+      activeToolId.value = 'road'
+      statusText.value = '空白城市 · 选择工具开始绘制'
+      return
+    }
+    const cities = await listCities()
+    const found = cities.find((city) => city.id === wanted)
+    if (!found) throw new Error(`城市不存在：${wanted}`)
+    cityPath.value = found.path
+    cityId.value = found.id
+    cityName.value = found.name
+    const response = await loadCity(found.path)
+    applyResponse(response, true)
+    const requestedMode = route.query.mode
+    mode.value =
+      requestedMode === 'create' || requestedMode === 'plan' ? requestedMode : 'preview'
+    statusText.value = `${found.name} 已载入 · C++ 核心`
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+    statusText.value = '城市载入失败'
   } finally {
     loading.value = false
   }
 }
 
-const stations = computed<StationMeta[]>(() => {
-  if (!scene.value) return []
-  const centers = new Map<number, [number, number]>()
-  const names = new Map<number, string>()
-  for (const layer of scene.value.layers) {
-    for (const primitive of layer.primitives) {
-      if (primitive.kind === 'circle' && primitive.semantic?.kind === 'station' && primitive.center) {
-        centers.set(primitive.semantic.index, primitive.center)
-      }
-      if (primitive.kind === 'text' && primitive.semantic?.kind === 'station') {
-        names.set(primitive.semantic.index, primitive.text ?? `S${primitive.semantic.index}`)
-      }
+async function saveDocument() {
+  if (!desktop) return
+  try {
+    let path = cityPath.value
+    if (!path) {
+      const root = await cityRoot()
+      const id = state.value?.meta.id || cityId.value || 'untitled'
+      path = `${root}/${id}`
     }
-  }
-  return Array.from(centers.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([index, center]) => ({
-      index,
-      name: names.get(index) ?? `S${index}`,
-      x: center[0],
-      y: center[1],
-    }))
-})
-
-const lines = computed<LineMeta[]>(() => {
-  if (!scene.value) return []
-  const result: LineMeta[] = []
-  for (const layer of scene.value.layers) {
-    for (const primitive of layer.primitives) {
-      if (
-        primitive.style.role === 'line' &&
-        primitive.semantic?.kind === 'line' &&
-        primitive.points
-      ) {
-        result.push({
-          index: primitive.semantic.index,
-          color: primitive.style.color ?? '#3ce6d2',
-          pointCount: primitive.points.length / 2,
-        })
-      }
+    const response = await saveCity(path)
+    if (applyResponse(response)) {
+      cityPath.value = path
+      statusText.value = `已保存到 ${path}`
     }
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+    statusText.value = errorMessage.value
   }
-  return result.sort((a, b) => a.index - b.index).filter(
-    (line, index, array) => array.findIndex((item) => item.index === line.index) === index,
-  )
-})
+}
 
-const selectedStation = computed(() =>
-  selection.value?.kind === 'station'
-    ? stations.value.find((station) => station.index === selection.value?.index) ?? null
-    : null,
-)
-const selectedLine = computed(() =>
-  selection.value?.kind === 'line'
-    ? lines.value.find((line) => line.index === selection.value?.index) ?? null
-    : null,
-)
+function setMode(next: Mode) {
+  if (next !== 'preview' && !desktop) {
+    statusText.value = '编辑功能需在桌面端运行'
+    return
+  }
+  cancelDraft()
+  selection.value = null
+  activeToolId.value = 'select'
+  if (next !== 'preview') navActive.value = -1
+  mode.value = next
+  if (next === 'plan') {
+    statusText.value = '规划模式 · 站点与线路编辑'
+  } else if (next === 'create') {
+    statusText.value = '创作模式 · 编辑背景地图'
+  } else {
+    statusText.value = '预览模式'
+  }
+}
 
-const paletteActions = computed(() => {
-  const query = paletteQuery.value.trim().toLowerCase()
-  const actions = [
-    { id: 'fit', label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
-    { id: 'theme', label: '切换主题', hint: 'T', run: toggleTheme },
-    { id: 'clear', label: '取消选择', hint: 'Esc', run: () => (selection.value = null) },
-    {
-      id: 'first-line',
-      label: '选择第一条线路',
-      hint: 'L',
-      run: () => {
-        const first = lines.value[0]
-        if (first) selection.value = { kind: 'line', index: first.index }
-      },
-    },
-  ]
-  if (!query) return actions
-  return actions.filter((action) => action.label.toLowerCase().includes(query))
-})
+function onToolSelect(preset: ToolPreset) {
+  cancelDraft()
+  activeToolId.value = preset.id
+  if (preset.base !== 'select') {
+    selection.value = null
+  }
+  statusText.value = `${preset.label}工具`
+}
 
 function onSelect(value: HitResult | null) {
   selection.value = value
@@ -165,11 +291,356 @@ function onSelect(value: HitResult | null) {
     statusText.value = '已取消选择'
     return
   }
-  if (value.kind === 'station') {
-    const station = stations.value.find((item) => item.index === value.index)
-    statusText.value = station ? `选中站点 ${station.name}` : '选中站点'
+  if (value.kind === 'background') {
+    const element = document.value?.elements.find((item) => item.index === value.index)
+    statusText.value = element?.name || `元素 #${value.index + 1}`
+  } else if (value.kind === 'station') {
+    const station = document.value?.stations.find((item) => item.index === value.index)
+    statusText.value = station ? `站点 ${station.name}` : '选中站点'
   } else if (value.kind === 'line') {
-    statusText.value = `选中线路 ${value.index + 1}`
+    const line = document.value?.lines.find((item) => item.index === value.index)
+    statusText.value = line ? `线路 ${line.name}` : '选中线路'
+  }
+}
+
+function nearestStation(x: number, y: number): { index: number; name: string } | null {
+  const stations = document.value?.stations ?? []
+  const threshold = 18 / Math.max(0.08, zoom.value)
+  let best: { index: number; name: string; distance: number } | null = null
+  for (const station of stations) {
+    const distance = Math.hypot(station.x - x, station.y - y)
+    if (distance <= threshold && (!best || distance < best.distance)) {
+      best = { index: station.index, name: station.name, distance }
+    }
+  }
+  return best
+}
+
+function dedupePoints(points: [number, number][]): [number, number][] {
+  const result: [number, number][] = []
+  for (const point of points) {
+    const last = result[result.length - 1]
+    if (!last || Math.hypot(last[0] - point[0], last[1] - point[1]) > 1e-9) {
+      result.push(point)
+    }
+  }
+  return result
+}
+
+async function addElementAndSelect(element: Record<string, unknown>) {
+  const response = await run('addElement', { element })
+  if (response?.ok && response.document) {
+    const index = response.document.elements.length - 1
+    selection.value = { kind: 'background', index }
+    statusText.value = '元素已创建'
+  }
+}
+
+async function addStationAt(x: number, y: number) {
+  const response = await run('addStation', {
+    name: '',
+    x: Math.round(x * 100) / 100,
+    y: Math.round(-y * 100) / 100,
+  })
+  if (response?.ok && response.document?.stations.length) {
+    const index = response.document.stations.length - 1
+    selection.value = { kind: 'station', index }
+    statusText.value = '站点已创建'
+  }
+}
+
+async function onMapClick(value: { x: number; y: number }) {
+  if (!canEdit.value) return
+  const preset = activePreset.value
+  if (preset.base === 'station') {
+    await addStationAt(value.x, value.y)
+    return
+  }
+  if (preset.base === 'line') {
+    handleLineClick(value.x, value.y)
+    return
+  }
+  if (preset.base === 'point') {
+    await addElementAndSelect({
+      preset: preset.preset,
+      type: preset.type,
+      geometry: 'point',
+      color: preset.color,
+      points: [[value.x, -value.y]],
+    })
+    return
+  }
+  if (!draft.value) {
+    draft.value = {
+      points: [[value.x, value.y]],
+      closed: preset.geometry === 'polygon',
+      color: preset.color,
+    }
+    draftPresetId.value = preset.id
+    return
+  }
+  if (preset.geometry === 'polygon' && draft.value.points.length >= 3) {
+    const first = draft.value.points[0]
+    if (Math.hypot(first[0] - value.x, first[1] - value.y) <= 12 / Math.max(0.08, zoom.value)) {
+      await finishDraft()
+      return
+    }
+  }
+  draft.value.points.push([value.x, value.y])
+}
+
+function handleLineClick(x: number, y: number) {
+  const station = nearestStation(x, -y)
+  if (!station) {
+    statusText.value = '请点击站点以连接线路'
+    return
+  }
+  let stops = [...lineStops.value]
+  if (stops.length === 0) {
+    stops = [station.index]
+  } else if (stops[stops.length - 1] === station.index) {
+    return
+  } else if (stops.includes(station.index)) {
+    stops = stops.slice(0, stops.indexOf(station.index) + 1)
+  } else {
+    stops.push(station.index)
+  }
+  lineStops.value = stops
+  const stations = document.value?.stations ?? []
+  const points = stops
+    .map((index) => stations.find((station) => station.index === index))
+    .filter((station): station is NonNullable<typeof station> => Boolean(station))
+    .map((station) => [station.x, -station.y] as [number, number])
+  draft.value = { points, closed: false, color: '#ffc857' }
+  draftPresetId.value = 'line-tool'
+}
+
+async function finishDraft() {
+  if (!draft.value) return
+  if (lineStops.value.length > 0) {
+    await finishLine()
+    return
+  }
+  const preset = draftPresetId.value ? findPreset(draftPresetId.value) : null
+  if (!preset) {
+    cancelDraft()
+    return
+  }
+  const points = dedupePoints(draft.value.points)
+  const minimum = preset.geometry === 'polygon' ? 3 : 2
+  if (points.length < minimum) {
+    statusText.value = `至少需要 ${minimum} 个点`
+    return
+  }
+  await addElementAndSelect({
+    preset: preset.preset,
+    type: preset.type,
+    geometry: preset.geometry,
+    color: preset.color,
+    width: preset.width,
+    points: points.map(([x, y]) => [x, -y]),
+  })
+  cancelDraft()
+  activeToolId.value = 'select'
+}
+
+async function finishLine() {
+  if (lineStops.value.length < 2) {
+    statusText.value = '线路至少需要两个站点'
+    cancelDraft()
+    return
+  }
+  const palette = ['#e4572e', '#2e86de', '#27ae60', '#8e44ad', '#d4a017', '#16a085']
+  const color = palette[(document.value?.lines.length ?? 0) % palette.length]
+  const response = await run('createLine', {
+    name: `线路 ${(document.value?.lines.length ?? 0) + 1}`,
+    color,
+    stops: [...lineStops.value],
+  })
+  if (response?.ok && response.document?.lines.length) {
+    selection.value = { kind: 'line', index: response.document.lines.length - 1 }
+    statusText.value = '线路已创建'
+  }
+  cancelDraft()
+  activeToolId.value = 'select'
+}
+
+async function onMapDoubleClick(value: { x: number; y: number }) {
+  if (!canEdit.value) return
+  if (draft.value) {
+    const last = draft.value.points[draft.value.points.length - 1]
+    if (!last || Math.hypot(last[0] - value.x, last[1] - value.y) > 1e-6) {
+      draft.value.points.push([value.x, value.y])
+    }
+    await finishDraft()
+    return
+  }
+  if (mode.value === 'create' && selectedElement.value) {
+    const points = selectedElement.value.points
+    const mapX = value.x
+    const mapY = -value.y
+    let bestIndex = -1
+    let bestDistance = Infinity
+    for (let i = 0; i + 1 < points.length; ++i) {
+      const distance = distanceToSegment(mapX, mapY, points[i], points[i + 1])
+      if (distance < bestDistance) {
+        bestDistance = distance
+        bestIndex = i
+      }
+    }
+    if (bestIndex >= 0 && bestDistance <= 20 / Math.max(0.08, zoom.value)) {
+      await run('insertVertex', {
+        element: selectedElement.value.index,
+        after: bestIndex,
+        x: value.x,
+        y: -value.y,
+      })
+      statusText.value = '已插入顶点'
+    }
+  }
+}
+
+function distanceToSegment(
+  x: number,
+  y: number,
+  a: [number, number],
+  b: [number, number],
+): number {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const lengthSquared = dx * dx + dy * dy
+  if (lengthSquared < 1e-12) return Math.hypot(x - a[0], y - a[1])
+  let t = ((x - a[0]) * dx + (y - a[1]) * dy) / lengthSquared
+  t = Math.max(0, Math.min(1, t))
+  return Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy))
+}
+
+function onMapContext() {
+  if (draft.value) {
+    void finishDraft()
+  }
+}
+
+async function onVertexContext(value: { vertex: number }) {
+  if (!selectedElement.value) return
+  const response = await run('removeVertex', {
+    element: selectedElement.value.index,
+    vertex: value.vertex,
+  })
+  if (response?.ok) statusText.value = '已删除顶点'
+}
+
+async function onMoveVertex(value: { vertex: number; x: number; y: number }) {
+  if (!selectedElement.value) return
+  await run('moveVertex', {
+    element: selectedElement.value.index,
+    vertex: value.vertex,
+    x: value.x,
+    y: -value.y,
+  })
+}
+
+async function onMoveStation(value: { index: number; x: number; y: number }) {
+  await run('moveStation', { index: value.index, x: value.x, y: -value.y })
+}
+
+function cancelDraft() {
+  draft.value = null
+  draftPresetId.value = null
+  lineStops.value = []
+}
+
+async function onInspectorCommand(name: string, fields: Record<string, unknown>) {
+  if (!canEdit.value) return
+  const response = await run(name, fields)
+  if (response?.ok) {
+    if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
+      selection.value = null
+    }
+    statusText.value = '已更新'
+  }
+}
+
+async function runPlanner(options: PlanOptions) {
+  planRunning.value = true
+  busy.value = true
+  statusText.value = '自动规划中…'
+  try {
+    const response = await runPlan({
+      speed: options.speed,
+      maxLines: options.maxLines,
+      clusters: options.clusters,
+      minCoverage: options.minCoverage,
+    })
+    if (applyResponse(response)) {
+      selection.value = null
+      navRoutes.value = []
+      navActive.value = -1
+      statusText.value = response.metrics
+        ? `规划完成 · ${response.metrics.lines} 条线路 · ${Math.round(response.metrics.elapsedMs)} ms`
+        : '规划完成'
+    }
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+    statusText.value = errorMessage.value
+  } finally {
+    planRunning.value = false
+    busy.value = false
+    planOpen.value = false
+  }
+}
+
+async function onRouteSearch(value: { from: number; to: number; departSec: number }) {
+  if (!desktop) return
+  navBusy.value = true
+  try {
+    const response = await findRoutes(value.from, value.to, value.departSec)
+    applyResponse(response)
+    if (response.ok) {
+      navRoutes.value = response.routes ?? []
+      navActive.value = navRoutes.value.length > 0 ? 0 : -1
+      statusText.value = navRoutes.value.length
+        ? `找到 ${navRoutes.value.length} 条候选路线`
+        : '没有可用路线'
+    }
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+    statusText.value = errorMessage.value
+  } finally {
+    navBusy.value = false
+  }
+}
+
+function onRouteSelect(index: number) {
+  navActive.value = index
+  const route = navRoutes.value[index]
+  if (route) {
+    const lineCount = new Set(route.legs.map((leg) => leg.line)).size
+    statusText.value = `路线 ${index + 1} · ${Math.round(route.totalSec / 60)} 分钟 · ${lineCount} 条线路`
+  }
+}
+
+function onRouteClear() {
+  navRoutes.value = []
+  navActive.value = -1
+  statusText.value = '已清除路线'
+}
+
+async function undo() {
+  if (!desktop) return
+  const response = await run('undo')
+  if (response?.ok) {
+    selection.value = null
+    statusText.value = '已撤销'
+  }
+}
+
+async function redo() {
+  if (!desktop) return
+  const response = await run('redo')
+  if (response?.ok) {
+    selection.value = null
+    statusText.value = '已重做'
   }
 }
 
@@ -185,6 +656,42 @@ function onFps(value: number) {
   fps.value = value
 }
 
+const paletteActions = computed(() => {
+  const query = paletteQuery.value.trim().toLowerCase()
+  const actions = [
+    { id: 'fit', label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
+    { id: 'theme', label: '切换主题', hint: 'T', run: toggleTheme },
+    { id: 'save', label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
+    { id: 'undo', label: '撤销', hint: 'Ctrl Z', run: () => void undo() },
+    { id: 'redo', label: '重做', hint: 'Ctrl ⇧ Z', run: () => void redo() },
+    {
+      id: 'plan',
+      label: '自动规划',
+      hint: 'P',
+      run: () => {
+        if (mode.value !== 'plan') setMode('plan')
+        planOpen.value = true
+      },
+    },
+    {
+      id: 'create-mode',
+      label: '切换到创作模式',
+      hint: '1',
+      run: () => setMode('create'),
+    },
+    {
+      id: 'preview-mode',
+      label: '切换到预览模式',
+      hint: '3',
+      run: () => setMode('preview'),
+    },
+    { id: 'deselect', label: '取消选择', hint: 'Esc', run: () => (selection.value = null) },
+    { id: 'clear-draft', label: '取消当前绘制', hint: 'Esc', run: cancelDraft },
+  ]
+  if (!query) return actions
+  return actions.filter((action) => action.label.toLowerCase().includes(query))
+})
+
 function openPalette() {
   paletteQuery.value = ''
   paletteOpen.value = true
@@ -196,20 +703,78 @@ function runAction(action: { run: () => void }) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  const editing =
+    target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT'
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
     openPalette()
-  } else if (event.key === 'Escape') {
+    return
+  }
+  if (editing) return
+  const modifier = event.ctrlKey || event.metaKey
+  if (modifier && event.key.toLowerCase() === 'z') {
+    event.preventDefault()
+    if (event.shiftKey) void redo()
+    else void undo()
+    return
+  }
+  if (modifier && event.key.toLowerCase() === 'y') {
+    event.preventDefault()
+    void redo()
+    return
+  }
+  if (modifier && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    void saveDocument()
+    return
+  }
+  if (event.key === 'Escape') {
     if (paletteOpen.value) paletteOpen.value = false
+    else if (draft.value) cancelDraft()
     else selection.value = null
-  } else if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey) {
-    if ((event.target as HTMLElement)?.tagName !== 'INPUT') canvasRef.value?.fit()
+    return
+  }
+  if (event.key === 'Enter' && draft.value) {
+    event.preventDefault()
+    void finishDraft()
+    return
+  }
+  if (event.key === 'Backspace' && draft.value) {
+    event.preventDefault()
+    if (lineStops.value.length > 0) {
+      lineStops.value.pop()
+      const stations = document.value?.stations ?? []
+      draft.value.points = lineStops.value
+        .map((index) => stations.find((station) => station.index === index))
+        .filter((station): station is NonNullable<typeof station> => Boolean(station))
+        .map((station) => [station.x, -station.y] as [number, number])
+    } else if (draft.value.points.length > 1) {
+      draft.value.points.pop()
+    } else {
+      cancelDraft()
+    }
+    return
+  }
+  if (event.key === 'Delete' && selection.value && canEdit.value) {
+    if (selection.value.kind === 'background') {
+      void run('removeElement', { index: selection.value.index })
+    } else if (selection.value.kind === 'station') {
+      void run('removeStation', { index: selection.value.index })
+    } else if (selection.value.kind === 'line') {
+      void run('removeLine', { line: selection.value.index })
+    }
+    selection.value = null
+    return
+  }
+  if (!modifier && event.key.toLowerCase() === 'f') {
+    canvasRef.value?.fit()
   }
 }
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  void loadScene()
+  void bootstrap()
 })
 
 onBeforeUnmount(() => {
@@ -218,7 +783,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="studio-shell">
     <header class="topbar" data-tauri-drag-region>
       <RouterLink class="brand brand-link" to="/">
         <div class="brand-mark">UC</div>
@@ -231,161 +796,176 @@ onBeforeUnmount(() => {
         <RouterLink to="/">城市库</RouterLink>
         <span>/</span>
         <b>{{ cityName }}</b>
+        <span v-if="state?.dirty" class="dirty-dot" title="有未保存修改" />
       </div>
       <div class="mode-tabs">
-        <button class="mode-tab" disabled title="v5 创作模式将在后续阶段开放">创作</button>
-        <button class="mode-tab" disabled title="v5 规划模式将在后续阶段开放">规划</button>
-        <button class="mode-tab active">预览</button>
+        <button
+          class="mode-tab"
+          :class="{ active: mode === 'create' }"
+          :disabled="!desktop"
+          @click="setMode('create')"
+        >
+          创作
+        </button>
+        <button
+          class="mode-tab"
+          :class="{ active: mode === 'plan' }"
+          :disabled="!desktop"
+          @click="setMode('plan')"
+        >
+          规划
+        </button>
+        <button class="mode-tab" :class="{ active: mode === 'preview' }" @click="setMode('preview')">
+          预览
+        </button>
       </div>
-      <button class="command-button" type="button" @click="openPalette">
-        <Search :size="14" />
-        <span>命令</span>
-        <kbd>Ctrl K</kbd>
-      </button>
-      <button class="theme-toggle" type="button" :title="theme === 'dark' ? '切换浅色' : '切换深色'" @click="toggleTheme">
-        <Sun v-if="theme === 'dark'" :size="16" />
-        <Moon v-else :size="16" />
-      </button>
-      <WindowControls />
+      <div class="topbar-actions">
+        <button class="icon-button" type="button" title="撤销 (Ctrl+Z)" :disabled="!state?.canUndo" @click="undo">
+          <Undo2 :size="15" />
+        </button>
+        <button class="icon-button" type="button" title="重做 (Ctrl+Shift+Z)" :disabled="!state?.canRedo" @click="redo">
+          <Redo2 :size="15" />
+        </button>
+        <button class="save-button" type="button" :disabled="!desktop" @click="saveDocument">
+          <Save :size="14" />
+          保存
+        </button>
+        <button class="command-button" type="button" @click="openPalette">
+          <Search :size="14" />
+          <span>命令</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <button
+          class="theme-toggle"
+          type="button"
+          :title="theme === 'dark' ? '切换浅色' : '切换深色'"
+          @click="toggleTheme"
+        >
+          <Sun v-if="theme === 'dark'" :size="16" />
+          <Moon v-else :size="16" />
+        </button>
+        <WindowControls />
+      </div>
     </header>
-
-    <aside class="left-rail" aria-label="工具">
-      <button class="tool-button active" title="选择 / 移动"><MousePointer2 :size="18" /></button>
-      <button class="tool-button" title="站点工具（后续开放）" disabled><MapPin :size="18" /></button>
-      <button class="tool-button" title="线路工具（后续开放）" disabled><Route :size="18" /></button>
-      <div class="tool-divider" />
-      <button class="tool-button disabled" title="折线工具（后续开放）" disabled><Waypoints :size="18" /></button>
-      <button class="tool-button disabled" title="区域工具（后续开放）" disabled><Layers :size="18" /></button>
-      <button class="tool-button disabled" title="铁路工具（后续开放）" disabled><TrainFront :size="18" /></button>
-    </aside>
 
     <main class="stage">
       <MapCanvas
-        v-if="scene && !loading"
+        v-if="scene"
         ref="canvasRef"
         :scene="scene"
         :selection="selection"
+        :tool="mapTool"
+        :draft="draft"
+        :edit-points="editPoints"
+        :background="canvasBackground"
+        :background-hit="mode === 'create'"
+        :network-hit="mode !== 'create'"
+        :draggable-stations="canEdit && activePreset.base === 'select' && mode === 'plan'"
+        :highlight="navHighlight"
         @select="onSelect"
+        @map-click="onMapClick"
+        @map-double-click="onMapDoubleClick"
+        @map-context="onMapContext"
+        @vertex-context="onVertexContext"
+        @move-vertex="onMoveVertex"
+        @move-station="onMoveStation"
         @camera="onCamera"
         @pointer="onPointer"
         @fps="onFps"
       />
-      <div v-else class="stage-badge">
-        <i />
-        {{ errorMessage || '正在载入场景…' }}
+      <div v-else-if="loading" class="stage-loading">
+        <span class="loading-ring" />
+        正在载入城市…
       </div>
-      <div v-if="scene && !loading" class="stage-badge">
-        <i />
-        {{ statusText }}
+      <div v-else class="stage-empty">
+        <div class="empty-card">
+          <h2>{{ errorMessage ? '无法打开城市' : '空白工作台' }}</h2>
+          <p>{{ errorMessage || '返回城市库新建城市，或导入现有地图。' }}</p>
+          <RouterLink class="empty-link" to="/">返回城市库</RouterLink>
+        </div>
       </div>
-      <div v-if="scene && !loading" class="zoom-controls">
+
+      <div v-if="scene" class="stage-badge">
+        <i />
+        {{ statusText || `${modeLabel}模式 · ${desktop ? 'C++ 核心' : '只读预览'}` }}
+      </div>
+
+      <div v-if="draft" class="draft-hint">
+        <span class="draft-pulse" />
+        {{ draftHint }}
+      </div>
+
+      <div v-if="scene" class="zoom-controls">
         <button type="button" title="放大" @click="canvasRef?.zoomBy(1.25)"><Plus :size="15" /></button>
         <button type="button" title="缩小" @click="canvasRef?.zoomBy(0.8)"><Minus :size="15" /></button>
         <button type="button" title="适配视图 (F)" @click="canvasRef?.fit()"><Maximize2 :size="15" /></button>
       </div>
+
+      <ToolRail
+        v-if="canEdit && scene"
+        :mode="mode"
+        :active-id="activeToolId"
+        :advanced="advanced"
+        @select="onToolSelect"
+        @toggle-advanced="advanced = !advanced"
+      />
     </main>
 
-    <aside class="inspector">
-      <div class="inspector-head">
-        <div class="inspector-title">
-          <h2>城市线网</h2>
-          <span>v5 · preview</span>
-        </div>
-        <div class="inspector-tabs">
-          <button :class="{ active: inspectorTab === 'lines' }" @click="inspectorTab = 'lines'">线网</button>
-          <button :class="{ active: inspectorTab === 'stations' }" @click="inspectorTab = 'stations'">站点</button>
-          <button :class="{ active: inspectorTab === 'metrics' }" @click="inspectorTab = 'metrics'">指标</button>
-        </div>
-      </div>
-      <div class="inspector-body">
-        <template v-if="inspectorTab === 'lines'">
-          <div class="section-label">线路 · {{ lines.length }}</div>
-          <div class="line-list">
-            <button
-              v-for="line in lines"
-              :key="line.index"
-              class="line-item"
-              :class="{ active: selection?.kind === 'line' && selection.index === line.index }"
-              @click="selection = { kind: 'line', index: line.index }"
-            >
-              <span class="line-swatch" :style="{ background: line.color }" />
-              <strong>线路 {{ line.index + 1 }}</strong>
-              <small>{{ line.pointCount }} pts</small>
-            </button>
-          </div>
-          <div class="section-label">选择详情</div>
-          <div v-if="selectedLine" class="detail-card">
-            <div class="detail-row"><span>类型</span><b>规划线路</b></div>
-            <div class="detail-row"><span>索引</span><b>{{ selectedLine.index }}</b></div>
-            <div class="detail-row"><span>颜色</span><b>{{ selectedLine.color }}</b></div>
-            <div class="detail-row"><span>采样点</span><b>{{ selectedLine.pointCount }}</b></div>
-          </div>
-          <div v-else class="empty-hint">在地图上点击线路，或从上方列表选择。</div>
-        </template>
-
-        <template v-else-if="inspectorTab === 'stations'">
-          <div class="section-label">站点 · {{ stations.length }}</div>
-          <div class="line-list">
-            <button
-              v-for="station in stations"
-              :key="station.index"
-              class="line-item"
-              :class="{ active: selection?.kind === 'station' && selection.index === station.index }"
-              @click="selection = { kind: 'station', index: station.index }"
-            >
-              <span class="line-swatch" style="background: #ffffff" />
-              <strong>{{ station.name }}</strong>
-              <small>{{ station.x.toFixed(1) }}, {{ station.y.toFixed(1) }}</small>
-            </button>
-          </div>
-          <template v-if="selectedStation">
-            <div class="section-label">站点详情</div>
-            <div class="detail-card">
-              <div class="detail-row"><span>名称</span><b>{{ selectedStation.name }}</b></div>
-              <div class="detail-row"><span>索引</span><b>{{ selectedStation.index }}</b></div>
-              <div class="detail-row"><span>X</span><b>{{ selectedStation.x.toFixed(3) }}</b></div>
-              <div class="detail-row"><span>Y</span><b>{{ selectedStation.y.toFixed(3) }}</b></div>
-            </div>
-          </template>
-        </template>
-
-        <template v-else>
-          <div class="section-label">场景</div>
-          <div class="stat-grid">
-            <div class="stat-card"><small>站点</small><strong>{{ stations.length }}</strong></div>
-            <div class="stat-card"><small>线路</small><strong>{{ lines.length }}</strong></div>
-            <div class="stat-card"><small>图层</small><strong>{{ scene?.layers.length ?? 0 }}</strong></div>
-            <div class="stat-card"><small>缩放</small><strong>{{ zoom.toFixed(2) }}×</strong></div>
-          </div>
-          <div class="section-label">渲染</div>
-          <div class="detail-card">
-            <div class="detail-row"><span>渲染器</span><b>Canvas 2D</b></div>
-            <div class="detail-row"><span>协议</span><b>SceneSnapshot v{{ scene?.version ?? 1 }}</b></div>
-            <div class="detail-row"><span>FPS</span><b>{{ fps || '—' }}</b></div>
-          </div>
-          <div class="section-label">坐标范围</div>
-          <div class="detail-card">
-            <div class="detail-row"><span>min</span><b>{{ scene?.bounds.min.join(', ') }}</b></div>
-            <div class="detail-row"><span>max</span><b>{{ scene?.bounds.max.join(', ') }}</b></div>
-          </div>
-        </template>
-      </div>
-    </aside>
+    <NavigationPanel
+      v-if="mode === 'preview' && desktop"
+      class="studio-inspector"
+      :document="document"
+      :routes="navRoutes"
+      :busy="navBusy"
+      :preference="navPreference"
+      :active-index="navActive"
+      @search="onRouteSearch"
+      @preference="(value) => (navPreference = value)"
+      @select-route="onRouteSelect"
+      @clear="onRouteClear"
+    />
+    <InspectorPanel
+      v-else
+      class="studio-inspector"
+      :mode="mode"
+      :document="document"
+      :state="state"
+      :selection="selection"
+      :advanced="advanced"
+      :metrics="metrics"
+      :busy="busy"
+      @update:selection="onSelect"
+      @command="onInspectorCommand"
+      @plan="planOpen = true"
+      @save="saveDocument"
+    />
 
     <footer class="statusbar">
       <span>X {{ pointer.x.toFixed(1) }} · Y {{ pointer.y.toFixed(1) }}</span>
       <span>ZOOM {{ (zoom * 100).toFixed(0) }}%</span>
       <span>FPS {{ fps || '—' }}</span>
+      <span>{{ modeLabel }}</span>
+      <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} 区间</span>
       <span class="spacer" />
-      <span>Canvas 2D · SceneSnapshot v{{ scene?.version ?? 1 }}</span>
+      <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : '静态场景 · 只读' }}</span>
       <b>v5.0.0</b>
     </footer>
+
+    <PlanDialog
+      :open="planOpen"
+      :busy="planRunning"
+      :station-count="document?.stations.length ?? 0"
+      :nearest-x="state?.nearestX ?? 0"
+      :advanced="advanced"
+      @close="planOpen = false"
+      @run="runPlanner"
+    />
 
     <div v-if="paletteOpen" class="palette-backdrop" @click.self="paletteOpen = false">
       <div class="palette">
         <div class="palette-input">
           <Command :size="15" />
-          <input v-model="paletteQuery" autofocus placeholder="输入命令，例如 适配视图、切换主题…" />
+          <input v-model="paletteQuery" autofocus placeholder="输入命令，例如 保存、自动规划…" />
           <kbd>Esc</kbd>
         </div>
         <div class="palette-list">
@@ -399,11 +979,173 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style>
-.brand-link { text-decoration: none; color: inherit; }
-.brand-link:hover .brand-copy strong { color: var(--accent); }
-.crumbs a { color: var(--text-3); text-decoration: none; }
-.crumbs a:hover { color: var(--text); }
+<style scoped>
+.studio-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: 56px minmax(0, 1fr) 28px;
+  height: 100%;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+}
+
+.brand-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand-link:hover .brand-copy strong {
+  color: var(--accent);
+}
+
+.crumbs a {
+  color: var(--text-3);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--text);
+}
+
+.dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 200, 87, 0.6);
+}
+
+.mode-tabs {
+  margin-left: auto;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-button:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.save-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 11.5px;
+  background: var(--surface-2);
+  transition: var(--transition);
+}
+
+.save-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.save-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.studio-inspector {
+  min-height: 0;
+}
+
+.stage-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.loading-ring {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+
+.stage-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.empty-card {
+  max-width: 360px;
+  padding: 28px;
+  border-radius: 16px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.empty-card p {
+  margin: 0 0 16px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.empty-link {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #04201d;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.draft-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(8, 13, 23, 0.78);
+  backdrop-filter: blur(10px);
+  color: var(--text-2);
+  font-size: 10.5px;
+  white-space: nowrap;
+  z-index: 19;
+}
+
+.draft-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
 .palette-backdrop {
   position: fixed;
   inset: 0;
@@ -455,6 +1197,8 @@ onBeforeUnmount(() => {
 .palette-list {
   display: grid;
   padding: 6px;
+  max-height: 320px;
+  overflow-y: auto;
 }
 
 .palette-list button {
@@ -471,5 +1215,25 @@ onBeforeUnmount(() => {
 .palette-list button:hover {
   color: var(--text);
   background: var(--accent-soft);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+
+@media (max-width: 1080px) {
+  .studio-shell {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .crumbs {
+    display: none;
+  }
 }
 </style>

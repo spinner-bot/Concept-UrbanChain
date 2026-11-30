@@ -202,3 +202,44 @@ export async function findRoutes(
 ): Promise<SidecarResponse> {
   return request({ type: 'route', from, to, departSec })
 }
+
+export interface PackageFile {
+  name: string
+  path: string
+  size: number
+}
+
+export interface LegacyFile {
+  name: string
+  mapPath: string
+  linesPath: string
+}
+
+export async function listPackageFiles(): Promise<PackageFile[]> {
+  if (!isDesktop()) return []
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<PackageFile[]>('list_package_files')
+}
+
+export async function listLegacyFiles(): Promise<LegacyFile[]> {
+  if (!isDesktop()) return []
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<LegacyFile[]>('list_legacy_files')
+}
+
+export async function importLegacy(
+  mapPath: string,
+  linesPath: string,
+  outDir = '',
+  name = '',
+): Promise<SidecarResponse> {
+  return request({ type: 'importLegacy', map: mapPath, lines: linesPath, outDir, name })
+}
+
+export async function exportCuc5(path: string): Promise<SidecarResponse> {
+  return request({ type: 'exportCuc5', path })
+}
+
+export async function importCuc5(path: string, outDir = ''): Promise<SidecarResponse> {
+  return request({ type: 'importCuc5', path, outDir })
+}

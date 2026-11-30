@@ -4,11 +4,18 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
 
+fn strip_verbatim(path: PathBuf) -> PathBuf {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path
+    }
+}
+
 fn project_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .unwrap_or_else(|_| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+    let joined = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    strip_verbatim(joined.canonicalize().unwrap_or(joined))
 }
 
 fn find_sidecar() -> Result<PathBuf, String> {
@@ -206,6 +213,103 @@ fn city_root() -> String {
     project_root().join("data/cities").to_string_lossy().to_string()
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PackageFile {
+    name: String,
+    path: String,
+    size: u64,
+}
+
+fn collect_packages(directory: &Path, depth: u32, output: &mut Vec<PackageFile>) {
+    if depth == 0 {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_packages(&path, depth - 1, output);
+            continue;
+        }
+        if path.extension().and_then(|value| value.to_str()) == Some("cuc5") {
+            let name = path
+                .file_stem()
+                .and_then(|value| value.to_str())
+                .unwrap_or("city")
+                .to_string();
+            let size = std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
+            output.push(PackageFile {
+                name,
+                path: path.to_string_lossy().to_string(),
+                size,
+            });
+        }
+    }
+}
+
+#[tauri::command]
+async fn list_package_files() -> Result<Vec<PackageFile>, String> {
+    let root = project_root().join("data");
+    let mut packages = Vec::new();
+    collect_packages(&root, 4, &mut packages);
+    packages.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(packages)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LegacyFile {
+    name: String,
+    map_path: String,
+    lines_path: String,
+}
+
+fn collect_legacy(directory: &Path, depth: u32, output: &mut Vec<LegacyFile>) {
+    if depth == 0 {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_legacy(&path, depth - 1, output);
+            continue;
+        }
+        let extension = path.extension().and_then(|value| value.to_str());
+        if extension != Some("cuc4m") && extension != Some("cuc3m3") {
+            continue;
+        }
+        let lines = path.with_extension("cuc3l");
+        if !lines.exists() {
+            continue;
+        }
+        let name = path
+            .file_stem()
+            .and_then(|value| value.to_str())
+            .unwrap_or("legacy")
+            .to_string();
+        output.push(LegacyFile {
+            name,
+            map_path: path.to_string_lossy().to_string(),
+            lines_path: lines.to_string_lossy().to_string(),
+        });
+    }
+}
+
+#[tauri::command]
+async fn list_legacy_files() -> Result<Vec<LegacyFile>, String> {
+    let root = project_root().join("data");
+    let mut files = Vec::new();
+    collect_legacy(&root, 4, &mut files);
+    files.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(files)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -214,7 +318,9 @@ pub fn run() {
             uc_request,
             uc_restart,
             list_cities,
-            city_root
+            city_root,
+            list_package_files,
+            list_legacy_files
         ])
         .run(tauri::generate_context!())
         .expect("error while running Concept UrbanChain");

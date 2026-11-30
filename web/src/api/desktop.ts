@@ -1,0 +1,204 @@
+import type { SceneSnapshot } from '@/scene/types'
+
+export interface CitySummary {
+  id: string
+  name: string
+  stationCount: number
+  lineCount: number
+  nearestX: number
+  thumbnail: string
+  createdAt: string
+  path: string
+}
+
+export interface CityMeta {
+  id: string
+  name: string
+  stationCount: number
+  lineCount: number
+  nearestX: number
+  sourceMap: string
+  sourceLines: string
+  thumbnail: string
+  createdAt: string
+}
+
+export interface ElementMeta {
+  index: number
+  id: string
+  name: string
+  preset: string
+  type: string
+  geometry: 'point' | 'polyline' | 'variable-width-polyline' | 'polygon'
+  layer: number
+  level: number
+  visible: boolean
+  locked: boolean
+  pointCount: number
+  color?: string
+  width?: number
+  points: [number, number][]
+}
+
+export interface StationMeta {
+  index: number
+  id: string
+  name: string
+  x: number
+  y: number
+}
+
+export interface LineStop {
+  index: number
+  id: string
+  name: string
+}
+
+export interface LineMeta {
+  index: number
+  id: number
+  name: string
+  color: string
+  stops: LineStop[]
+  dwellSec: number
+  headwaySec?: number
+}
+
+export interface CityDocument {
+  elements: ElementMeta[]
+  stations: StationMeta[]
+  lines: LineMeta[]
+}
+
+export interface WorkspaceState {
+  meta: CityMeta
+  nearestX: number
+  dirty: boolean
+  canUndo: boolean
+  canRedo: boolean
+  stationCount: number
+  lineCount: number
+  edgeCount: number
+  elementCount: number
+}
+
+export interface PlanMetrics {
+  lines: number
+  coveredStations: number
+  r1: number
+  r2: number
+  r3: number
+  r4: number
+  r5: number
+  r6: number
+  elapsedMs: number
+  steps: number
+  localMoves: number
+  score: number
+}
+
+export interface RouteLeg {
+  line: number
+  fromStation: number
+  toStation: number
+  boardTime: number
+  alightTime: number
+  distance: number
+}
+
+export interface RouteOption {
+  totalSec: number
+  rideSec: number
+  walkSec: number
+  distance: number
+  transfers: number
+  legs: RouteLeg[]
+}
+
+export interface SidecarResponse {
+  id?: number
+  ok: boolean
+  error?: string
+  message?: string
+  scene?: SceneSnapshot
+  state?: WorkspaceState
+  document?: CityDocument
+  metrics?: PlanMetrics
+  routes?: RouteOption[]
+}
+
+export function isDesktop(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+}
+
+let requestCounter = 0
+
+export async function request(payload: Record<string, unknown>): Promise<SidecarResponse> {
+  if (!isDesktop()) {
+    return { ok: false, error: '桌面端未连接：请通过 Tauri 应用打开' }
+  }
+  const { invoke } = await import('@tauri-apps/api/core')
+  const body = { id: ++requestCounter, ...payload }
+  try {
+    const raw = await invoke<string>('uc_request', { payload: JSON.stringify(body) })
+    return JSON.parse(raw) as SidecarResponse
+  } catch (error) {
+    // sidecar 可能被外部重启或崩溃：清理后重试一次。
+    try {
+      await invoke('uc_restart')
+      const raw = await invoke<string>('uc_request', { payload: JSON.stringify(body) })
+      return JSON.parse(raw) as SidecarResponse
+    } catch {
+      throw error
+    }
+  }
+}
+
+export async function listCities(): Promise<CitySummary[]> {
+  if (!isDesktop()) return []
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<CitySummary[]>('list_cities')
+}
+
+export async function cityRoot(): Promise<string> {
+  if (!isDesktop()) return ''
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<string>('city_root')
+}
+
+export async function restartSidecar(): Promise<void> {
+  if (!isDesktop()) return
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('uc_restart')
+}
+
+export async function sendCommand(
+  name: string,
+  fields: Record<string, unknown> = {},
+): Promise<SidecarResponse> {
+  return request({ type: 'command', command: { name, ...fields } })
+}
+
+export async function runPlan(fields: Record<string, unknown> = {}): Promise<SidecarResponse> {
+  return request({ type: 'plan', ...fields })
+}
+
+export async function loadCity(path: string): Promise<SidecarResponse> {
+  return request({ type: 'loadCity', path })
+}
+
+export async function saveCity(path: string): Promise<SidecarResponse> {
+  return request({ type: 'saveCity', path })
+}
+
+export async function newCity(id: string, name: string): Promise<SidecarResponse> {
+  return request({ type: 'newCity', id, name })
+}
+
+export async function findRoutes(
+  from: number,
+  to: number,
+  departSec: number,
+): Promise<SidecarResponse> {
+  return request({ type: 'route', from, to, departSec })
+}

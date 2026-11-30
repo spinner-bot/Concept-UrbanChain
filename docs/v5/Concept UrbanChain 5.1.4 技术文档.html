@@ -122,36 +122,162 @@ pre.code-wrap{position:relative}
   body{background:#fff}.sidebar,#progress,.copy-btn{display:none}.shell{display:block}.content{max-width:none;padding:0}
   section{box-shadow:none;break-inside:avoid;page-break-inside:avoid}.hero{background:#0b1220 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* ===== 5.1.4 visual layer: unified, ambient, motion ===== */
+body{background:#eaf1f9;overflow-x:hidden}
+.page-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:
+    radial-gradient(1100px 700px at 78% -10%,rgba(67,56,202,.10),transparent 60%),
+    radial-gradient(900px 600px at 5% 108%,rgba(15,118,110,.12),transparent 62%),
+    linear-gradient(180deg,#eef4fb 0%,#e8eff8 100%)}
+.page-bg .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.5;will-change:transform}
+.orb-a{width:520px;height:520px;left:-160px;top:18%;background:rgba(15,118,110,.30);animation:orbFloatA 22s ease-in-out infinite alternate}
+.orb-b{width:620px;height:620px;right:-180px;top:42%;background:rgba(67,56,202,.20);animation:orbFloatB 26s ease-in-out infinite alternate}
+.orb-c{width:420px;height:420px;left:32%;bottom:-220px;background:rgba(245,158,11,.14);animation:orbFloatC 20s ease-in-out infinite alternate}
+.grid-glow{position:absolute;inset:0;background-image:
+  linear-gradient(rgba(30,64,110,.045) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(30,64,110,.045) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 70% 60% at 60% 20%,#000 0%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 70% 60% at 60% 20%,#000 0%,transparent 80%);
+  animation:gridDrift 40s linear infinite}
+@keyframes orbFloatA{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(120px,-80px,0) scale(1.15)}}
+@keyframes orbFloatB{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-140px,70px,0) scale(.9)}}
+@keyframes orbFloatC{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(80px,-60px,0) scale(1.2)}}
+@keyframes gridDrift{0%{background-position:0 0,0 0}100%{background-position:64px 128px,64px 128px}}
+
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:304px minmax(0,1fr);max-width:none;margin:0;min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;padding:26px 18px 26px;
+  background:linear-gradient(180deg,#07101d 0%,#0a1729 48%,#07111f 100%);
+  border-right:1px solid rgba(255,255,255,.06);
+  box-shadow:inset -1px 0 0 rgba(125,211,199,.06),40px 0 80px -60px rgba(2,8,20,.8)}
+.sidebar::before{content:"";position:absolute;left:0;top:0;right:0;height:240px;pointer-events:none;
+  background:radial-gradient(240px 180px at 20% 0%,rgba(125,211,199,.14),transparent 70%)}
+.sidebar::after{content:"";position:absolute;top:0;right:0;width:1px;height:100%;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,rgba(125,211,199,.35) 35%,rgba(143,168,255,.25) 65%,transparent 100%)}
+.brand{position:relative;z-index:1;padding-bottom:16px;margin-bottom:12px}
+.side-meta{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 6px 14px}
+.side-meta div{padding:8px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
+.side-meta small{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;color:#5f7291;text-transform:uppercase}
+.side-meta strong{display:block;margin-top:2px;font-family:var(--mono);font-size:11px;color:#cbd8ee;font-weight:500}
+.side-search{position:relative;margin:0 6px 12px}
+.side-search svg{position:absolute;left:10px;top:50%;width:13px;height:13px;transform:translateY(-50%);fill:none;stroke:#5f7291;stroke-width:1.6}
+.side-search input{width:100%;padding:7px 10px 7px 30px;border-radius:7px;border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.035);color:#dbe7f5;font-size:11.5px;outline:0;transition:border-color .2s,background .2s}
+.side-search input::placeholder{color:#5f7291}
+.side-search input:focus{border-color:rgba(125,211,199,.45);background:rgba(255,255,255,.06)}
+.sidebar nav{position:relative;z-index:1}
+.sidebar a{position:relative;transition:background .22s ease,color .22s ease,transform .22s ease}
+.sidebar a:hover{transform:translateX(2px)}
+.sidebar a::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,#7dd3c7,#8fa8ff);opacity:0;transform:scaleY(.4);transition:opacity .22s,transform .22s}
+.sidebar a.active::before{opacity:1;transform:scaleY(1)}
+.sidebar a.active{background:linear-gradient(90deg,rgba(15,118,110,.30),rgba(67,56,202,.14) 70%,rgba(67,56,202,.03));box-shadow:inset 0 0 0 1px rgba(125,211,199,.08)}
+.sidebar .side-note{position:relative;z-index:1;background:rgba(255,255,255,.025)}
+
+.main-col{position:relative;min-width:0;z-index:1;background:linear-gradient(180deg,rgba(7,16,29,0) 0px,rgba(7,16,29,0) 360px,rgba(234,241,249,.65) 520px,rgba(234,241,249,.92) 640px)}
+.hero{position:relative;display:flex;align-items:center;min-height:430px;padding:66px 58px 64px;overflow:hidden;
+  background:
+    radial-gradient(860px 400px at 12% 18%,rgba(15,118,110,.30),transparent 62%),
+    radial-gradient(700px 380px at 96% 6%,rgba(67,56,202,.34),transparent 62%),
+    linear-gradient(155deg,#08111f 0%,#0b1a2f 58%,#091322 100%);
+  border-bottom:1px solid rgba(255,255,255,.05)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(7,16,29,.55),transparent 30%,transparent 70%,rgba(7,16,29,.35)),
+             radial-gradient(1200px 600px at 50% 120%,rgba(125,211,199,.10),transparent 60%)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:150px;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,rgba(234,241,249,.06) 55%,rgba(234,241,249,.92) 100%)}
+.hero-inner{position:relative;z-index:2;max-width:1060px;margin:0 auto;width:100%}
+.hero .kicker,.hero h1,.hero .lead,.hero .chips{animation:fadeUp .85s cubic-bezier(.2,.7,.3,1) both}
+.hero .kicker{animation-delay:.02s}.hero h1{animation-delay:.08s}.hero .lead{animation-delay:.18s}.hero .chips{animation-delay:.28s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.hero-art{position:absolute;right:24px;top:50%;width:min(46%,520px);height:auto;transform:translateY(-50%);opacity:.72;z-index:1;pointer-events:none}
+.hero-art .art-lines path{fill:none;stroke:#7dd3c7;stroke-width:1.3;opacity:.55;stroke-dasharray:7 9;animation:dashFlow 16s linear infinite}
+.hero-art .art-lines path:nth-child(2){stroke:#8fa8ff;animation-duration:22s;animation-direction:reverse}
+.hero-art .art-lines path:nth-child(3){stroke:#f0c674;opacity:.35;animation-duration:26s}
+.hero-art .art-nodes circle{fill:#7dd3c7;opacity:.8;animation:nodePulse 4s ease-in-out infinite}
+.hero-art .art-nodes circle:nth-child(2n){fill:#8fa8ff;animation-delay:1.2s}
+.hero-art .art-nodes circle:nth-child(3n){fill:#f0c674;animation-delay:2.1s}
+@keyframes dashFlow{to{stroke-dashoffset:-320}}
+@keyframes nodePulse{0%,100%{opacity:.35}50%{opacity:1}}
+.hero .watermark{font-size:200px;color:rgba(255,255,255,.03);bottom:-34px}
+.hero .chip{backdrop-filter:blur(6px);background:rgba(255,255,255,.06);transition:transform .2s,border-color .2s,background .2s}
+.hero .chip:hover{transform:translateY(-2px);border-color:rgba(125,211,199,.35);background:rgba(255,255,255,.09)}
+
+.content{position:relative;z-index:2;max-width:1120px;margin:0 auto;padding:44px 42px 100px}
+section{background:rgba(255,255,255,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.95);border-radius:18px;
+  box-shadow:0 26px 80px -56px rgba(15,23,42,.45),0 1px 2px rgba(15,23,42,.04);
+  transition:transform .35s cubic-bezier(.2,.7,.3,1),box-shadow .35s,border-color .35s}
+section:hover{transform:translateY(-2px);border-color:#d8e3f2;box-shadow:0 34px 90px -52px rgba(15,23,42,.5),0 2px 4px rgba(15,23,42,.05)}
+.section-head .num{background:linear-gradient(135deg,rgba(15,118,110,.12),rgba(67,56,202,.10));border-color:rgba(15,118,110,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+h3{position:relative;padding-left:14px}
+h3::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:3px;background:linear-gradient(180deg,#0f766e,#4338ca);opacity:.85}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.3,1)}
+.reveal.in{opacity:1;transform:none}
+section.reveal:hover{transform:translateY(-2px)}
+table{border-radius:8px;overflow:hidden}
+tr{transition:background .18s}
+pre{transition:box-shadow .25s,border-color .25s}
+pre:hover{border-color:#2c4468;box-shadow:0 14px 40px -30px rgba(4,12,25,.9)}
+.card{transition:transform .25s,border-color .25s,box-shadow .25s;background:rgba(255,255,255,.7)}
+.card:hover{transform:translateY(-3px);border-color:#cfe0f3;box-shadow:0 18px 40px -34px rgba(15,23,42,.4)}
+.flow .node{transition:transform .2s,border-color .2s,box-shadow .2s}
+.flow .node:hover{transform:translateY(-2px);box-shadow:0 10px 24px -18px rgba(15,23,42,.4)}
+.copy-btn{transition:color .2s,border-color .2s,background .2s}
+#toTop{position:fixed;right:26px;bottom:26px;z-index:50;width:40px;height:40px;border-radius:12px;
+  border:1px solid rgba(15,23,42,.12);background:rgba(255,255,255,.86);backdrop-filter:blur(10px);
+  color:#334155;font-size:16px;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;
+  box-shadow:0 14px 34px -18px rgba(15,23,42,.45);transition:opacity .3s,transform .3s,background .2s}
+#toTop.show{opacity:1;transform:none;pointer-events:auto}
+#toTop:hover{background:#fff;color:#0f766e}
+
+@media (max-width:1050px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .main-col{background:linear-gradient(180deg,rgba(7,16,29,0) 0,rgba(234,241,249,.7) 520px,#eaf1f9 700px)}
+  .hero{padding:48px 26px 56px;min-height:360px}
+  .hero-art{display:none}
+  .content{padding:30px 20px 70px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .reveal{opacity:1;transform:none}
+  .page-bg .orb{display:none}
+}
+
+
+@media print{
+  .reveal{opacity:1 !important;transform:none !important}
+  .page-bg,#toTop{display:none !important}
+  .main-col{background:#fff !important}
+  .hero{background:#0b1220 !important}
+  section{background:#fff !important;backdrop-filter:none !important}
+}
+
 </style>
+<noscript><style>.reveal{opacity:1 !important;transform:none !important}</style></noscript>
 </head>
 <body>
 <div id="progress"></div>
-
-<header class="hero">
-  <div class="hero-inner">
-    <div class="kicker">Technical Documentation · Transit Studio 5</div>
-    <h1>Concept UrbanChain<br><span>5.1.4 技术文档</span></h1>
-    <p class="lead">
-      从“地图/线网编辑工具”演进为完整的城市轨道交通规划工作台：<b>C++17 规划与导航核心</b>、
-      <b>Vue 3 + Canvas 2D 自定义工作台</b>、<b>Tauri 2 桌面壳</b>、独立低优先级实时预览进程、
-      以及压缩加密的 <code class="inline">cuc5</code> 城市包格式。
-    </p>
-    <div class="chips">
-      <span class="chip">C++17 / CMake / MSVC</span>
-      <span class="chip">Vue 3 / TypeScript / Vite</span>
-      <span class="chip">Tauri 2 / Rust / WebView2</span>
-      <span class="chip">Canvas 2D / SceneSnapshot</span>
-      <span class="chip">JSON Lines Sidecar</span>
-      <span class="chip">MSZIP + AES-256-CTR</span>
-      <span class="chip">2026-11-30</span>
-    </div>
-    <div class="watermark">5.1.4</div>
-  </div>
-</header>
+<div class="page-bg" aria-hidden="true">
+  <span class="orb orb-a"></span>
+  <span class="orb orb-b"></span>
+  <span class="orb orb-c"></span>
+  <span class="grid-glow"></span>
+</div>
+<button id="toTop" type="button" aria-label="回到顶部">↑</button>
 
 <div class="shell">
   <aside class="sidebar">
     <div class="brand"><b>Concept UrbanChain</b><span>5.1.4</span></div>
+    <div class="side-meta">
+      <div><small>文档版本</small><strong>5.1.4</strong></div>
+      <div><small>更新日期</small><strong>2026-11-30</strong></div>
+    </div>
+    <div class="side-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M16 16l5 5"></path></svg>
+      <input id="navSearch" type="search" placeholder="搜索章节…" autocomplete="off">
+    </div>
     <nav id="toc">
       <a href="#s0"><span class="n">00</span>文档说明</a>
       <a href="#s1"><span class="n">01</span>版本演进与目标</a>
@@ -180,11 +306,47 @@ pre.code-wrap{position:relative}
       附录提供请求类型、命令表和代码地图。
     </div>
   </aside>
+  <div class="main-col">
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="kicker">Technical Documentation · Transit Studio 5</div>
+    <h1>Concept UrbanChain<br><span>5.1.4 技术文档</span></h1>
+    <p class="lead">
+      从“地图/线网编辑工具”演进为完整的城市轨道交通规划工作台：<b>C++17 规划与导航核心</b>、
+      <b>Vue 3 + Canvas 2D 自定义工作台</b>、<b>Tauri 2 桌面壳</b>、独立低优先级实时预览进程、
+      以及压缩加密的 <code class="inline">cuc5</code> 城市包格式。
+    </p>
+    <div class="chips">
+      <span class="chip">C++17 / CMake / MSVC</span>
+      <span class="chip">Vue 3 / TypeScript / Vite</span>
+      <span class="chip">Tauri 2 / Rust / WebView2</span>
+      <span class="chip">Canvas 2D / SceneSnapshot</span>
+      <span class="chip">JSON Lines Sidecar</span>
+      <span class="chip">MSZIP + AES-256-CTR</span>
+      <span class="chip">2026-11-30</span>
+    </div>
+    <svg class="hero-art" viewBox="0 0 520 360" aria-hidden="true">
+      <g class="art-lines">
+        <path d="M20 280 C 100 210, 150 250, 220 170 S 360 120, 500 160" />
+        <path d="M40 120 C 120 150, 170 90, 250 120 S 380 210, 490 250" />
+        <path d="M60 330 C 150 300, 220 320, 300 260 S 430 230, 500 260" />
+      </g>
+      <g class="art-nodes">
+        <circle cx="20" cy="280" r="4"/><circle cx="120" cy="225" r="3"/><circle cx="220" cy="170" r="4"/>
+        <circle cx="330" cy="135" r="3"/><circle cx="500" cy="160" r="4"/><circle cx="250" cy="120" r="4"/>
+        <circle cx="380" cy="200" r="3"/><circle cx="300" cy="260" r="4"/><circle cx="150" cy="305" r="3"/>
+      </g>
+    </svg>
+    <div class="watermark">5.1.4</div>
+  </div>
+</header>
+
 
   <main class="content">
 
 <!-- 00 -->
-<section id="s0">
+<section class="reveal" id="s0">
   <div class="section-head">
     <div class="num">00</div>
     <div><h2>文档说明</h2><p>范围、读者、版本与术语</p></div>
@@ -219,7 +381,7 @@ pre.code-wrap{position:relative}
 </section>
 
 <!-- 01 -->
-<section id="s1">
+<section class="reveal" id="s1">
   <div class="section-head">
     <div class="num">01</div>
     <div><h2>版本演进与设计目标</h2><p>从 v3 单机工具到 v5 规划工作台</p></div>
@@ -246,7 +408,7 @@ pre.code-wrap{position:relative}
 </section>
 
 <!-- 02 -->
-<section id="s2">
+<section class="reveal" id="s2">
   <div class="section-head">
     <div class="num">02</div>
     <div><h2>总体架构</h2><p>界面层、桌面壳、C++ 核心与数据层</p></div>
@@ -329,7 +491,7 @@ pre.code-wrap{position:relative}
 </section>
 
 <!-- 03 -->
-<section id="s3">
+<section class="reveal" id="s3">
   <div class="section-head">
     <div class="num">03</div>
     <div><h2>技术栈</h2><p>选型、职责与关键版本</p></div>
@@ -356,7 +518,7 @@ pre.code-wrap{position:relative}
 </section>
 
 <!-- 04 -->
-<section id="s4">
+<section class="reveal" id="s4">
   <div class="section-head">
     <div class="num">04</div>
     <div><h2>仓库结构</h2><p>源码、数据、文档与构建产物</p></div>
@@ -415,7 +577,7 @@ Concept UrbanChain/
 </section>
 
 <!-- 05 -->
-<section id="s5">
+<section class="reveal" id="s5">
   <div class="section-head">
     <div class="num">05</div>
     <div><h2>运行时与进程通信</h2><p>主/预览 sidecar、JSON Lines 与场景协议</p></div>
@@ -502,7 +664,7 @@ Concept UrbanChain/
 </section>
 
 <!-- 06 -->
-<section id="s6">
+<section class="reveal" id="s6">
   <div class="section-head">
     <div class="num">06</div>
     <div><h2>数据模型与格式</h2><p>cuc5m / cuc5s / cuc5n / cuc5 与旧格式</p></div>
@@ -616,7 +778,7 @@ Concept UrbanChain/
 </section>
 
 <!-- 07 -->
-<section id="s7">
+<section class="reveal" id="s7">
   <div class="section-head">
     <div class="num">07</div>
     <div><h2>C++ 核心模块</h2><p>数据结构、编辑、场景与城市包</p></div>
@@ -685,7 +847,7 @@ if 0 &lt;= t &lt;= 1 且 0 &lt;= u &lt;= 1:
 </section>
 
 <!-- 08 -->
-<section id="s8">
+<section class="reveal" id="s8">
   <div class="section-head">
     <div class="num">08</div>
     <div><h2>规划算法</h2><p>权重、需求、走廊、贪心、局部搜索与指标</p></div>
@@ -763,7 +925,7 @@ if 0 &lt;= t &lt;= 1 且 0 &lt;= u &lt;= 1:
 </section>
 
 <!-- 09 -->
-<section id="s9">
+<section class="reveal" id="s9">
   <div class="section-head">
     <div class="num">09</div>
     <div><h2>导航算法</h2><p>时间相关最短路、候选路线与偏好</p></div>
@@ -808,7 +970,7 @@ if 0 &lt;= t &lt;= 1 且 0 &lt;= u &lt;= 1:
 </section>
 
 <!-- 10 -->
-<section id="s10">
+<section class="reveal" id="s10">
   <div class="section-head">
     <div class="num">10</div>
     <div><h2>前端架构</h2><p>工作台状态、Canvas、工具与面板</p></div>
@@ -871,7 +1033,7 @@ if 0 &lt;= t &lt;= 1 且 0 &lt;= u &lt;= 1:
 </section>
 
 <!-- 11 -->
-<section id="s11">
+<section class="reveal" id="s11">
   <div class="section-head">
     <div class="num">11</div>
     <div><h2>桌面壳</h2><p>Tauri 命令、进程生命周期与窗口</p></div>
@@ -915,7 +1077,7 @@ core:window:allow-set-focus</code></pre>
 </section>
 
 <!-- 12 -->
-<section id="s12">
+<section class="reveal" id="s12">
   <div class="section-head">
     <div class="num">12</div>
     <div><h2>交互与工作流</h2><p>创作、规划、预览与快捷键</p></div>
@@ -965,7 +1127,7 @@ core:window:allow-set-focus</code></pre>
 </section>
 
 <!-- 13 -->
-<section id="s13">
+<section class="reveal" id="s13">
   <div class="section-head">
     <div class="num">13</div>
     <div><h2>性能与资源</h2><p>预算、实测与隔离策略</p></div>
@@ -995,7 +1157,7 @@ core:window:allow-set-focus</code></pre>
 </section>
 
 <!-- 14 -->
-<section id="s14">
+<section class="reveal" id="s14">
   <div class="section-head">
     <div class="num">14</div>
     <div><h2>测试与质量</h2><p>测试目标、覆盖范围与门控</p></div>
@@ -1037,7 +1199,7 @@ cargo check</code></pre>
 </section>
 
 <!-- 15 -->
-<section id="s15">
+<section class="reveal" id="s15">
   <div class="section-head">
     <div class="num">15</div>
     <div><h2>构建与部署</h2><p>环境、命令与发布形态</p></div>
@@ -1081,7 +1243,7 @@ start-desktop.bat</code></pre>
 </section>
 
 <!-- 16 -->
-<section id="s16">
+<section class="reveal" id="s16">
   <div class="section-head">
     <div class="num">16</div>
     <div><h2>安全与完整性</h2><p>城市包加密、校验与边界</p></div>
@@ -1119,7 +1281,7 @@ start-desktop.bat</code></pre>
 </section>
 
 <!-- 17 -->
-<section id="s17">
+<section class="reveal" id="s17">
   <div class="section-head">
     <div class="num">17</div>
     <div><h2>限制与路线图</h2><p>当前边界与后续优先级</p></div>
@@ -1149,7 +1311,7 @@ start-desktop.bat</code></pre>
 </section>
 
 <!-- 18 -->
-<section id="s18">
+<section class="reveal" id="s18">
   <div class="section-head">
     <div class="num">18</div>
     <div><h2>课程映射与答辩</h2><p>课程要求、数据结构清单、演示脚本与问答</p></div>
@@ -1218,7 +1380,7 @@ start-desktop.bat</code></pre>
 </section>
 
 <!-- 19 -->
-<section id="s19">
+<section class="reveal" id="s19">
   <div class="section-head">
     <div class="num">19</div>
     <div><h2>附录</h2><p>请求类型、命令表、术语</p></div>
@@ -1292,12 +1454,15 @@ start-desktop.bat</code></pre>
   </div>
 </section>
 
+
+
+  </main>
+
 <div class="footer">
   <span>Concept UrbanChain 5.1.4 · 技术文档</span>
   <span>2026-11-30 · C++17 / Vue 3 / Tauri 2</span>
 </div>
-
-  </main>
+  </div>
 </div>
 
 <script>
@@ -1318,6 +1483,54 @@ start-desktop.bat</code></pre>
   }
   document.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+
+  // 章节目录搜索
+  const searchInput = document.getElementById('navSearch');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      links.forEach(a => {
+        const text = a.textContent.toLowerCase();
+        a.style.display = !q || text.includes(q) ? '' : 'none';
+      });
+    });
+  }
+
+  // 滚动显现
+  const revealEls = Array.from(document.querySelectorAll('.reveal'));
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+    revealEls.forEach(el => observer.observe(el));
+  } else {
+    revealEls.forEach(el => el.classList.add('in'));
+  }
+
+  // 回到顶部
+  const toTop = document.getElementById('toTop');
+  if (toTop) {
+    toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    const updateTop = () => toTop.classList.toggle('show', window.scrollY > 700);
+    document.addEventListener('scroll', updateTop, { passive: true });
+    updateTop();
+  }
+
+  // 英雄区轻微视差
+  const art = document.querySelector('.hero-art');
+  if (art && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.addEventListener('pointermove', (event) => {
+      const x = (event.clientX / window.innerWidth - 0.5) * 14;
+      const y = (event.clientY / window.innerHeight - 0.5) * 10;
+      art.style.transform = `translateY(-50%) translate(${x}px, ${y}px)`;
+    }, { passive: true });
+  }
 
   document.querySelectorAll('.copy-btn').forEach(btn => {
     btn.addEventListener('click', async () => {

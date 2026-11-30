@@ -25,6 +25,9 @@ const roleColors: Record<StyleRole, { fill?: string; stroke?: string; width?: nu
   selectedStation: { fill: '#fde68a', stroke: '#b45309' },
   label: { stroke: '#111827' },
   preview: { stroke: '#2563eb' },
+  rail: { stroke: '#8b6d4f' },
+  place: { fill: '#f8d477', stroke: '#8a6416' },
+  selectedBackground: { stroke: '#3ce6d2' },
 }
 
 export function fitCamera(snapshot: SceneSnapshot, width: number, height: number): Camera {

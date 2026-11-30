@@ -37,6 +37,9 @@ enum class StyleRole {
     SelectedStation,
     Label,
     Preview,
+    Rail,
+    Place,
+    SelectedBackground,
 };
 
 enum class SemanticKind {
@@ -87,6 +90,7 @@ struct SceneSnapshot {
 struct SceneSelection {
     int station = -1;
     int line = -1;
+    int background = -1;
 };
 
 struct ScenePreview {

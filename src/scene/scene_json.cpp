@@ -37,6 +37,9 @@ const char* styleRoleName(StyleRole role) {
         case StyleRole::SelectedStation: return "selectedStation";
         case StyleRole::Label: return "label";
         case StyleRole::Preview: return "preview";
+        case StyleRole::Rail: return "rail";
+        case StyleRole::Place: return "place";
+        case StyleRole::SelectedBackground: return "selectedBackground";
     }
     return "boundary";
 }

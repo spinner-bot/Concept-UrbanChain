@@ -19,6 +19,9 @@ export type StyleRole =
   | 'selectedStation'
   | 'label'
   | 'preview'
+  | 'rail'
+  | 'place'
+  | 'selectedBackground'
 
 export type SemanticKind = 'none' | 'background' | 'edge' | 'line' | 'station'
 

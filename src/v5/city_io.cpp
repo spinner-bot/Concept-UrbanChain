@@ -229,46 +229,7 @@ int defaultNearestX(int stationCount) {
     return 1 + stationCount / 10;
 }
 
-int buildNearestEdges(Map& map, int nearestX) {
-    const int count = map.stationCount();
-    const int x = std::max(1, nearestX);
-    int added = 0;
-    for (int i = 0; i < count; ++i) {
-        DynamicArray<int> order;
-        for (int j = 0; j < count; ++j) {
-            if (j != i) {
-                order.push_back(j);
-            }
-        }
-        // 按距离插入排序，距离相同按索引稳定。
-        for (std::size_t a = 1; a < order.size(); ++a) {
-            const int value = order[a];
-            const double distance =
-                euclideanDistance(map.station(i).position, map.station(value).position);
-            std::size_t b = a;
-            while (b > 0) {
-                const int previous = order[b - 1];
-                const double previousDistance =
-                    euclideanDistance(map.station(i).position, map.station(previous).position);
-                if (previousDistance < distance ||
-                    (previousDistance == distance && previous < value)) {
-                    break;
-                }
-                order[b] = order[b - 1];
-                --b;
-            }
-            order[b] = value;
-        }
-        const int limit = std::min<int>(x, static_cast<int>(order.size()));
-        for (int k = 0; k < limit; ++k) {
-            const int j = order[static_cast<std::size_t>(k)];
-            if (!map.hasEdge(i, j) && map.addEdge(i, j, 1.0)) {
-                ++added;
-            }
-        }
-    }
-    return added;
-}
+int buildNearestEdges(Map& map, int nearestX) { return map.connectNearestStations(nearestX); }
 
 std::string mapToJson(const Map& map) { return mapToJsonImpl(map); }
 std::string stationsToJson(const Map& map, int nearestX) {

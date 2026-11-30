@@ -32,12 +32,14 @@ add_library(uc_plan STATIC
     src/plan/search.cpp
     src/plan/audit.cpp
     src/plan/corridor.cpp
+    src/plan/facade.cpp
 )
 target_link_libraries(uc_plan PUBLIC uc_core)
 
 add_library(uc_v5 STATIC
     src/v5/json.cpp
     src/v5/city_io.cpp
+    src/v5/city_session.cpp
     src/v5/city_package.cpp
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)
@@ -53,7 +55,7 @@ add_executable(uc_city_export tools/uc_city_export.cpp)
 target_link_libraries(uc_city_export PRIVATE uc_v5)
 
 add_executable(uc_sidecar tools/uc_sidecar.cpp)
-target_link_libraries(uc_sidecar PRIVATE uc_scene uc_core)
+target_link_libraries(uc_sidecar PRIVATE uc_plan uc_v5 uc_scene uc_core)
 
 add_executable(plan_lab tools/plan_lab.cpp)
 target_link_libraries(plan_lab PRIVATE uc_plan uc_scene)

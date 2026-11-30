@@ -328,9 +328,9 @@ bool mapFromJson(const std::string& text, Map& map, std::string* error) {
         }
         if (feature.width <= 0.0 && geometryName != "polygon" &&
             feature.kind != BackgroundKind::Place) {
-            feature.width = feature.kind == BackgroundKind::Road ? 0.05
-                             : feature.kind == BackgroundKind::River ? 0.16
-                                                                     : 0.03;
+            feature.width = feature.kind == BackgroundKind::Road ? 1.2
+                             : feature.kind == BackgroundKind::River ? 3.2
+                                                                     : 0.6;
         }
         map.addBackgroundFeature(feature);
     }

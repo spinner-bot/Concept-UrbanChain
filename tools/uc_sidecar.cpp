@@ -4,6 +4,7 @@
 #include <string>
 
 #include "core/network.h"
+#include "nav/router.h"
 #include "plan/facade.h"
 #include "scene/scene_builder.h"
 #include "scene/scene_json.h"
@@ -458,6 +459,20 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
                                         &commandError);
         return line >= 0;
     }
+    if (name == "createLine") {
+        std::uint32_t color = 0xd97706;
+        parseColor(stringField(command, "color", ""), &color);
+        const JsonValue* stops = command.find("stops");
+        uc::DynamicArray<Index> indices;
+        if (stops != nullptr && stops->isArray()) {
+            for (std::size_t i = 0; i < stops->array.size(); ++i) {
+                indices.push_back(static_cast<Index>(stops->array[i]->numberOr(-1)));
+            }
+        }
+        const int line = editor.addLineWithStops(stringField(command, "name", ""), color,
+                                                 indices, &commandError);
+        return line >= 0;
+    }
     if (name == "removeLine") {
         return editor.removeLine(intField(command, "line", -1), &commandError);
     }
@@ -679,6 +694,53 @@ int main(int argc, char** argv) {
             root.set("message", JsonValue::makeString("plan complete"));
             root.set("metrics", metrics);
             root.set("scene", sceneJson(session));
+            root.set("state", stateJson(session));
+            root.set("document", documentJson(session));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
+        if (type == "route") {
+            const int from = intField(request, "from", -1);
+            const int to = intField(request, "to", -1);
+            const Network& network = session.network();
+            if (from < 0 || to < 0 || from >= network.map().stationCount() ||
+                to >= network.map().stationCount()) {
+                responder.fail("invalid origin or destination");
+                continue;
+            }
+            const double departSec = numberField(request, "departSec", 8.0 * 3600.0);
+            uc::Router router;
+            const uc::DynamicArray<uc::RouteCandidate> candidates =
+                router.findCandidates(network, from, to, departSec, 5);
+            JsonValue routes = JsonValue::makeArray();
+            for (std::size_t i = 0; i < candidates.size(); ++i) {
+                const uc::RouteCandidate& candidate = candidates[i];
+                JsonValue route = JsonValue::makeObject();
+                route.set("totalSec", JsonValue::makeNumber(candidate.totalSec));
+                route.set("rideSec", JsonValue::makeNumber(candidate.rideSec));
+                route.set("walkSec", JsonValue::makeNumber(candidate.walkSec));
+                route.set("distance", JsonValue::makeNumber(candidate.distance));
+                route.set("transfers",
+                          JsonValue::makeNumber(static_cast<double>(candidate.journey.transfers)));
+                JsonValue legs = JsonValue::makeArray();
+                for (std::size_t l = 0; l < candidate.journey.legs.size(); ++l) {
+                    const uc::JourneyLeg& leg = candidate.journey.legs[l];
+                    JsonValue item = JsonValue::makeObject();
+                    item.set("line", JsonValue::makeNumber(static_cast<double>(leg.line)));
+                    item.set("fromStation", JsonValue::makeNumber(static_cast<double>(leg.fromStation)));
+                    item.set("toStation", JsonValue::makeNumber(static_cast<double>(leg.toStation)));
+                    item.set("boardTime", JsonValue::makeNumber(leg.boardTime));
+                    item.set("alightTime", JsonValue::makeNumber(leg.alightTime));
+                    item.set("distance", JsonValue::makeNumber(leg.distance));
+                    legs.push(item);
+                }
+                route.set("legs", legs);
+                routes.push(route);
+            }
+            JsonValue root = JsonValue::makeObject();
+            root.set("id", JsonValue::makeNumber(id));
+            root.set("ok", JsonValue::makeBool(true));
+            root.set("routes", routes);
             root.set("state", stateJson(session));
             root.set("document", documentJson(session));
             std::cout << uc::v5::jsonToString(root) << std::endl;

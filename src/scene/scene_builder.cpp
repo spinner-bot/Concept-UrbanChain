@@ -192,7 +192,7 @@ void addBackground(Builder& builder, const Network& network) {
         }
 
         if (feature.kind == BackgroundKind::Road) {
-            const double width = feature.width > 0.0 ? feature.width : 0.05;
+            const double width = feature.width > 0.0 ? feature.width : 1.2;
             ScenePrimitive& outer = builder.add(z, PrimitiveKind::Polyline);
             outer.points = points;
             outer.style.role = StyleRole::RoadOuter;
@@ -211,13 +211,13 @@ void addBackground(Builder& builder, const Network& network) {
             ScenePrimitive& rail = builder.add(z, PrimitiveKind::Polyline);
             rail.points = points;
             rail.style.role = StyleRole::Rail;
-            rail.style.width = feature.width > 0.0 ? feature.width : 0.03;
+            rail.style.width = feature.width > 0.0 ? feature.width : 0.6;
             rail.style.hasColor = feature.hasColor;
             rail.style.color = feature.color;
             rail.semanticKind = SemanticKind::Background;
             rail.semanticIndex = static_cast<int>(i);
         } else if (feature.kind == BackgroundKind::River) {
-            const double width = feature.width > 0.0 ? feature.width : 0.16;
+            const double width = feature.width > 0.0 ? feature.width : 3.2;
             const DynamicArray<Vec2> smooth = smoothPoints(points);
             ScenePrimitive& bank = builder.add(z, PrimitiveKind::Polyline);
             bank.points = smooth;
@@ -249,7 +249,7 @@ void addBackground(Builder& builder, const Network& network) {
             ScenePrimitive& coast = builder.add(z, PrimitiveKind::Polyline);
             coast.points = smoothPoints(points);
             coast.style.role = StyleRole::Coast;
-            coast.style.width = feature.width > 0.0 ? feature.width : 0.03;
+            coast.style.width = feature.width > 0.0 ? feature.width : 0.6;
             coast.semanticKind = SemanticKind::Background;
             coast.semanticIndex = static_cast<int>(i);
         } else if (feature.kind != BackgroundKind::Region &&

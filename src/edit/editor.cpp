@@ -318,6 +318,37 @@ int Editor::addLine(const std::string& name, std::uint32_t color, std::string* e
     return index;
 }
 
+int Editor::addLineWithStops(const std::string& name, std::uint32_t color,
+                             const DynamicArray<Index>& stops, std::string* error) {
+    if (stops.size() < 2) {
+        fail(error, "line needs at least two stations");
+        return -1;
+    }
+    for (std::size_t i = 0; i < stops.size(); ++i) {
+        if (!checkStation(stops[i], error)) {
+            return -1;
+        }
+        for (std::size_t j = 0; j < i; ++j) {
+            if (stops[j] == stops[i]) {
+                fail(error, "line repeats a station");
+                return -1;
+            }
+        }
+    }
+    pushUndo();
+    Line line(-1, name.empty() ? "Line " + std::to_string(network_.lines().size() + 1) : name,
+              color);
+    line.ops().dwellSec = 30.0;
+    line.ops().headway.push_back(HeadwayPeriod{0, 86400, 300});
+    line.setStations(stops);
+    for (int i = 0; i + 1 < line.stationCount(); ++i) {
+        line.ops().segmentRunSec.push_back(kDefaultSegmentRunSec);
+    }
+    const int index = network_.addLine(static_cast<Line&&>(line));
+    dirty_ = true;
+    return index;
+}
+
 bool Editor::removeLine(int line, std::string* error) {
     if (!checkLine(line, error)) {
         return false;

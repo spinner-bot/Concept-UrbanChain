@@ -43,6 +43,9 @@ public:
 
     // 线路
     int addLine(const std::string& name, std::uint32_t color, std::string* error);
+    // 创建线路并写入站点序列（单步撤销）。
+    int addLineWithStops(const std::string& name, std::uint32_t color,
+                         const DynamicArray<Index>& stops, std::string* error);
     bool removeLine(int line, std::string* error);
     bool appendStop(int line, Index station, std::string* error);
     bool removeLastStop(int line, std::string* error);

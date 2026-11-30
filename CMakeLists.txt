@@ -35,12 +35,20 @@ add_library(uc_plan STATIC
 )
 target_link_libraries(uc_plan PUBLIC uc_core)
 
+add_library(uc_v5 STATIC
+    src/v5/city_package.cpp
+)
+target_link_libraries(uc_v5 PUBLIC uc_core)
+
 add_library(uc_scene STATIC
     src/scene/scene_builder.cpp
     src/scene/canvas_controller.cpp
     src/scene/scene_json.cpp
 )
 target_link_libraries(uc_scene PUBLIC uc_core)
+
+add_executable(uc_city_export tools/uc_city_export.cpp)
+target_link_libraries(uc_city_export PRIVATE uc_v5)
 
 add_executable(uc_sidecar tools/uc_sidecar.cpp)
 target_link_libraries(uc_sidecar PRIVATE uc_scene uc_core)

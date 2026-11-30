@@ -1,0 +1,1 @@
+{"format":"cuc5s","version":1,"nearestX":1,"stations":[{"id":"CENTRAL","name":"Central","x":0,"y":0},{"id":"WEST","name":"West","x":-1,"y":0},{"id":"EAST","name":"East","x":1,"y":0},{"id":"NORTH","name":"North","x":0,"y":1},{"id":"SOUTH","name":"South","x":0,"y":-1},{"id":"NE","name":"NorthEast","x":1,"y":1},{"id":"SE","name":"SouthEast","x":1,"y":-1}],"supplementalEdges":[]}

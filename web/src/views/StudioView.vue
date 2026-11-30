@@ -457,6 +457,7 @@ async function addStationAt(x: number, y: number) {
 
 async function onMapClick(value: { x: number; y: number }) {
   if (!canEdit.value) return
+  clearLinePreview()
   const preset = activePreset.value
   if (preset.base === 'station') {
     await addStationAt(value.x, value.y)

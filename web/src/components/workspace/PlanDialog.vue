@@ -19,7 +19,7 @@ const emit = defineEmits<{
 
 const speed = ref('balanced')
 const maxLines = ref(12)
-const clusters = ref(0)
+const clusters = ref(1)
 const minCoverage = ref(0.8)
 const stage = ref(0)
 let stageTimer = 0
@@ -48,7 +48,7 @@ watch(
   (open) => {
     if (open && props.stationCount >= 2) {
       maxLines.value = Math.max(4, Math.min(24, Math.round(props.stationCount / 6)))
-      clusters.value = Math.max(1, Math.min(8, Math.floor(props.stationCount / 10)))
+      clusters.value = 1
     }
   },
 )

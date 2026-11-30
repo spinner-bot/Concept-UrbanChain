@@ -188,7 +188,17 @@ export async function runPlan(fields: Record<string, unknown> = {}): Promise<Sid
 export async function previewPlan(
   fields: Record<string, unknown> = {},
 ): Promise<SidecarResponse> {
-  return request({ type: 'planPreview', ...fields })
+  if (!isDesktop()) {
+    return { ok: false, error: '预览需要桌面端' }
+  }
+  const { invoke } = await import('@tauri-apps/api/core')
+  const body = { id: ++requestCounter, type: 'planPreview', ...fields }
+  try {
+    const raw = await invoke<string>('preview_plan', { payload: JSON.stringify(body) })
+    return JSON.parse(raw) as SidecarResponse
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
 }
 
 export async function applyPreview(): Promise<SidecarResponse> {

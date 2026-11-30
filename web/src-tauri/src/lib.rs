@@ -48,16 +48,41 @@ struct Sidecar {
 #[derive(Default)]
 struct AppState {
     sidecar: Mutex<Option<Sidecar>>,
+    preview_sidecar: Mutex<Option<Sidecar>>,
 }
 
-fn spawn_sidecar() -> Result<Sidecar, String> {
+impl Drop for AppState {
+    fn drop(&mut self) {
+        for slot in [&self.sidecar, &self.preview_sidecar] {
+            if let Ok(mut guard) = slot.lock() {
+                if let Some(mut sidecar) = guard.take() {
+                    let _ = sidecar.child.kill();
+                }
+            }
+        }
+    }
+}
+
+fn spawn_sidecar(low_priority: bool) -> Result<Sidecar, String> {
     let executable = find_sidecar()?;
     let root = project_root();
-    let mut child = Command::new(executable)
+    let mut command = Command::new(executable);
+    command
         .current_dir(&root)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x00004000;
+        if low_priority {
+            // 预览计算让位于编辑与绘制，避免抢占界面交互资源。
+            command.creation_flags(BELOW_NORMAL_PRIORITY_CLASS);
+        }
+    }
+    let _ = low_priority;
+    let mut child = command
         .spawn()
         .map_err(|error| format!("failed to start sidecar: {error}"))?;
     let stdin = child.stdin.take().ok_or("sidecar stdin unavailable")?;
@@ -78,37 +103,38 @@ fn spawn_sidecar() -> Result<Sidecar, String> {
     })
 }
 
+fn exchange(sidecar: &mut Sidecar, payload: &str) -> Result<String, String> {
+    sidecar
+        .stdin
+        .write_all(payload.as_bytes())
+        .and_then(|_| sidecar.stdin.write_all(b"\n"))
+        .and_then(|_| sidecar.stdin.flush())
+        .map_err(|error| format!("failed to send command: {error}"))?;
+    let mut response = String::new();
+    let read = sidecar
+        .stdout
+        .read_line(&mut response)
+        .map_err(|error| format!("failed to read response: {error}"))?;
+    if read == 0 {
+        return Err("sidecar exited unexpectedly".to_string());
+    }
+    Ok(response)
+}
+
 fn send_payload(state: &AppState, payload: &str) -> Result<String, String> {
     let mut guard = state
         .sidecar
         .lock()
         .map_err(|_| "sidecar state is poisoned".to_string())?;
     if guard.is_none() {
-        *guard = Some(spawn_sidecar()?);
+        *guard = Some(spawn_sidecar(false)?);
     }
     let sidecar = guard.as_mut().ok_or("sidecar unavailable")?;
-    let wrote = sidecar
-        .stdin
-        .write_all(payload.as_bytes())
-        .and_then(|_| sidecar.stdin.write_all(b"\n"))
-        .and_then(|_| sidecar.stdin.flush());
-    if let Err(error) = wrote {
+    let result = exchange(sidecar, payload);
+    if result.is_err() {
         *guard = None;
-        return Err(format!("failed to send command: {error}"));
     }
-    let mut response = String::new();
-    let read = sidecar.stdout.read_line(&mut response);
-    match read {
-        Ok(0) => {
-            *guard = None;
-            Err("sidecar exited unexpectedly".to_string())
-        }
-        Ok(_) => Ok(response),
-        Err(error) => {
-            *guard = None;
-            Err(format!("failed to read response: {error}"))
-        }
-    }
+    result
 }
 
 #[tauri::command]
@@ -130,6 +156,59 @@ async fn uc_restart(state: tauri::State<'_, AppState>) -> Result<(), String> {
         let _ = sidecar.child.wait();
     }
     Ok(())
+}
+
+// 预览使用独立的低优先级 sidecar：先向主进程取当前城市快照，
+// 再在预览进程中运行规划。主进程编辑与绘制不会被规划阻塞。
+#[tauri::command]
+async fn preview_plan(
+    state: tauri::State<'_, AppState>,
+    payload: String,
+) -> Result<String, String> {
+    let snapshot_line = send_payload(&state, "{\"id\":0,\"type\":\"snapshot\"}")?;
+    let snapshot_value: serde_json::Value = serde_json::from_str(&snapshot_line)
+        .map_err(|error| format!("invalid snapshot response: {error}"))?;
+    if snapshot_value
+        .get("ok")
+        .and_then(|value| value.as_bool())
+        != Some(true)
+    {
+        return Err("snapshot unavailable".to_string());
+    }
+    let snapshot = snapshot_value
+        .get("snapshot")
+        .cloned()
+        .ok_or("snapshot missing")?;
+
+    let mut guard = state
+        .preview_sidecar
+        .lock()
+        .map_err(|_| "preview sidecar state is poisoned".to_string())?;
+    if guard.is_none() {
+        *guard = Some(spawn_sidecar(true)?);
+    }
+    let sidecar = guard.as_mut().ok_or("preview sidecar unavailable")?;
+    let load_payload = serde_json::json!({
+        "id": 1,
+        "type": "loadSnapshot",
+        "snapshot": snapshot
+    })
+    .to_string();
+    let response = match exchange(sidecar, &load_payload) {
+        Ok(line) => {
+            let loaded: serde_json::Value = serde_json::from_str(&line).unwrap_or_default();
+            if loaded.get("ok").and_then(|value| value.as_bool()) == Some(true) {
+                exchange(sidecar, &payload)
+            } else {
+                Err("preview snapshot load failed".to_string())
+            }
+        }
+        Err(error) => Err(error),
+    };
+    if response.is_err() {
+        *guard = None;
+    }
+    response
 }
 
 #[derive(Serialize)]
@@ -317,6 +396,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             uc_request,
             uc_restart,
+            preview_plan,
             list_cities,
             city_root,
             list_package_files,

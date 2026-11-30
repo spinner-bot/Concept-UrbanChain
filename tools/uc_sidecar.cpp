@@ -8,6 +8,7 @@
 #include "plan/facade.h"
 #include "scene/scene_builder.h"
 #include "scene/scene_json.h"
+#include "v5/city_io.h"
 #include "v5/city_session.h"
 #include "v5/json.h"
 #include "v5/package.h"
@@ -237,6 +238,16 @@ JsonValue metaJson(const CityMeta& meta) {
     value.set("thumbnail", JsonValue::makeString(meta.thumbnail));
     value.set("createdAt", JsonValue::makeString(meta.createdAt));
     return value;
+}
+
+JsonValue snapshotJson(const CitySession& session) {
+    JsonValue snap = JsonValue::makeObject();
+    snap.set("manifest", JsonValue::makeString(uc::v5::manifestToJson(session.meta())));
+    snap.set("map", JsonValue::makeString(uc::v5::mapToJson(session.network().map())));
+    snap.set("stations", JsonValue::makeString(uc::v5::stationsToJson(
+                               session.network().map(), session.nearestX())));
+    snap.set("network", JsonValue::makeString(uc::v5::networkToJson(session.network())));
+    return snap;
 }
 
 JsonValue stateJson(const CitySession& session) {
@@ -645,6 +656,49 @@ int main(int argc, char** argv) {
             responder.ok("", true);
             continue;
         }
+        if (type == "snapshot") {
+            JsonValue root = JsonValue::makeObject();
+            root.set("id", JsonValue::makeNumber(id));
+            root.set("ok", JsonValue::makeBool(true));
+            root.set("snapshot", snapshotJson(session));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
+        if (type == "loadSnapshot") {
+            const JsonValue* snapshot = request.find("snapshot");
+            if (snapshot == nullptr || !snapshot->isObject()) {
+                responder.fail("missing snapshot");
+                continue;
+            }
+            const JsonValue* manifestField = snapshot->find("manifest");
+            const JsonValue* mapField = snapshot->find("map");
+            const JsonValue* stationsField = snapshot->find("stations");
+            const JsonValue* networkField = snapshot->find("network");
+            if (manifestField == nullptr || mapField == nullptr ||
+                stationsField == nullptr || networkField == nullptr) {
+                responder.fail("incomplete snapshot");
+                continue;
+            }
+            CityMeta snapshotMeta;
+            Network snapshotNetwork;
+            int snapshotNearestX = 0;
+            if (!uc::v5::manifestFromJson(manifestField->stringOr(""), &snapshotMeta, &error) ||
+                !uc::v5::mapFromJson(mapField->stringOr(""), snapshotNetwork.map(), &error) ||
+                !uc::v5::stationsFromJson(stationsField->stringOr(""), snapshotNetwork.map(),
+                                          &snapshotNearestX, &error) ||
+                !uc::v5::networkFromJson(networkField->stringOr(""), snapshotNetwork, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            session.adopt(static_cast<Network&&>(snapshotNetwork), snapshotMeta,
+                          snapshotNearestX);
+            JsonValue root = JsonValue::makeObject();
+            root.set("id", JsonValue::makeNumber(id));
+            root.set("ok", JsonValue::makeBool(true));
+            root.set("state", stateJson(session));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
         if (type == "newCity") {
             session.newCity(stringField(request, "id", "city"),
                             stringField(request, "name", ""));
@@ -730,7 +784,7 @@ int main(int argc, char** argv) {
         if (type == "planPreview") {
             uc::plan::PlanRequest planRequest;
             planRequest.maxLines = intField(request, "maxLines", 12);
-            planRequest.clusters = intField(request, "clusters", 0);
+            planRequest.clusters = intField(request, "clusters", 1);
             planRequest.seed = intField(request, "seed", 1);
             planRequest.speed = stringField(request, "speed", "fast");
             planRequest.minLineStations = intField(request, "minLineStations", 2);
@@ -795,7 +849,7 @@ int main(int argc, char** argv) {
         if (type == "plan") {
             uc::plan::PlanRequest planRequest;
             planRequest.maxLines = intField(request, "maxLines", 12);
-            planRequest.clusters = intField(request, "clusters", 0);
+            planRequest.clusters = intField(request, "clusters", 1);
             planRequest.seed = intField(request, "seed", 1);
             planRequest.speed = stringField(request, "speed", "balanced");
             planRequest.minLineStations = intField(request, "minLineStations", 2);

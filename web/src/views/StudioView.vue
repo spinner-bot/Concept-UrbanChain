@@ -97,6 +97,8 @@ const previewMetrics = ref<PlanMetrics | null>(null)
 const previewMode = ref<'off' | 'turbo' | 'fast' | 'balanced'>('turbo')
 let previewTimer = 0
 let previewRequestId = 0
+let previewInFlight = false
+let previewQueued = false
 
 const activePreset = computed(() => findPreset(activeToolId.value) ?? toolPresets[0])
 const canEdit = computed(() => desktop && mode.value !== 'preview')
@@ -242,17 +244,22 @@ function scheduleStationPreview(delay?: number) {
     return
   }
   if (previewTimer) window.clearTimeout(previewTimer)
+  if (previewInFlight) {
+    previewQueued = true
+    return
+  }
   const wait =
     delay ??
     (previewMode.value === 'turbo' ? 120 : previewMode.value === 'balanced' ? 500 : 260)
   const requestId = ++previewRequestId
   previewTimer = window.setTimeout(async () => {
     previewTimer = 0
+    previewInFlight = true
     try {
       const response = await previewPlan({
         speed: previewMode.value === 'balanced' ? 'balanced' : previewMode.value,
         maxLines: Math.max(4, Math.min(24, Math.round(count / 6))),
-        clusters: Math.max(1, Math.min(8, Math.floor(count / 10))),
+        clusters: 1,
         minCoverage: 0.8,
       })
       if (requestId !== previewRequestId) return
@@ -262,6 +269,12 @@ function scheduleStationPreview(delay?: number) {
       }
     } catch {
       // 预览失败不打断编辑，保留当前地图
+    } finally {
+      previewInFlight = false
+      if (previewQueued) {
+        previewQueued = false
+        scheduleStationPreview(0)
+      }
     }
   }, wait)
 }
@@ -678,6 +691,7 @@ async function onMoveVertex(value: { vertex: number; x: number; y: number }) {
 }
 
 async function onMoveStation(value: { index: number; x: number; y: number }) {
+  clearLinePreview()
   const response = await run('moveStation', { index: value.index, x: value.x, y: -value.y })
   if (response?.ok) scheduleStationPreview()
 }

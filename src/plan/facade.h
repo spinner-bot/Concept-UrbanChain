@@ -12,7 +12,7 @@ namespace plan {
 // 面向 v5 应用的规划请求：只暴露用户可见参数，其余使用经过验证的默认值。
 struct PlanRequest {
     int maxLines = 12;
-    int clusters = 0;  // 0 = 自动：max(1, min(8, stations / 10))
+    int clusters = 1;  // 0 = 自动：max(1, min(8, stations / 10))
     int seed = 1;
     std::string speed = "balanced";  // turbo/fast/balanced/full/deep/auto
     int minLineStations = 2;

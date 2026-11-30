@@ -10,6 +10,7 @@ import type {
   WorkspaceState,
 } from '@/api/desktop'
 import type { HitResult } from '@/scene/types'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   mode: 'create' | 'plan' | 'preview'
@@ -63,7 +64,7 @@ const typeLabels: Record<string, string> = {
 
 function elementLabel(element: ElementMeta): string {
   if (element.name) return element.name
-  return `${typeLabels[element.type] ?? element.type} ${element.index + 1}`
+  return `${t(typeLabels[element.type] ?? element.type)} ${element.index + 1}`
 }
 
 function select(value: HitResult | null) {
@@ -144,9 +145,9 @@ function renameElement(element: ElementMeta, event: Event) {
   <aside class="inspector-panel">
     <div class="panel-head">
       <div>
-        <h2 v-if="mode === 'create'">地图元素</h2>
-        <h2 v-else-if="mode === 'plan'">站点与线网</h2>
-        <h2 v-else>线网概览</h2>
+        <h2 v-if="mode === 'create'">{{ t('地图元素') }}</h2>
+        <h2 v-else-if="mode === 'plan'">{{ t('站点与线网') }}</h2>
+        <h2 v-else>{{ t('线网概览') }}</h2>
         <span class="panel-mode">
           {{ mode === 'create' ? 'cuc5m' : mode === 'plan' ? 'cuc5s / cuc5n' : 'preview' }}
         </span>
@@ -166,7 +167,7 @@ function renameElement(element: ElementMeta, event: Event) {
     <div class="panel-body">
       <template v-if="mode === 'create'">
         <div class="section-label">
-          <span>元素 · {{ elements.length }}</span>
+          <span>{{ t('元素') }} · {{ elements.length }}</span>
         </div>
         <div class="item-list">
           <div
@@ -184,7 +185,7 @@ function renameElement(element: ElementMeta, event: Event) {
               :style="{ background: element.color ?? 'var(--surface-3)' }"
             />
             <span class="item-name">{{ elementLabel(element) }}</span>
-            <span class="item-kind">{{ typeLabels[element.type] ?? element.type }}</span>
+            <span class="item-kind">{{ t(typeLabels[element.type] ?? element.type) }}</span>
             <span class="item-actions">
               <button
                 type="button"
@@ -208,35 +209,35 @@ function renameElement(element: ElementMeta, event: Event) {
           </div>
         </div>
         <div v-if="elements.length === 0" class="empty-hint">
-          选择底部工具，在地图上点击开始绘制。
+          {{ t('选择底部工具在地图上点击开始绘制') }}
         </div>
 
         <template v-if="selectedElement">
-          <div class="section-label">属性</div>
+          <div class="section-label">{{ t('属性') }}</div>
           <div class="detail-card">
             <label class="field">
-              <span>名称</span>
+              <span>{{ t('名称') }}</span>
               <input
                 type="text"
                 :value="selectedElement.name"
-                placeholder="未命名"
+                :placeholder="t('未命名')"
                 @change="renameElement(selectedElement, $event)"
               />
             </label>
             <div class="detail-row">
-              <span>类型</span>
-              <b>{{ typeLabels[selectedElement.type] ?? selectedElement.type }}</b>
+              <span>{{ t('类型') }}</span>
+              <b>{{ t(typeLabels[selectedElement.type] ?? selectedElement.type) }}</b>
             </div>
             <div class="detail-row">
-              <span>几何</span>
+              <span>{{ t('几何') }}</span>
               <b>{{ selectedElement.geometry }}</b>
             </div>
             <div class="detail-row">
-              <span>顶点</span>
+              <span>{{ t('顶点') }}</span>
               <b>{{ selectedElement.pointCount }}</b>
             </div>
             <label v-if="selectedElement.color" class="field">
-              <span>颜色</span>
+              <span>{{ t('颜色') }}</span>
               <input
                 type="color"
                 :value="selectedElement.color"
@@ -247,7 +248,7 @@ function renameElement(element: ElementMeta, event: Event) {
               v-if="selectedElement.geometry !== 'polygon' && selectedElement.width"
               class="field"
             >
-              <span>线宽</span>
+              <span>{{ t('线宽') }}</span>
               <input
                 type="number"
                 step="0.005"
@@ -256,7 +257,7 @@ function renameElement(element: ElementMeta, event: Event) {
               />
             </label>
             <label class="field">
-              <span>图层</span>
+              <span>{{ t('图层') }}</span>
               <input
                 type="number"
                 :value="selectedElement.layer"
@@ -264,7 +265,7 @@ function renameElement(element: ElementMeta, event: Event) {
               />
             </label>
             <label v-if="advanced" class="field">
-              <span>高程 level</span>
+              <span>{{ t('高程') }} level</span>
               <input
                 type="number"
                 :value="selectedElement.level"
@@ -278,7 +279,7 @@ function renameElement(element: ElementMeta, event: Event) {
                   :checked="selectedElement.visible"
                   @change="toggleVisible(selectedElement)"
                 />
-                <span>可见</span>
+                <span>{{ t('可见') }}</span>
               </label>
               <label class="switch">
                 <input
@@ -286,21 +287,21 @@ function renameElement(element: ElementMeta, event: Event) {
                   :checked="selectedElement.locked"
                   @change="toggleLocked(selectedElement)"
                 />
-                <span>锁定</span>
+                <span>{{ t('锁定') }}</span>
               </label>
             </div>
             <button type="button" class="danger-button" @click="removeElement(selectedElement)">
-              <Trash2 :size="13" /> 删除元素
+              <Trash2 :size="13" /> {{ t('删除元素') }}
             </button>
-            <p class="field-hint">选择工具下拖动白色节点可编辑顶点。</p>
+            <p class="field-hint">{{ t('选择工具下拖动白色节点可编辑顶点') }}</p>
           </div>
         </template>
       </template>
 
       <template v-else-if="mode === 'plan'">
         <div class="section-label">
-          <span>站点 · {{ stations.length }}</span>
-          <span class="param-chip">最近 {{ state?.nearestX ?? 0 }} 站连边</span>
+          <span>{{ t('站点') }} · {{ stations.length }}</span>
+          <span class="param-chip">{{ t('最近 {n} 站连边', { n: state?.nearestX ?? 0 }) }}</span>
         </div>
         <div class="item-list">
           <button
@@ -317,14 +318,14 @@ function renameElement(element: ElementMeta, event: Event) {
           </button>
         </div>
         <div v-if="stations.length === 0" class="empty-hint">
-          选择站点工具，在地图上点击创建站点。
+          {{ t('选择站点工具在地图上点击创建站点') }}
         </div>
 
         <template v-if="selectedStation">
-          <div class="section-label">站点属性</div>
+          <div class="section-label">{{ t('站点属性') }}</div>
           <div class="detail-card">
             <label class="field">
-              <span>名称</span>
+              <span>{{ t('名称') }}</span>
               <input
                 type="text"
                 :value="selectedStation.name"
@@ -352,13 +353,13 @@ function renameElement(element: ElementMeta, event: Event) {
               </label>
             </div>
             <button type="button" class="danger-button" @click="removeStation(selectedStation)">
-              <Trash2 :size="13" /> 删除站点
+              <Trash2 :size="13" /> {{ t('删除站点') }}
             </button>
           </div>
         </template>
 
         <div class="section-label">
-          <span>线路 · {{ lines.length }}</span>
+          <span>{{ t('线路') }} · {{ lines.length }}</span>
         </div>
         <div class="item-list">
           <button
@@ -376,10 +377,10 @@ function renameElement(element: ElementMeta, event: Event) {
         </div>
 
         <template v-if="selectedLine">
-          <div class="section-label">线路属性</div>
+          <div class="section-label">{{ t('线路属性') }}</div>
           <div class="detail-card">
             <label class="field">
-              <span>名称</span>
+              <span>{{ t('名称') }}</span>
               <input
                 type="text"
                 :value="selectedLine.name"
@@ -387,29 +388,29 @@ function renameElement(element: ElementMeta, event: Event) {
               />
             </label>
             <label class="field">
-              <span>颜色</span>
+              <span>{{ t('颜色') }}</span>
               <input type="color" :value="selectedLine.color" @change="onLineColor(selectedLine, $event)" />
             </label>
-            <div class="detail-row"><span>停站</span><b>{{ selectedLine.dwellSec }} s</b></div>
-            <div class="detail-row"><span>发车间隔</span><b>{{ selectedLine.headwaySec ?? 300 }} s</b></div>
+            <div class="detail-row"><span>{{ t('停站') }}</span><b>{{ selectedLine.dwellSec }} s</b></div>
+            <div class="detail-row"><span>{{ t('发车间隔') }}</span><b>{{ selectedLine.headwaySec ?? 300 }} s</b></div>
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">
                 {{ index + 1 }}. {{ stop.name }}
               </span>
             </div>
             <button type="button" class="danger-button" @click="removeLine(selectedLine)">
-              <Trash2 :size="13" /> 删除线路
+              <Trash2 :size="13" /> {{ t('删除线路') }}
             </button>
           </div>
         </template>
 
         <template v-if="metrics">
-          <div class="section-label">规划指标</div>
+          <div class="section-label">{{ t('规划指标') }}</div>
           <div class="stat-grid">
-            <div class="stat-card"><small>线路</small><strong>{{ metrics.lines }}</strong></div>
-            <div class="stat-card"><small>覆盖站</small><strong>{{ metrics.coveredStations }}</strong></div>
-            <div class="stat-card"><small>耗时</small><strong>{{ Math.round(metrics.elapsedMs) }} ms</strong></div>
-            <div class="stat-card"><small>评分</small><strong>{{ metrics.score.toFixed(3) }}</strong></div>
+            <div class="stat-card"><small>{{ t('线路') }}</small><strong>{{ metrics.lines }}</strong></div>
+            <div class="stat-card"><small>{{ t('覆盖站') }}</small><strong>{{ metrics.coveredStations }}</strong></div>
+            <div class="stat-card"><small>{{ t('耗时') }}</small><strong>{{ Math.round(metrics.elapsedMs) }} ms</strong></div>
+            <div class="stat-card"><small>{{ t('评分') }}</small><strong>{{ metrics.score.toFixed(3) }}</strong></div>
           </div>
           <div class="detail-card">
             <div class="detail-row"><span>R1 覆盖</span><b>{{ metrics.r1.toFixed(3) }}</b></div>
@@ -424,7 +425,7 @@ function renameElement(element: ElementMeta, event: Event) {
 
       <template v-else>
         <div class="section-label">
-          <span>线路 · {{ lines.length }}</span>
+          <span>{{ t('线路') }} · {{ lines.length }}</span>
         </div>
         <div class="item-list">
           <button
@@ -441,7 +442,7 @@ function renameElement(element: ElementMeta, event: Event) {
           </button>
         </div>
         <template v-if="selectedLine">
-          <div class="section-label">线路详情</div>
+          <div class="section-label">{{ t('线路详情') }}</div>
           <div class="detail-card">
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">
@@ -452,7 +453,7 @@ function renameElement(element: ElementMeta, event: Event) {
         </template>
 
         <div class="section-label">
-          <span>站点 · {{ stations.length }}</span>
+          <span>{{ t('站点') }} · {{ stations.length }}</span>
         </div>
         <div class="item-list compact">
           <button
@@ -468,12 +469,12 @@ function renameElement(element: ElementMeta, event: Event) {
           </button>
         </div>
 
-        <div class="section-label">系统</div>
+        <div class="section-label">{{ t('系统') }}</div>
         <div class="detail-card">
-          <div class="detail-row"><span>城市</span><b>{{ state?.meta.name }}</b></div>
-          <div class="detail-row"><span>站点 / 线路</span><b>{{ state?.stationCount }} / {{ state?.lineCount }}</b></div>
-          <div class="detail-row"><span>区间</span><b>{{ state?.edgeCount }}</b></div>
-          <div class="detail-row"><span>最近邻边</span><b>X = {{ state?.nearestX }}</b></div>
+          <div class="detail-row"><span>{{ t('城市') }}</span><b>{{ state?.meta.name }}</b></div>
+          <div class="detail-row"><span>{{ t('站点') }} / {{ t('线路') }}</span><b>{{ state?.stationCount }} / {{ state?.lineCount }}</b></div>
+          <div class="detail-row"><span>{{ t('区间') }}</span><b>{{ state?.edgeCount }}</b></div>
+          <div class="detail-row"><span>{{ t('最近邻边') }}</span><b>X = {{ state?.nearestX }}</b></div>
         </div>
       </template>
     </div>

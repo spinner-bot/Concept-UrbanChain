@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { ArrowLeftRight, Clock3, Footprints, Route as RouteIcon, Search, TrainFront } from 'lucide-vue-next'
 import type { CityDocument, RouteOption } from '@/api/desktop'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   document: CityDocument | null
@@ -31,6 +32,11 @@ const preferences = [
   { id: 'transfers', label: '换乘少' },
   { id: 'walk', label: '走路少' },
 ]
+
+function preferenceLabel(label: string): string {
+  if (label === '推荐') return t('推荐路线')
+  return t(label)
+}
 
 const ranked = computed(() => {
   const items = props.routes.map((route, index) => ({ route, index }))
@@ -85,9 +91,9 @@ const leastWalkIndex = computed(() => {
 
 function formatDuration(seconds: number): string {
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes} 分钟`
+  if (minutes < 60) return t('{n} 分钟', { n: minutes })
   const hours = Math.floor(minutes / 60)
-  return `${hours} 小时 ${minutes % 60} 分`
+  return t('{h} 小时 {m} 分', { h: hours, m: minutes % 60 })
 }
 
 function formatTime(seconds: number): string {
@@ -120,10 +126,10 @@ function search() {
 
 function tagsFor(index: number): string[] {
   const tags: string[] = []
-  if (index === ranked.value[0]?.index) tags.push('推荐')
-  if (index === fastestIndex.value) tags.push('最快')
-  if (index === fewestIndex.value && props.routes[index].transfers < 2) tags.push('换乘少')
-  if (index === leastWalkIndex.value) tags.push('走路少')
+  if (index === ranked.value[0]?.index) tags.push(t('推荐'))
+  if (index === fastestIndex.value) tags.push(t('最快'))
+  if (index === fewestIndex.value && props.routes[index].transfers < 2) tags.push(t('换乘少'))
+  if (index === leastWalkIndex.value) tags.push(t('走路少'))
   return tags
 }
 </script>
@@ -133,7 +139,7 @@ function tagsFor(index: number): string[] {
     <div class="panel-head">
       <div>
         <span class="eyebrow">NAVIGATION</span>
-        <h2>路线导航</h2>
+        <h2>{{ t('路线导航') }}</h2>
       </div>
       <RouteIcon :size="17" class="head-icon" />
     </div>
@@ -142,7 +148,7 @@ function tagsFor(index: number): string[] {
       <div class="search-card">
         <div class="endpoint">
           <span class="dot origin" />
-          <select v-model.number="from" aria-label="起点">
+          <select v-model.number="from" :aria-label="t('起点')">
             <option v-for="station in stations" :key="station.index" :value="station.index">
               {{ station.name }}
             </option>
@@ -150,12 +156,12 @@ function tagsFor(index: number): string[] {
         </div>
         <div class="endpoint">
           <span class="dot target" />
-          <select v-model.number="to" aria-label="终点">
+          <select v-model.number="to" :aria-label="t('终点')">
             <option v-for="station in stations" :key="station.index" :value="station.index">
               {{ station.name }}
             </option>
           </select>
-          <button type="button" class="swap" title="交换起终点" @click="swap">
+          <button type="button" class="swap" :title="t('交换起终点')" @click="swap">
             <ArrowLeftRight :size="13" />
           </button>
         </div>
@@ -166,7 +172,7 @@ function tagsFor(index: number): string[] {
           </label>
           <button type="button" class="search-button" :disabled="busy || from === to" @click="search">
             <Search :size="14" />
-            {{ busy ? '计算中…' : '查询路线' }}
+            {{ busy ? t('计算中…') : t('查询路线') }}
           </button>
         </div>
       </div>
@@ -180,14 +186,14 @@ function tagsFor(index: number): string[] {
           :class="{ active: preference === item.id }"
           @click="emit('preference', item.id)"
         >
-          {{ item.label }}
+          {{ preferenceLabel(item.label) }}
         </button>
       </div>
 
       <div v-if="routes.length" class="route-list">
         <div class="route-list-head">
-          <span>{{ routes.length }} 条候选路线</span>
-          <button type="button" class="clear-button" @click="emit('clear')">清除</button>
+          <span>{{ t('{n} 条候选路线', { n: routes.length }) }}</span>
+          <button type="button" class="clear-button" @click="emit('clear')">{{ t('清除') }}</button>
         </div>
         <button
           v-for="item in ranked"
@@ -202,8 +208,8 @@ function tagsFor(index: number): string[] {
             <span class="route-time">{{ formatTime(item.route.legs[0]?.boardTime ?? 0) }}</span>
           </div>
           <div class="route-metrics">
-            <span><TrainFront :size="11" /> {{ item.route.transfers }} 次换乘</span>
-            <span><Footprints :size="11" /> {{ Math.round(item.route.walkSec / 60) }} 分步行</span>
+            <span><TrainFront :size="11" /> {{ t('{n} 次换乘', { n: item.route.transfers }) }}</span>
+            <span><Footprints :size="11" /> {{ t('{n} 分步行', { n: Math.round(item.route.walkSec / 60) }) }}</span>
           </div>
           <div class="route-tags">
             <span v-for="tag in tagsFor(item.index)" :key="tag">{{ tag }}</span>
@@ -224,13 +230,13 @@ function tagsFor(index: number): string[] {
         </button>
       </div>
       <div v-else class="empty-hint">
-        {{ busy ? '正在搜索候选路线…' : '选择起终点并查询，地图会高亮涉及线路、站点与换乘站。' }}
+        {{ busy ? t('正在搜索候选路线…') : t('选择起终点并查询，地图会高亮涉及线路、站点与换乘站。') }}
       </div>
 
-      <div class="section-label">线网</div>
+      <div class="section-label">{{ t('线网') }}</div>
       <div class="detail-card">
-        <div class="detail-row"><span>线路</span><b>{{ lines.length }}</b></div>
-        <div class="detail-row"><span>站点</span><b>{{ stations.length }}</b></div>
+        <div class="detail-row"><span>{{ t('线路') }}</span><b>{{ lines.length }}</b></div>
+        <div class="detail-row"><span>{{ t('站点') }}</span><b>{{ stations.length }}</b></div>
       </div>
     </div>
   </aside>

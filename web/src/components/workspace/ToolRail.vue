@@ -15,6 +15,7 @@ import {
   Waves,
 } from 'lucide-vue-next'
 import { presetGroups, toolPresets, type ToolPreset } from '@/tools/presets'
+import { locale, t } from '@/i18n'
 
 const props = defineProps<{
   mode: 'create' | 'plan' | 'preview'
@@ -82,6 +83,14 @@ function toggleGroup(group: string) {
 
 const active = computed(() => toolPresets.find((preset) => preset.id === props.activeId))
 
+function presetLabel(preset: ToolPreset): string {
+  return locale.value === 'en' ? preset.labelEn : preset.label
+}
+
+function groupLabel(group: { label: string; labelEn: string }): string {
+  return locale.value === 'en' ? group.labelEn : group.label
+}
+
 function iconFor(preset: ToolPreset) {
   if (preset.base === 'station') return MapPin
   if (preset.base === 'line') return TrainFront
@@ -96,7 +105,7 @@ function iconFor(preset: ToolPreset) {
 </script>
 
 <template>
-  <div class="tool-dock" role="toolbar" aria-label="工具">
+  <div class="tool-dock" role="toolbar" :aria-label="t('选择')">
     <template v-for="(group, index) in visibleGroups" :key="group.key">
       <div v-if="index > 0" class="dock-divider" />
       <div class="dock-group">
@@ -104,14 +113,14 @@ function iconFor(preset: ToolPreset) {
           type="button"
           class="dock-button"
           :class="{ active: activePresetOf(group.key) || active?.group === group.key, open: openGroup === group.key }"
-          :title="group.label"
+          :title="groupLabel(group)"
           @click="toggleGroup(group.key)"
         >
           <component :is="groupIcons[group.key]" :size="17" />
           <span v-if="activePresetOf(group.key)" class="dock-dot" />
         </button>
         <div v-if="openGroup === group.key" class="dock-popover">
-          <div class="popover-title">{{ group.label }}</div>
+          <div class="popover-title">{{ groupLabel(group) }}</div>
           <button
             v-for="preset in presetsOf(group.key)"
             :key="preset.id"
@@ -121,7 +130,7 @@ function iconFor(preset: ToolPreset) {
             @click="choose(preset)"
           >
             <span class="preset-icon"><component :is="iconFor(preset)" :size="15" /></span>
-            <span class="preset-label">{{ preset.label }}</span>
+            <span class="preset-label">{{ presetLabel(preset) }}</span>
             <span
               v-if="preset.color"
               class="preset-swatch"
@@ -136,12 +145,12 @@ function iconFor(preset: ToolPreset) {
       type="button"
       class="dock-button"
       :class="{ active: advanced }"
-      title="高级字段"
+      :title="t('高级字段')"
       @click="emit('toggleAdvanced')"
     >
       <SlidersHorizontal :size="17" />
     </button>
-    <span v-if="active" class="dock-caption">{{ active.label }}</span>
+    <span v-if="active" class="dock-caption">{{ presetLabel(active) }}</span>
   </div>
 </template>
 

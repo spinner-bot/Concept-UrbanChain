@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Sparkles, X } from 'lucide-vue-next'
 import type { PlanOptions } from '@/tools/plan'
+import { t } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -40,7 +41,7 @@ const stages = [
   '正在评估最终线网',
 ]
 
-const stageText = computed(() => stages[stage.value % stages.length])
+const stageText = computed(() => t(stages[stage.value % stages.length]))
 
 watch(
   () => props.open,
@@ -87,7 +88,7 @@ function run() {
       <header>
         <div>
           <span class="eyebrow">AUTO PLANNER</span>
-          <h2>自动生成线网</h2>
+          <h2>{{ t('自动生成线网') }}</h2>
         </div>
         <button v-if="!busy" type="button" class="close" @click="emit('close')">
           <X :size="16" />
@@ -119,12 +120,12 @@ function run() {
         </svg>
         <p class="stage">{{ stageText }}</p>
         <div class="progress-track"><span /></div>
-        <small>规划在 C++ 核心中异步执行，界面保持响应。Deep 档位可能需要数秒。</small>
+        <small>{{ t('规划计算说明') }}</small>
       </div>
 
       <template v-else>
         <div class="form-section">
-          <label class="form-label">速度档位</label>
+          <label class="form-label">{{ t('速度档位') }}</label>
           <div class="speed-grid">
             <button
               v-for="item in speeds"
@@ -135,38 +136,38 @@ function run() {
               @click="speed = item.id"
             >
               <b>{{ item.label }}</b>
-              <small>{{ item.hint }}</small>
+              <small>{{ t(item.hint) }}</small>
             </button>
           </div>
         </div>
 
         <div class="form-row">
           <label class="form-field">
-            <span>最大线路数</span>
+            <span>{{ t('最大线路数') }}</span>
             <input v-model.number="maxLines" type="number" min="1" max="40" />
           </label>
           <label class="form-field">
-            <span>聚类数 K</span>
+            <span>{{ t('聚类数 K') }}</span>
             <input v-model.number="clusters" type="number" min="0" max="16" />
           </label>
         </div>
 
         <label v-if="advanced" class="form-field wide">
-          <span>软覆盖率下限 {{ Math.round(minCoverage * 100) }}%</span>
+          <span>{{ t('软覆盖率下限') }} {{ Math.round(minCoverage * 100) }}%</span>
           <input v-model.number="minCoverage" type="range" min="0.4" max="1" step="0.05" />
         </label>
 
         <div class="summary">
-          <span>{{ stationCount }} 站点</span>
+          <span>{{ t('{n} 站点', { n: stationCount }) }}</span>
           <span>X = {{ nearestX }}</span>
-          <span>边集为当前站点图</span>
+          <span>{{ t('边集为当前站点图') }}</span>
         </div>
 
         <footer>
-          <button type="button" class="ghost" @click="emit('close')">取消</button>
+          <button type="button" class="ghost" @click="emit('close')">{{ t('取消') }}</button>
           <button type="button" class="run" @click="run">
             <Sparkles :size="15" />
-            开始规划
+            {{ t('开始规划') }}
           </button>
         </footer>
       </template>

@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   Command,
+  Download,
+  Globe2,
   Maximize2,
   Minus,
   Moon,
@@ -25,6 +27,7 @@ import { useTheme } from '@/composables/useTheme'
 import { findCity } from '@/api/cities'
 import {
   cityRoot,
+  exportCuc5,
   findRoutes,
   isDesktop,
   listCities,
@@ -41,6 +44,7 @@ import {
   type WorkspaceState,
 } from '@/api/desktop'
 import type { SceneHighlight } from '@/scene/renderer'
+import { locale, t, toggleLocale } from '@/i18n'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
 import { findPreset, toolPresets, type ToolPreset } from '@/tools/presets'
 
@@ -123,11 +127,12 @@ const navHighlight = computed<SceneHighlight | null>(() => {
 const draftHint = computed(() => {
   if (!draft.value) return ''
   if (lineStops.value.length > 0) {
-    return `线路草稿 · ${lineStops.value.length} 站 · 双击 / 右键 / Enter 完成`
+    return t('线路草稿', { n: lineStops.value.length })
   }
   const geometry = activePreset.value.geometry
-  const count = draft.value.points.length
-  return `${geometry === 'polygon' ? '多边形' : '折线'}草稿 · ${count} 点 · 双击 / 右键 / Enter 完成 · Backspace 删除上一点`
+  return t(geometry === 'polygon' ? '多边形草稿' : '折线草稿', {
+    n: draft.value.points.length,
+  })
 })
 
 const canvasBackground = computed(() => (theme.value === 'dark' ? '#080d17' : '#eef2f8'))
@@ -190,7 +195,7 @@ async function bootstrap() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       scene.value = (await response.json()) as SceneSnapshot
       mode.value = 'preview'
-      statusText.value = '浏览器只读预览 · 编辑功能需在桌面端运行'
+      statusText.value = `${t('浏览器只读预览')} · ${t('编辑功能需在桌面端运行')}`
       return
     }
 
@@ -204,7 +209,7 @@ async function bootstrap() {
       applyResponse(response, true)
       mode.value = 'create'
       activeToolId.value = 'road'
-      statusText.value = '新城市已创建 · 从绘制道路或区域开始'
+      statusText.value = `${t('新城市已创建')} · ${t('从绘制道路或区域开始')}`
       return
     }
 
@@ -214,7 +219,7 @@ async function bootstrap() {
       applyResponse(response, true)
       mode.value = 'create'
       activeToolId.value = 'road'
-      statusText.value = '空白城市 · 选择工具开始绘制'
+      statusText.value = `${t('空白城市')} · ${t('选择工具开始绘制')}`
       return
     }
     const cities = await listCities()
@@ -228,12 +233,32 @@ async function bootstrap() {
     const requestedMode = route.query.mode
     mode.value =
       requestedMode === 'create' || requestedMode === 'plan' ? requestedMode : 'preview'
-    statusText.value = `${found.name} 已载入 · C++ 核心`
+    statusText.value = `${found.name} · ${t('城市已载入')} · C++`
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
-    statusText.value = '城市载入失败'
+    statusText.value = t('城市载入失败')
   } finally {
     loading.value = false
+  }
+}
+
+async function exportPackage() {
+  if (!desktop) return
+  await saveDocument()
+  const id = state.value?.meta.id || cityId.value || 'untitled'
+  let directory = cityPath.value
+  if (!directory) {
+    directory = `${await cityRoot()}/${id}`
+  }
+  const path = `${directory}/${id}.cuc5`
+  try {
+    const response = await exportCuc5(path)
+    if (applyResponse(response)) {
+      statusText.value = `${t('已导出城市包')} ${path}`
+    }
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+    statusText.value = errorMessage.value
   }
 }
 
@@ -249,7 +274,7 @@ async function saveDocument() {
     const response = await saveCity(path)
     if (applyResponse(response)) {
       cityPath.value = path
-      statusText.value = `已保存到 ${path}`
+      statusText.value = `${t('已保存到')} ${path}`
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
@@ -259,7 +284,7 @@ async function saveDocument() {
 
 function setMode(next: Mode) {
   if (next !== 'preview' && !desktop) {
-    statusText.value = '编辑功能需在桌面端运行'
+    statusText.value = t('编辑功能需在桌面端运行')
     return
   }
   cancelDraft()
@@ -268,11 +293,11 @@ function setMode(next: Mode) {
   if (next !== 'preview') navActive.value = -1
   mode.value = next
   if (next === 'plan') {
-    statusText.value = '规划模式 · 站点与线路编辑'
+    statusText.value = t('规划模式站点与线路编辑')
   } else if (next === 'create') {
-    statusText.value = '创作模式 · 编辑背景地图'
+    statusText.value = t('创作模式编辑背景地图')
   } else {
-    statusText.value = '预览模式'
+    statusText.value = t('预览模式')
   }
 }
 
@@ -282,13 +307,13 @@ function onToolSelect(preset: ToolPreset) {
   if (preset.base !== 'select') {
     selection.value = null
   }
-  statusText.value = `${preset.label}工具`
+  statusText.value = `${locale.value === 'en' ? preset.labelEn : preset.label} · ${t('工具')}`
 }
 
 function onSelect(value: HitResult | null) {
   selection.value = value
   if (!value) {
-    statusText.value = '已取消选择'
+    statusText.value = t('已取消选择')
     return
   }
   if (value.kind === 'background') {
@@ -332,7 +357,7 @@ async function addElementAndSelect(element: Record<string, unknown>) {
   if (response?.ok && response.document) {
     const index = response.document.elements.length - 1
     selection.value = { kind: 'background', index }
-    statusText.value = '元素已创建'
+    statusText.value = t('元素已创建')
   }
 }
 
@@ -345,7 +370,7 @@ async function addStationAt(x: number, y: number) {
   if (response?.ok && response.document?.stations.length) {
     const index = response.document.stations.length - 1
     selection.value = { kind: 'station', index }
-    statusText.value = '站点已创建'
+    statusText.value = t('站点已创建')
   }
 }
 
@@ -392,7 +417,7 @@ async function onMapClick(value: { x: number; y: number }) {
 function handleLineClick(x: number, y: number) {
   const station = nearestStation(x, -y)
   if (!station) {
-    statusText.value = '请点击站点以连接线路'
+    statusText.value = t('请点击站点以连接线路')
     return
   }
   let stops = [...lineStops.value]
@@ -429,7 +454,7 @@ async function finishDraft() {
   const points = dedupePoints(draft.value.points)
   const minimum = preset.geometry === 'polygon' ? 3 : 2
   if (points.length < minimum) {
-    statusText.value = `至少需要 ${minimum} 个点`
+    statusText.value = t('至少需要 {n} 个点', { n: minimum })
     return
   }
   await addElementAndSelect({
@@ -446,7 +471,7 @@ async function finishDraft() {
 
 async function finishLine() {
   if (lineStops.value.length < 2) {
-    statusText.value = '线路至少需要两个站点'
+    statusText.value = t('线路至少需要两个站点')
     cancelDraft()
     return
   }
@@ -459,7 +484,7 @@ async function finishLine() {
   })
   if (response?.ok && response.document?.lines.length) {
     selection.value = { kind: 'line', index: response.document.lines.length - 1 }
-    statusText.value = '线路已创建'
+    statusText.value = t('线路已创建')
   }
   cancelDraft()
   activeToolId.value = 'select'
@@ -495,7 +520,7 @@ async function onMapDoubleClick(value: { x: number; y: number }) {
         x: value.x,
         y: -value.y,
       })
-      statusText.value = '已插入顶点'
+      statusText.value = t('已插入顶点')
     }
   }
 }
@@ -527,7 +552,7 @@ async function onVertexContext(value: { vertex: number }) {
     element: selectedElement.value.index,
     vertex: value.vertex,
   })
-  if (response?.ok) statusText.value = '已删除顶点'
+  if (response?.ok) statusText.value = t('已删除顶点')
 }
 
 async function onMoveVertex(value: { vertex: number; x: number; y: number }) {
@@ -557,14 +582,14 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
       selection.value = null
     }
-    statusText.value = '已更新'
+    statusText.value = t('已更新')
   }
 }
 
 async function runPlanner(options: PlanOptions) {
   planRunning.value = true
   busy.value = true
-  statusText.value = '自动规划中…'
+  statusText.value = t('自动规划中')
   try {
     const response = await runPlan({
       speed: options.speed,
@@ -577,8 +602,8 @@ async function runPlanner(options: PlanOptions) {
       navRoutes.value = []
       navActive.value = -1
       statusText.value = response.metrics
-        ? `规划完成 · ${response.metrics.lines} 条线路 · ${Math.round(response.metrics.elapsedMs)} ms`
-        : '规划完成'
+        ? `${t('规划完成')} · ${response.metrics.lines} · ${Math.round(response.metrics.elapsedMs)} ms`
+        : t('规划完成')
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
@@ -600,8 +625,8 @@ async function onRouteSearch(value: { from: number; to: number; departSec: numbe
       navRoutes.value = response.routes ?? []
       navActive.value = navRoutes.value.length > 0 ? 0 : -1
       statusText.value = navRoutes.value.length
-        ? `找到 ${navRoutes.value.length} 条候选路线`
-        : '没有可用路线'
+        ? t('找到 {n} 条候选路线', { n: navRoutes.value.length })
+        : t('没有路线')
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
@@ -616,14 +641,18 @@ function onRouteSelect(index: number) {
   const route = navRoutes.value[index]
   if (route) {
     const lineCount = new Set(route.legs.map((leg) => leg.line)).size
-    statusText.value = `路线 ${index + 1} · ${Math.round(route.totalSec / 60)} 分钟 · ${lineCount} 条线路`
+    statusText.value = t('路线 {n} · {m} 分钟 · {k} 条线路', {
+      n: index + 1,
+      m: Math.round(route.totalSec / 60),
+      k: lineCount,
+    })
   }
 }
 
 function onRouteClear() {
   navRoutes.value = []
   navActive.value = -1
-  statusText.value = '已清除路线'
+  statusText.value = t('已清除路线')
 }
 
 async function undo() {
@@ -631,7 +660,7 @@ async function undo() {
   const response = await run('undo')
   if (response?.ok) {
     selection.value = null
-    statusText.value = '已撤销'
+    statusText.value = t('已撤销')
   }
 }
 
@@ -640,7 +669,7 @@ async function redo() {
   const response = await run('redo')
   if (response?.ok) {
     selection.value = null
-    statusText.value = '已重做'
+    statusText.value = t('已重做')
   }
 }
 
@@ -662,6 +691,7 @@ const paletteActions = computed(() => {
     { id: 'fit', label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
     { id: 'theme', label: '切换主题', hint: 'T', run: toggleTheme },
     { id: 'save', label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
+    { id: 'export', label: '导出 .cuc5 城市包', hint: 'E', run: () => void exportPackage() },
     { id: 'undo', label: '撤销', hint: 'Ctrl Z', run: () => void undo() },
     { id: 'redo', label: '重做', hint: 'Ctrl ⇧ Z', run: () => void redo() },
     {
@@ -793,7 +823,7 @@ onBeforeUnmount(() => {
         </div>
       </RouterLink>
       <div class="crumbs">
-        <RouterLink to="/">城市库</RouterLink>
+        <RouterLink to="/">{{ t('城市库') }}</RouterLink>
         <span>/</span>
         <b>{{ cityName }}</b>
         <span v-if="state?.dirty" class="dirty-dot" title="有未保存修改" />
@@ -805,7 +835,7 @@ onBeforeUnmount(() => {
           :disabled="!desktop"
           @click="setMode('create')"
         >
-          创作
+          {{ t('创作') }}
         </button>
         <button
           class="mode-tab"
@@ -813,26 +843,29 @@ onBeforeUnmount(() => {
           :disabled="!desktop"
           @click="setMode('plan')"
         >
-          规划
+          {{ t('规划') }}
         </button>
         <button class="mode-tab" :class="{ active: mode === 'preview' }" @click="setMode('preview')">
-          预览
+          {{ t('预览') }}
         </button>
       </div>
       <div class="topbar-actions">
-        <button class="icon-button" type="button" title="撤销 (Ctrl+Z)" :disabled="!state?.canUndo" @click="undo">
+        <button class="icon-button" type="button" :title="t('撤销') + ' (Ctrl+Z)'" :disabled="!state?.canUndo" @click="undo">
           <Undo2 :size="15" />
         </button>
-        <button class="icon-button" type="button" title="重做 (Ctrl+Shift+Z)" :disabled="!state?.canRedo" @click="redo">
+        <button class="icon-button" type="button" :title="t('重做') + ' (Ctrl+Shift+Z)'" :disabled="!state?.canRedo" @click="redo">
           <Redo2 :size="15" />
         </button>
         <button class="save-button" type="button" :disabled="!desktop" @click="saveDocument">
           <Save :size="14" />
-          保存
+          {{ t('保存') }}
+        </button>
+        <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!desktop" @click="exportPackage">
+          <Download :size="15" />
         </button>
         <button class="command-button" type="button" @click="openPalette">
           <Search :size="14" />
-          <span>命令</span>
+          <span>{{ t('命令') }}</span>
           <kbd>Ctrl K</kbd>
         </button>
         <button
@@ -843,6 +876,10 @@ onBeforeUnmount(() => {
         >
           <Sun v-if="theme === 'dark'" :size="16" />
           <Moon v-else :size="16" />
+        </button>
+        <button class="locale-toggle" type="button" :title="t('切换语言')" @click="toggleLocale">
+          <Globe2 :size="14" />
+          <span>{{ locale === 'en' ? '中' : 'EN' }}</span>
         </button>
         <WindowControls />
       </div>
@@ -881,7 +918,7 @@ onBeforeUnmount(() => {
         <div class="empty-card">
           <h2>{{ errorMessage ? '无法打开城市' : '空白工作台' }}</h2>
           <p>{{ errorMessage || '返回城市库新建城市，或导入现有地图。' }}</p>
-          <RouterLink class="empty-link" to="/">返回城市库</RouterLink>
+          <RouterLink class="empty-link" to="/">{{ t('返回城市库') }}</RouterLink>
         </div>
       </div>
 
@@ -970,7 +1007,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="palette-list">
           <button v-for="action in paletteActions" :key="action.id" @click="runAction(action)">
-            <span>{{ action.label }}</span>
+            <span>{{ t(action.label) }}</span>
             <kbd>{{ action.hint }}</kbd>
           </button>
         </div>

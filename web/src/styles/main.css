@@ -521,6 +521,25 @@ html[data-theme="light"] .statusbar { background: rgba(255, 255, 255, 0.9); }
 .statusbar .spacer { flex: 1; }
 .statusbar b { color: var(--text-2); font-weight: 500; }
 
+.locale-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 10px;
+  font-family: var(--font-mono);
+  transition: var(--transition);
+}
+
+.locale-toggle:hover {
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
 .theme-toggle {
   width: 32px;
   height: 32px;

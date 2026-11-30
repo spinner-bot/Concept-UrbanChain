@@ -1,0 +1,295 @@
+import { ref } from 'vue'
+
+export type Locale = 'zh' | 'en'
+
+const storageKey = 'uc.locale'
+
+function initialLocale(): Locale {
+  try {
+    const stored = localStorage.getItem(storageKey)
+    if (stored === 'zh' || stored === 'en') return stored
+    if (navigator.language.toLowerCase().startsWith('zh')) return 'zh'
+    return 'zh'
+  } catch {
+    return 'zh'
+  }
+}
+
+export const locale = ref<Locale>(initialLocale())
+
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = locale.value === 'en' ? 'en' : 'zh-CN'
+}
+
+// 以中文原文为键，英文为值；缺失时回退中文。
+const english: Record<string, string> = {
+  // 通用
+  保存: 'Save',
+  命令: 'Commands',
+  城市库: 'City library',
+  创作: 'Create',
+  规划: 'Plan',
+  预览: 'Preview',
+  取消: 'Cancel',
+  关闭: 'Close',
+  删除: 'Delete',
+  返回城市库: 'Back to library',
+  选择: 'Select',
+  '选择 / 移动': 'Select / move',
+  高级字段: 'Advanced fields',
+  导入城市包: 'Import city package',
+  导出城市包: 'Export package',
+  新建城市: 'New city',
+  打开示例城市: 'Open sample city',
+  开始创作: 'Start creating',
+  进入预览: 'Open preview',
+  尚未载入城市: 'No city loaded',
+  正在扫描本机城市包: 'Scanning local city packages',
+  空白工作台: 'Empty workspace',
+  无法打开城市: 'Unable to open city',
+  正在载入城市: 'Loading city',
+  已取消选择: 'Selection cleared',
+  有未保存修改: 'Unsaved changes',
+  未命名: 'Untitled',
+  未命名城市: 'Untitled city',
+
+  // 首页
+  让线网从城市中生长: 'Let the network grow from the city.',
+  首页描述:
+    'Start from a blank map, draw streets, rivers and urban fabric; grow explainable transit lines along real demand.',
+  城市库说明: 'Packages scanned from data/cities',
+  本地城市包: 'Local city package',
+  导入说明:
+    'Scanning .cuc5 files under data/. Imported packages are unpacked into data/cities/ and added to the library.',
+
+  // 创作/规划/预览
+  地图元素: 'Map elements',
+  站点与线网: 'Stations & network',
+  线网概览: 'Network overview',
+  属性: 'Properties',
+  元素: 'Elements',
+  站点: 'Stations',
+  线路: 'Lines',
+  指标: 'Metrics',
+  名称: 'Name',
+  类型: 'Type',
+  几何: 'Geometry',
+  顶点: 'Vertices',
+  颜色: 'Color',
+  线宽: 'Line width',
+  图层: 'Layer',
+  高程: 'Elevation',
+  可见: 'Visible',
+  锁定: 'Locked',
+  删除元素: 'Delete element',
+  删除站点: 'Delete station',
+  删除线路: 'Delete line',
+  选择工具下拖动白色节点可编辑顶点: 'Drag the white handles to edit vertices.',
+  选择底部工具在地图上点击开始绘制: 'Pick a tool below and click on the map to start drawing.',
+  选择站点工具在地图上点击创建站点: 'Use the station tool and click the map to add stations.',
+  最近站连边: 'nearest stations connected',
+  站点属性: 'Station properties',
+  线路属性: 'Line properties',
+  停站: 'Dwell',
+  发车间隔: 'Headway',
+  规划指标: 'Planning metrics',
+  覆盖站: 'Covered',
+  耗时: 'Elapsed',
+  评分: 'Score',
+  自动规划: 'Auto plan',
+  自动生成线网: 'Generate network',
+  速度档位: 'Speed profile',
+  最大线路数: 'Max lines',
+  聚类数: 'Clusters K',
+  软覆盖率下限: 'Soft coverage floor',
+  开始规划: 'Start planning',
+  极速预览: 'Fastest preview',
+  快速: 'Fast',
+  推荐: 'Recommended',
+  完整: 'Full',
+  深度: 'Deep',
+  按规模: 'By size',
+  规划计算说明:
+    'Planning runs asynchronously in the C++ core; the interface stays responsive. Deep may take seconds.',
+  站点数标签: 'stations',
+  边集为当前站点图: 'Edges from the current station graph',
+
+  // 导航
+  路线导航: 'Route navigation',
+  起点: 'Origin',
+  终点: 'Destination',
+  查询路线: 'Find routes',
+  计算中: 'Computing',
+  推荐路线: 'Recommended',
+  时间短: 'Fastest',
+  换乘少: 'Fewest transfers',
+  走路少: 'Least walking',
+  清除: 'Clear',
+  条候选路线: 'candidate routes',
+  次换乘: 'transfers',
+  分步行: 'min walking',
+  系统: 'System',
+  城市: 'City',
+  区间: 'Edges',
+  最近邻边: 'Nearest edges',
+  选择起终点并查询:
+    'Choose origin and destination, then search. The map highlights lines, stations and transfer points.',
+  正在搜索候选路线: 'Searching candidate routes',
+  最快: 'Fastest',
+  没有路线: 'No route available',
+  找到路线: 'routes found',
+  已清除路线: 'Routes cleared',
+
+  // 工具
+  道路与铁路: 'Roads & rail',
+  区域: 'Regions',
+  地点: 'Places',
+  轨道: 'Transit',
+  道路: 'Road',
+  主干道: 'Main road',
+  铁路: 'Railway',
+  河流: 'River',
+  湖泊: 'Lake',
+  公园: 'Park',
+  商业区: 'Commercial',
+  学校: 'School',
+  医院: 'Hospital',
+  商场: 'Mall',
+
+
+  // 追加
+  撤销: 'Undo',
+  重做: 'Redo',
+  切换浅色: 'Switch to light',
+  切换深色: 'Switch to dark',
+  切换语言: 'Switch language',
+  工具: 'Tool',
+  从绘制道路或区域开始: 'Start by drawing roads or regions',
+  选择工具开始绘制: 'Pick a tool to start drawing',
+  返回城市库新建城市或导入现有地图: 'Return to the library to create a city or import an existing map.',
+  适配视图: 'Fit view',
+  切换主题: 'Toggle theme',
+  取消当前绘制: 'Cancel drawing',
+  切换到创作模式: 'Switch to creation mode',
+  切换到预览模式: 'Switch to preview mode',
+  '线路草稿': 'Line draft · {n} stops · double-click / right-click / Enter to finish',
+  '折线草稿': 'Polyline draft · {n} points · double-click / right-click / Enter to finish · Backspace removes the last point',
+  '多边形草稿': 'Polygon draft · {n} points · double-click / right-click / Enter to finish · Backspace removes the last point',
+  交换起终点: 'Swap origin and destination',
+  '{n} 分钟': '{n} min',
+  '{h} 小时 {m} 分': '{h} h {m} min',
+  '{n} 条候选路线': '{n} candidate routes',
+  '{n} 次换乘': '{n} transfers',
+  '{n} 分步行': '{n} min walking',
+  '{n} 站点': '{n} stations',
+  '{n} 站连边': 'nearest {n} stations',
+  '找到 {n} 条候选路线': '{n} routes found',
+  '路线 {n} · {m} 分钟 · {k} 条线路': 'Route {n} · {m} min · {k} lines',
+  '正在计算站点权重与需求分布': 'Computing station weights and demand',
+  '正在生成候选走廊': 'Generating candidate corridors',
+  '正在贪心选择线路': 'Selecting lines greedily',
+  '正在执行局部搜索与清理': 'Local search and cleanup',
+  '正在评估最终线网': 'Evaluating the final network',
+  水体: 'Water',
+  站点数: 'stations',
+  线路数: 'lines',
+  未找到城市包: 'No .cuc5 package found. Export one from the workspace first.',
+  导入需桌面端: 'Package import requires the desktop app.',
+  线路详情: 'Line details',
+  边界: 'Boundary',
+  海岸: 'Coast',
+  山地: 'Mountain',
+  城市包: 'city packages',
+  导入城市包说明: 'Scanning .cuc5 files under data/. Imported packages are unpacked into data/cities/ and added to the library.',
+  无法打开城市说明: 'Return to the city library to create a new city or import a package.',
+  城市包已导入: 'City package imported',
+  导入失败: 'Import failed',
+  旧格式只读导入: 'Legacy format (read-only import)',
+  扫描中: 'Scanning local city packages',
+  共个城市包: 'packages',
+  本地城市包副标题: 'Local package · nearest {n} stations · SceneSnapshot exported.',
+  城市库副标题: 'Local city packages appear here. This build focuses on the v5 vertical slice.',
+  开始创作副标题: 'Start from a blank map, draw streets, rivers and urban fabric; grow explainable lines from real demand.',
+  设置: 'Settings',
+  版本: 'Version',
+  语言: 'Language',
+  主题: 'Theme',
+  深色: 'Dark',
+  浅色: 'Light',
+  中文: '中文',
+  英文: 'English',
+  关闭设置: 'Close settings',
+  关于: 'About',
+  关于说明: 'Concept UrbanChain 5 · course design project · Canvas 2D + C++ core',
+  创建空白地图并进入创作模式: 'Create a blank cuc5m map and enter creation mode.',
+  课程设计项目: 'Course design project',
+
+  // 状态
+  创作模式编辑背景地图: 'Creation mode · editing the background map',
+  规划模式站点与线路编辑: 'Planning mode · stations and lines',
+  预览模式: 'Preview mode',
+  新城市已创建: 'New city created. Start by drawing roads or regions.',
+  空白城市: 'Blank city. Pick a tool to start drawing.',
+  城市已载入: 'City loaded',
+  已保存: 'Saved',
+  已导出城市包: 'Package exported',
+  已撤销: 'Undone',
+  已重做: 'Redone',
+  已更新: 'Updated',
+  元素已创建: 'Element created',
+  站点已创建: 'Station created',
+  线路已创建: 'Line created',
+  已插入顶点: 'Vertex inserted',
+  已删除顶点: 'Vertex removed',
+  规划完成: 'Planning complete',
+  自动规划中: 'Planning…',
+  至少需要点: 'At least {n} points are required',
+  线路至少需要两个站点: 'A line needs at least two stations',
+  请点击站点以连接线路: 'Click a station to extend the line',
+  编辑功能需在桌面端运行: 'Editing requires the desktop app',
+  浏览器只读预览: 'Browser read-only preview',
+  城市不存在: 'City not found',
+  城市载入失败: 'Failed to load city',
+  已保存到: 'Saved to',
+}
+
+const chinese: Record<string, string> = {
+  开始创作副标题:
+    '从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，让规划算法沿着真实需求生长出一张可解释的线网。',
+  城市库副标题: '本机城市包会出现在这里，点击卡片进入工作台。',
+  导入城市包说明: '扫描 data/ 目录下的 .cuc5 文件。导入后会解包到 data/cities/ 并加入城市库。',
+  规划计算说明: '规划在 C++ 核心中异步执行，界面保持响应。Deep 档位可能需要数秒。',
+  旧格式只读导入: '旧格式只读导入',
+  本地城市包副标题: '本地城市包 · 最近 {n} 站连边 · SceneSnapshot 已导出。',
+}
+
+const englishNormalized: Record<string, string> = {}
+for (const [key, value] of Object.entries(english)) {
+  englishNormalized[key.replace(/\s+/g, '')] = value
+}
+
+export function t(text: string, params?: Record<string, string | number>): string {
+  const key = text.replace(/\s+/g, '')
+  let result =
+    locale.value === 'en' ? englishNormalized[key] ?? text : chinese[key] ?? text
+  if (params) {
+    for (const [name, value] of Object.entries(params)) {
+      result = result.replaceAll(`{${name}}`, String(value))
+    }
+  }
+  return result
+}
+
+export function setLocale(value: Locale) {
+  locale.value = value
+  try {
+    localStorage.setItem(storageKey, value)
+  } catch {
+    // 忽略存储失败
+  }
+  document.documentElement.lang = value === 'en' ? 'en' : 'zh-CN'
+}
+
+export function toggleLocale() {
+  setLocale(locale.value === 'zh' ? 'en' : 'zh')
+}

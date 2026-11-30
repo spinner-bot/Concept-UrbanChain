@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { onMounted, ref } from 'vue'
 import {
   ArrowRight,
   FolderOpen,
@@ -10,9 +11,19 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { useTheme } from '@/composables/useTheme'
+import { listCities, type CityInfo } from '@/api/cities'
 import WindowControls from '@/components/WindowControls.vue'
 
 const { theme, toggleTheme } = useTheme()
+const cities = ref<CityInfo[]>([])
+
+onMounted(async () => {
+  try {
+    cities.value = await listCities()
+  } catch {
+    cities.value = []
+  }
+})
 </script>
 
 <template>
@@ -118,8 +129,13 @@ const { theme, toggleTheme } = useTheme()
         </div>
 
         <div class="city-grid">
-          <RouterLink class="city-card" to="/studio">
-            <div class="city-thumb city-thumb-demo">
+          <RouterLink
+            v-for="(city, index) in cities"
+            :key="city.id"
+            class="city-card"
+            :to="`/studio?city=${city.id}`"
+          >
+            <div class="city-thumb city-thumb-demo" :class="`accent-${index % 4}`">
               <span class="thumb-line l1" />
               <span class="thumb-line l2" />
               <span class="thumb-line l3" />
@@ -130,14 +146,14 @@ const { theme, toggleTheme } = useTheme()
             </div>
             <div class="city-body">
               <div class="city-title">
-                <strong>示例城市 · city60</strong>
-                <span>v5 demo</span>
+                <strong>{{ city.name }}</strong>
+                <span>{{ city.id }}</span>
               </div>
-              <p>不规则环线 + 放射走廊，65 站 · 12 线 · deep 规划结果。</p>
+              <p>本地城市包 · 最近 {{ city.nearestX }} 站连边 · SceneSnapshot 已导出。</p>
               <div class="city-meta">
-                <span>65 站</span>
-                <span>12 线</span>
-                <span>SceneSnapshot v1</span>
+                <span>{{ city.stationCount }} 站</span>
+                <span>{{ city.lineCount }} 线</span>
+                <span>cuc5</span>
               </div>
             </div>
             <div class="city-open">进入预览 <ArrowRight :size="14" /></div>
@@ -510,6 +526,24 @@ const { theme, toggleTheme } = useTheme()
   background:
     radial-gradient(circle at 70% 30%, rgba(60, 230, 210, 0.16), transparent 55%),
     linear-gradient(145deg, #0b1524, #111f34);
+}
+
+.city-thumb-demo.accent-1 {
+  background:
+    radial-gradient(circle at 30% 30%, rgba(155, 123, 255, 0.2), transparent 55%),
+    linear-gradient(145deg, #0b1524, #1a1730);
+}
+
+.city-thumb-demo.accent-2 {
+  background:
+    radial-gradient(circle at 60% 60%, rgba(94, 168, 255, 0.2), transparent 55%),
+    linear-gradient(145deg, #0b1524, #101c30);
+}
+
+.city-thumb-demo.accent-3 {
+  background:
+    radial-gradient(circle at 40% 70%, rgba(255, 200, 87, 0.16), transparent 55%),
+    linear-gradient(145deg, #0b1524, #211b12);
 }
 
 .thumb-line {

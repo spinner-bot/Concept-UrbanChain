@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { computed, onMounted, ref } from 'vue'
 import {
   ArrowRight,
   FolderOpen,
+  Globe2,
   Moon,
   Plus,
   Settings,
@@ -12,12 +13,30 @@ import {
 } from 'lucide-vue-next'
 import { useTheme } from '@/composables/useTheme'
 import { listCities, type CityInfo } from '@/api/cities'
-import { isDesktop, listCities as listDesktopCities } from '@/api/desktop'
+import {
+  cityRoot,
+  importCuc5,
+  importLegacy,
+  isDesktop,
+  listCities as listDesktopCities,
+  listLegacyFiles,
+  listPackageFiles,
+  type LegacyFile,
+  type PackageFile,
+} from '@/api/desktop'
 import WindowControls from '@/components/WindowControls.vue'
+import { locale, setLocale, t, toggleLocale } from '@/i18n'
 
-const { theme, toggleTheme } = useTheme()
+const { theme, setTheme, toggleTheme } = useTheme()
+const router = useRouter()
 const cities = ref<CityInfo[]>([])
 const scanning = ref(true)
+const importOpen = ref(false)
+const importing = ref('')
+const packages = ref<PackageFile[]>([])
+const legacyFiles = ref<LegacyFile[]>([])
+const importError = ref('')
+const settingsOpen = ref(false)
 
 const featuredCity = computed(() => cities.value[0]?.id ?? 'city60')
 const totals = computed(() => {
@@ -41,6 +60,80 @@ function mergeCatalog(remote: Awaited<ReturnType<typeof listDesktopCities>>): Ci
     legacyMap: '',
     legacyLines: '',
   }))
+}
+
+async function refreshCities() {
+  try {
+    if (isDesktop()) {
+      const remote = await listDesktopCities()
+      if (remote.length > 0) {
+        cities.value = mergeCatalog(remote)
+        return
+      }
+    }
+    cities.value = await listCities()
+  } catch {
+    cities.value = []
+  }
+}
+
+async function openImport() {
+  importOpen.value = true
+  importError.value = ''
+  if (!isDesktop()) {
+    importError.value = t('导入需桌面端')
+    return
+  }
+  try {
+    packages.value = await listPackageFiles()
+    legacyFiles.value = await listLegacyFiles()
+  } catch (error) {
+    importError.value = error instanceof Error ? error.message : String(error)
+  }
+}
+
+async function runImport(packageFile: PackageFile) {
+  if (!isDesktop()) return
+  importing.value = packageFile.path
+  importError.value = ''
+  try {
+    const root = await cityRoot()
+    const id = packageFile.name.replace(/[^a-zA-Z0-9._-]+/g, '-')
+    const response = await importCuc5(packageFile.path, `${root}/${id}`)
+    if (!response.ok) {
+      importError.value = response.error ?? t('导入失败')
+      return
+    }
+    importOpen.value = false
+    await refreshCities()
+    await router.push(`/studio?city=${id}`)
+  } catch (error) {
+    importError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    importing.value = ''
+  }
+}
+
+async function runLegacyImport(file: LegacyFile) {
+  if (!isDesktop()) return
+  importing.value = file.mapPath
+  importError.value = ''
+  try {
+    const root = await cityRoot()
+    const id = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-')
+    const response = await importLegacy(file.mapPath, file.linesPath, `${root}/${id}`, file.name)
+    if (!response.ok) {
+      importError.value = response.error ?? t('导入失败')
+      return
+    }
+    importOpen.value = false
+    await refreshCities()
+    await router.push(`/studio?city=${id}`)
+  } catch (error) {
+    importError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    importing.value = ''
+  }
 }
 
 onMounted(async () => {
@@ -79,8 +172,12 @@ onMounted(async () => {
       </div>
       <div class="home-nav-actions">
         <span class="version-pill">v5.0.0 · preview build</span>
-        <button class="icon-button" type="button" title="设置">
+        <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
+        </button>
+        <button class="locale-toggle" type="button" :title="t('切换语言')" @click="toggleLocale">
+          <Globe2 :size="14" />
+          <span>{{ locale === 'en' ? '中' : 'EN' }}</span>
         </button>
         <button class="theme-toggle" type="button" @click="toggleTheme">
           <Sun v-if="theme === 'dark'" :size="16" />
@@ -94,26 +191,24 @@ onMounted(async () => {
       <section class="hero">
         <div class="hero-copy">
           <div class="eyebrow"><span /> TRANSIT STUDIO · 5</div>
-          <h1>让线网<br /><em>从城市中生长。</em></h1>
-          <p>
-            从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，
-            让规划算法沿着真实需求生长出一张可解释的线网。
-          </p>
+          <h1 v-if="locale === 'zh'">让线网<br /><em>从城市中生长。</em></h1>
+          <h1 v-else>Let the network<br /><em>grow from the city.</em></h1>
+          <p>{{ t('开始创作副标题') }}</p>
           <div class="hero-actions">
             <RouterLink class="primary-action" :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'">
               <Plus :size="16" />
-              开始创作
+              {{ t('开始创作') }}
             </RouterLink>
             <RouterLink class="secondary-action" :to="`/studio?city=${featuredCity}`">
               <FolderOpen :size="16" />
-              打开示例城市
+              {{ t('打开示例城市') }}
               <ArrowRight :size="14" />
             </RouterLink>
           </div>
           <div class="hero-meta">
-            <span><b>{{ totals.stations }}</b> 站点</span>
-            <span><b>{{ totals.lines }}</b> 线路</span>
-            <span><b>{{ cities.length }}</b> 城市包</span>
+            <span><b>{{ totals.stations }}</b> {{ t('站点') }}</span>
+            <span><b>{{ totals.lines }}</b> {{ t('线路') }}</span>
+            <span><b>{{ cities.length }}</b> {{ t('城市包') }}</span>
             <span><b>Canvas 2D</b> 渲染</span>
             <span><b>SceneSnapshot</b> 协议</span>
           </div>
@@ -160,14 +255,14 @@ onMounted(async () => {
         <div class="library-head">
           <div>
             <div class="eyebrow small"><span /> CITY LIBRARY</div>
-            <h2>城市库</h2>
+            <h2>{{ t('城市库') }}</h2>
             <p>
-              {{ scanning ? '正在扫描本机城市包…' : `扫描 data/cities · 共 ${cities.length} 个城市包` }}
+              {{ scanning ? t('扫描中') : `${t('城市库副标题')} · ${cities.length} ${t('城市包')}` }}
             </p>
           </div>
-          <button class="ghost-action" type="button" title="城市包导入将在下一阶段开放">
+          <button class="ghost-action" type="button" @click="openImport">
             <Upload :size="15" />
-            导入城市包
+            {{ t('导入城市包') }}
           </button>
         </div>
 
@@ -192,14 +287,14 @@ onMounted(async () => {
                 <strong>{{ city.name }}</strong>
                 <span>{{ city.id }}</span>
               </div>
-              <p>本地城市包 · 最近 {{ city.nearestX }} 站连边 · SceneSnapshot 已导出。</p>
+              <p>{{ t('本地城市包副标题', { n: city.nearestX }) }}</p>
               <div class="city-meta">
-                <span>{{ city.stationCount }} 站</span>
-                <span>{{ city.lineCount }} 线</span>
+                <span>{{ city.stationCount }} {{ t('站点') }}</span>
+                <span>{{ city.lineCount }} {{ t('线路') }}</span>
                 <span>cuc5</span>
               </div>
             </div>
-            <div class="city-open">进入预览 <ArrowRight :size="14" /></div>
+            <div class="city-open">{{ t('进入预览') }} <ArrowRight :size="14" /></div>
           </RouterLink>
 
           <RouterLink
@@ -211,18 +306,94 @@ onMounted(async () => {
             </div>
             <div class="city-body">
               <div class="city-title">
-                <strong>新建城市</strong>
+                <strong>{{ t('新建城市') }}</strong>
                 <span>new</span>
               </div>
-              <p>创建空白 cuc5m 地图并进入创作模式。</p>
+              <p>{{ t('创建空白地图并进入创作模式') }}</p>
             </div>
           </RouterLink>
         </div>
       </section>
     </main>
 
+    <div v-if="settingsOpen" class="import-backdrop" @click.self="settingsOpen = false">
+      <div class="import-card settings-card">
+        <header>
+          <div>
+            <span class="eyebrow small"><span /> SETTINGS</span>
+            <h3>{{ t('设置') }}</h3>
+          </div>
+          <button type="button" class="import-close" @click="settingsOpen = false">×</button>
+        </header>
+        <div class="settings-row">
+          <span>{{ t('语言') }}</span>
+          <div class="segmented">
+            <button type="button" :class="{ active: locale === 'zh' }" @click="setLocale('zh')">中文</button>
+            <button type="button" :class="{ active: locale === 'en' }" @click="setLocale('en')">English</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span>{{ t('主题') }}</span>
+          <div class="segmented">
+            <button type="button" :class="{ active: theme === 'dark' }" @click="setTheme('dark')">{{ t('深色') }}</button>
+            <button type="button" :class="{ active: theme === 'light' }" @click="setTheme('light')">{{ t('浅色') }}</button>
+          </div>
+        </div>
+        <div class="settings-about">
+          <strong>{{ t('关于') }}</strong>
+          <p>{{ t('关于说明') }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="importOpen" class="import-backdrop" @click.self="importOpen = false">
+      <div class="import-card">
+        <header>
+          <div>
+            <span class="eyebrow small"><span /> IMPORT</span>
+            <h3>{{ t('导入城市包') }}</h3>
+          </div>
+          <button type="button" class="import-close" @click="importOpen = false">×</button>
+        </header>
+        <p class="import-hint">{{ t('导入城市包说明') }}</p>
+        <div class="import-list">
+          <button
+            v-for="item in packages"
+            :key="item.path"
+            type="button"
+            class="import-row"
+            :disabled="Boolean(importing)"
+            @click="runImport(item)"
+          >
+            <span class="import-name">{{ item.name }}</span>
+            <span class="import-size">{{ (item.size / 1024).toFixed(1) }} KB</span>
+            <span v-if="importing === item.path" class="import-spinner" />
+          </button>
+          <div v-if="packages.length === 0" class="import-empty">{{ t('未找到城市包') }}</div>
+        </div>
+        <template v-if="legacyFiles.length">
+          <div class="import-section-title">{{ t('旧格式只读导入') }}</div>
+          <div class="import-list">
+            <button
+              v-for="item in legacyFiles"
+              :key="item.mapPath"
+              type="button"
+              class="import-row"
+              :disabled="Boolean(importing)"
+              @click="runLegacyImport(item)"
+            >
+              <span class="import-name">{{ item.name }}</span>
+              <span class="import-size">cuc4m + cuc3l</span>
+              <span v-if="importing === item.mapPath" class="import-spinner" />
+            </button>
+          </div>
+        </template>
+        <p v-if="importError" class="import-error">{{ importError }}</p>
+      </div>
+    </div>
+
     <footer class="home-footer">
-      <span>Concept UrbanChain 5 · 课程设计项目</span>
+      <span>Concept UrbanChain 5 · {{ t('课程设计项目') }}</span>
       <span>SceneSnapshot protocol · Canvas 2D · Vue 3</span>
     </footer>
   </div>
@@ -700,6 +871,190 @@ onMounted(async () => {
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.05em;
+}
+
+.settings-card {
+  width: min(430px, calc(100vw - 40px));
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.segmented {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.segmented button {
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+
+.segmented button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.settings-about {
+  padding-top: 14px;
+}
+
+.settings-about strong {
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.settings-about p {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--text-3);
+}
+
+.import-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 6, 12, 0.62);
+  backdrop-filter: blur(8px);
+}
+
+.import-card {
+  width: min(480px, calc(100vw - 40px));
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  box-shadow: 0 40px 110px -40px rgba(0, 0, 0, 0.9);
+}
+
+.import-card header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.import-card h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.import-close {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--text-3);
+  font-size: 18px;
+}
+
+.import-close:hover {
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+.import-hint {
+  margin: 10px 0 14px;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.import-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  text-align: left;
+  transition: var(--transition);
+}
+
+.import-row:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.import-row:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.import-name {
+  flex: 1;
+  font-size: 12px;
+}
+
+.import-size {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+}
+
+.import-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+
+.import-empty {
+  padding: 18px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.import-section-title {
+  margin: 16px 0 8px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.import-error {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-size: 11px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 @media (max-width: 980px) {

@@ -82,5 +82,5 @@ if not exist "%APP%" (
 )
 
 echo       启动 Concept UrbanChain...
-start "" "%APP%"
+start "" /normal "%APP%"
 exit /b 0

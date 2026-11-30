@@ -30,13 +30,14 @@ const props = defineProps<{
   advanced: boolean
   metrics: PlanMetrics | null
   busy: boolean
+  previewMode: 'off' | 'turbo' | 'fast' | 'balanced'
 }>()
 
 const emit = defineEmits<{
   (event: 'update:selection', value: HitResult | null): void
   (event: 'command', name: string, fields: Record<string, unknown>): void
   (event: 'plan'): void
-  (event: 'previewPlan'): void
+  (event: 'update:previewMode', value: 'off' | 'turbo' | 'fast' | 'balanced'): void
   (event: 'save'): void
 }>()
 
@@ -191,15 +192,6 @@ function renameElement(element: ElementMeta, event: Event) {
         </span>
       </div>
       <div v-if="mode === 'plan'" class="panel-head-actions">
-        <button
-          type="button"
-          class="ghost-action"
-          :disabled="busy || stations.length < 2"
-          @click="emit('previewPlan')"
-        >
-          <Eye :size="14" />
-          {{ t('预览线网') }}
-        </button>
         <button
           type="button"
           class="primary-action"
@@ -369,6 +361,18 @@ function renameElement(element: ElementMeta, event: Event) {
         <div class="section-label">
           <span>{{ t('站点') }} · {{ stations.length }}</span>
           <span class="param-chip">{{ t('最近 {n} 站连边', { n: state?.nearestX ?? 0 }) }}</span>
+        </div>
+        <div class="preview-control">
+          <span>{{ t('实时预览') }}</span>
+          <select
+            :value="previewMode"
+            @change="emit('update:previewMode', ($event.target as HTMLSelectElement).value as 'off' | 'turbo' | 'fast' | 'balanced')"
+          >
+            <option value="off">{{ t('关闭') }}</option>
+            <option value="turbo">Turbo</option>
+            <option value="fast">Fast</option>
+            <option value="balanced">Balanced</option>
+          </select>
         </div>
         <div class="item-list">
           <button
@@ -652,6 +656,30 @@ function renameElement(element: ElementMeta, event: Event) {
 
 .section-label:first-child {
   margin-top: 2px;
+}
+
+.preview-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.preview-control select {
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: 10px;
+  font-family: var(--font-mono);
 }
 
 .param-chip {

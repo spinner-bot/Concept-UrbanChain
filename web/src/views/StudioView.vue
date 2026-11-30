@@ -26,7 +26,6 @@ import type { DraftShape } from '@/components/MapCanvas.vue'
 import { useTheme } from '@/composables/useTheme'
 import { findCity } from '@/api/cities'
 import {
-  applyPreview,
   cityRoot,
   exportCuc5,
   findRoutes,
@@ -95,6 +94,9 @@ const navActive = ref(-1)
 const hideMap = ref(false)
 const previewScene = ref<SceneSnapshot | null>(null)
 const previewMetrics = ref<PlanMetrics | null>(null)
+const previewMode = ref<'off' | 'turbo' | 'fast' | 'balanced'>('turbo')
+let previewTimer = 0
+let previewRequestId = 0
 
 const activePreset = computed(() => findPreset(activeToolId.value) ?? toolPresets[0])
 const canEdit = computed(() => desktop && mode.value !== 'preview')
@@ -121,7 +123,26 @@ const editPoints = computed<[number, number][] | null>(() => {
   )
 })
 
-const activeScene = computed(() => previewScene.value ?? displayScene.value)
+const activeScene = computed(() => {
+  const preview = previewScene.value
+  if (!preview) return displayScene.value
+  // 预览线路半透明显示，不写入文档、不出现在右侧线路列表。
+  return {
+    ...preview,
+    layers: preview.layers.map((layer) => ({
+      ...layer,
+      primitives: layer.primitives.map((primitive) => {
+        const isLine =
+          primitive.semantic?.kind === 'line' || primitive.style.role === 'selectedLineHalo'
+        if (!isLine) return primitive
+        return {
+          ...primitive,
+          style: { ...primitive.style, opacity: 0.4 },
+        }
+      }),
+    })),
+  }
+})
 
 const navHighlight = computed<SceneHighlight | null>(() => {
   if (navActive.value < 0) return null
@@ -202,52 +223,47 @@ function applyResponse(response: SidecarResponse, fit = false): boolean {
 }
 
 function clearLinePreview() {
+  if (previewTimer) {
+    window.clearTimeout(previewTimer)
+    previewTimer = 0
+  }
+  ++previewRequestId
   previewScene.value = null
   previewMetrics.value = null
 }
 
-async function previewLineNetwork() {
-  if (!desktop) return
-  busy.value = true
-  statusText.value = t('正在生成线网预览')
-  try {
-    const count = document.value?.stations.length ?? 0
-    const response = await previewPlan({
-      speed: 'fast',
-      maxLines: Math.max(4, Math.min(24, Math.round(count / 6))),
-      clusters: Math.max(1, Math.min(8, Math.floor(count / 10))),
-      minCoverage: 0.8,
-    })
-    if (response.ok) {
-      previewScene.value = response.scene ?? null
-      previewMetrics.value = response.metrics ?? null
-      statusText.value = t('预览已生成尚未应用')
-    } else {
-      errorMessage.value = response.error ?? t('预览失败')
-      statusText.value = errorMessage.value
-    }
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-    statusText.value = errorMessage.value
-  } finally {
-    busy.value = false
+// 站点变化后自动重算线网预览：半透明覆盖在地图上，不写入文档。
+function scheduleStationPreview(delay?: number) {
+  if (!desktop || mode.value !== 'plan' || previewMode.value === 'off') return
+  if (activePreset.value.base === 'line') return
+  const count = document.value?.stations.length ?? 0
+  if (count < 2) {
+    clearLinePreview()
+    return
   }
-}
-
-async function applyLinePreview() {
-  if (!desktop) return
-  busy.value = true
-  try {
-    const response = await applyPreview()
-    if (applyResponse(response)) {
-      clearLinePreview()
-      navRoutes.value = []
-      navActive.value = -1
-      statusText.value = t('预览线网已应用')
+  if (previewTimer) window.clearTimeout(previewTimer)
+  const wait =
+    delay ??
+    (previewMode.value === 'turbo' ? 120 : previewMode.value === 'balanced' ? 500 : 260)
+  const requestId = ++previewRequestId
+  previewTimer = window.setTimeout(async () => {
+    previewTimer = 0
+    try {
+      const response = await previewPlan({
+        speed: previewMode.value === 'balanced' ? 'balanced' : previewMode.value,
+        maxLines: Math.max(4, Math.min(24, Math.round(count / 6))),
+        clusters: Math.max(1, Math.min(8, Math.floor(count / 10))),
+        minCoverage: 0.8,
+      })
+      if (requestId !== previewRequestId) return
+      if (response.ok) {
+        previewScene.value = response.scene ?? null
+        previewMetrics.value = response.metrics ?? null
+      }
+    } catch {
+      // 预览失败不打断编辑，保留当前地图
     }
-  } finally {
-    busy.value = false
-  }
+  }, wait)
 }
 
 async function run(
@@ -381,6 +397,7 @@ function setMode(next: Mode) {
   mode.value = next
   if (next === 'plan') {
     statusText.value = t('规划模式站点与线路编辑')
+    scheduleStationPreview()
   } else if (next === 'create') {
     statusText.value = t('创作模式编辑背景地图')
   } else {
@@ -391,6 +408,11 @@ function setMode(next: Mode) {
 function onToolSelect(preset: ToolPreset) {
   cancelDraft()
   activeToolId.value = preset.id
+  if (preset.base === 'line') {
+    clearLinePreview()
+  } else if (mode.value === 'plan' && preset.base !== 'station') {
+    scheduleStationPreview()
+  }
   if (preset.base !== 'select') {
     selection.value = null
   }
@@ -458,6 +480,7 @@ async function addStationAt(x: number, y: number) {
     const index = response.document.stations.length - 1
     selection.value = { kind: 'station', index }
     statusText.value = t('站点已创建')
+    scheduleStationPreview()
   }
 }
 
@@ -558,6 +581,7 @@ async function finishDraft() {
 }
 
 async function finishLine() {
+  clearLinePreview()
   if (lineStops.value.length < 2) {
     statusText.value = t('线路至少需要两个站点')
     cancelDraft()
@@ -654,7 +678,8 @@ async function onMoveVertex(value: { vertex: number; x: number; y: number }) {
 }
 
 async function onMoveStation(value: { index: number; x: number; y: number }) {
-  await run('moveStation', { index: value.index, x: value.x, y: -value.y })
+  const response = await run('moveStation', { index: value.index, x: value.x, y: -value.y })
+  if (response?.ok) scheduleStationPreview()
 }
 
 function cancelDraft() {
@@ -670,6 +695,14 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
   if (response?.ok) {
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
       selection.value = null
+    }
+    if (
+      name === 'moveStation' ||
+      name === 'renameStation' ||
+      name === 'removeStation' ||
+      name === 'setNearestX'
+    ) {
+      scheduleStationPreview()
     }
     statusText.value = t('已更新')
   }
@@ -880,7 +913,9 @@ function onKeydown(event: KeyboardEvent) {
     if (selection.value.kind === 'background') {
       void run('removeElement', { index: selection.value.index })
     } else if (selection.value.kind === 'station') {
-      void run('removeStation', { index: selection.value.index })
+      void run('removeStation', { index: selection.value.index }).then(() =>
+        scheduleStationPreview(),
+      )
     } else if (selection.value.kind === 'line') {
       void run('removeLine', { line: selection.value.index })
     }
@@ -897,6 +932,11 @@ watch(
   (value) => setDirty(value),
   { immediate: true },
 )
+
+watch(previewMode, () => {
+  clearLinePreview()
+  if (mode.value === 'plan') scheduleStationPreview()
+})
 
 registerSaveHandler(async () => {
   await saveDocument()
@@ -1050,21 +1090,12 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="previewScene" class="preview-banner">
-        <div>
-          <strong>{{ t('线网预览') }}</strong>
-          <span v-if="previewMetrics">
-            {{ previewMetrics.lines }} {{ t('线路') }} · {{ previewMetrics.coveredStations }}
-            {{ t('覆盖站') }} · {{ Math.round(previewMetrics.elapsedMs) }} ms
-          </span>
-        </div>
-        <div class="preview-actions">
-          <button type="button" class="preview-apply" :disabled="busy" @click="applyLinePreview">
-            {{ t('应用预览') }}
-          </button>
-          <button type="button" class="preview-cancel" @click="clearLinePreview">
-            {{ t('退出预览') }}
-          </button>
-        </div>
+        <span class="preview-dot" />
+        <strong>{{ t('实时预览') }}</strong>
+        <span v-if="previewMetrics">
+          {{ previewMetrics.lines }} {{ t('线路') }} · {{ Math.round(previewMetrics.elapsedMs) }} ms
+        </span>
+        <span>{{ t('半透明显示，未写入正式数据') }}</span>
       </div>
 
       <div v-if="draft" class="draft-hint">
@@ -1113,10 +1144,11 @@ onBeforeUnmount(() => {
       :advanced="advanced"
       :metrics="metrics"
       :busy="busy"
+      :preview-mode="previewMode"
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"
-      @preview-plan="previewLineNetwork"
+      @update:preview-mode="(value) => (previewMode = value)"
       @save="saveDocument"
     />
 
@@ -1325,29 +1357,6 @@ onBeforeUnmount(() => {
 .preview-banner span {
   font-family: var(--font-mono);
   color: var(--text-3);
-}
-
-.preview-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.preview-apply,
-.preview-cancel {
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 10.5px;
-}
-
-.preview-apply {
-  background: var(--amber);
-  color: #1b1203;
-  font-weight: 650;
-}
-
-.preview-cancel {
-  border: 1px solid var(--border-strong);
-  color: var(--text-2);
 }
 
 .draft-hint {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Eye, EyeOff, Lock, Sparkles, Trash2, Unlock } from 'lucide-vue-next'
+import { Copy, Eye, EyeOff, Lock, Sparkles, Trash2, Unlock } from 'lucide-vue-next'
 import type {
   CityDocument,
   ElementMeta,
@@ -290,6 +290,13 @@ function renameElement(element: ElementMeta, event: Event) {
                 <span>{{ t('锁定') }}</span>
               </label>
             </div>
+            <button
+              type="button"
+              class="secondary-button"
+              @click="emit('command', 'duplicateElement', { index: selectedElement.index, dx: 2, dy: 2 })"
+            >
+              <Copy :size="13" /> {{ t('复制元素') }}
+            </button>
             <button type="button" class="danger-button" @click="removeElement(selectedElement)">
               <Trash2 :size="13" /> {{ t('删除元素') }}
             </button>
@@ -734,6 +741,25 @@ function renameElement(element: ElementMeta, event: Event) {
 
 .switch input {
   accent-color: var(--accent);
+}
+
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-size: 11px;
+  transition: var(--transition);
+}
+
+.secondary-button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .danger-button {

@@ -388,6 +388,27 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
                                         static_cast<uc::BackgroundFeature&&>(element),
                                         &commandError);
     }
+    if (name == "duplicateElement") {
+        const int index = intField(command, "index", -1);
+        if (index < 0 ||
+            index >= static_cast<int>(session.network().map().backgroundFeatures().size())) {
+            commandError = "invalid background index";
+            return false;
+        }
+        uc::BackgroundFeature copy =
+            session.network().map().backgroundFeatures()[static_cast<std::size_t>(index)];
+        copy.id.clear();
+        const double dx = numberField(command, "dx", 2.0);
+        const double dy = numberField(command, "dy", 2.0);
+        for (std::size_t i = 0; i < copy.points.size(); ++i) {
+            copy.points[i].x += dx;
+            copy.points[i].y += dy;
+        }
+        if (!copy.name.empty()) {
+            copy.name += " copy";
+        }
+        return editor.addBackground(static_cast<uc::BackgroundFeature&&>(copy), &commandError) >= 0;
+    }
     if (name == "removeElement") {
         return editor.removeBackground(intField(command, "index", -1), &commandError);
     }

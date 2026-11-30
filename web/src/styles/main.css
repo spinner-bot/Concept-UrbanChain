@@ -518,6 +518,18 @@ html[data-theme="light"] .topbar {
 
 html[data-theme="light"] .statusbar { background: rgba(255, 255, 255, 0.9); }
 
+html[data-theme="light"] .stage-badge,
+html[data-theme="light"] .zoom-controls,
+html[data-theme="light"] .draft-hint {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: var(--border-strong);
+  color: var(--text-2);
+}
+
+html[data-theme="light"] .stage-badge i {
+  box-shadow: 0 0 8px rgba(14, 159, 147, 0.8);
+}
+
 .statusbar .spacer { flex: 1; }
 .statusbar b { color: var(--text-2); font-weight: 500; }
 

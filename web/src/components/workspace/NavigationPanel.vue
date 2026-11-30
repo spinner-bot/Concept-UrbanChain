@@ -205,7 +205,7 @@ function tagsFor(index: number): string[] {
         >
           <div class="route-top">
             <strong>{{ formatDuration(item.route.totalSec) }}</strong>
-            <span class="route-time">{{ formatTime(item.route.legs[0]?.boardTime ?? 0) }}</span>
+            <span class="route-time">{{ t('出发') }} {{ formatTime(item.route.legs[0]?.boardTime ?? 0) }}</span>
           </div>
           <div class="route-metrics">
             <span><TrainFront :size="11" /> {{ t('{n} 次换乘', { n: item.route.transfers }) }}</span>

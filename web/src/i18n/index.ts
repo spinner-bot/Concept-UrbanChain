@@ -94,6 +94,7 @@ const english: Record<string, string> = {
   可见: 'Visible',
   锁定: 'Locked',
   删除元素: 'Delete element',
+  复制元素: 'Duplicate element',
   删除站点: 'Delete station',
   删除线路: 'Delete line',
   选择工具下拖动白色节点可编辑顶点: 'Drag the white handles to edit vertices.',
@@ -129,6 +130,7 @@ const english: Record<string, string> = {
   // 导航
   路线导航: 'Route navigation',
   起点: 'Origin',
+  出发: 'Departs',
   终点: 'Destination',
   查询路线: 'Find routes',
   计算中: 'Computing',

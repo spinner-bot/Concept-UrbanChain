@@ -22,11 +22,15 @@ public:
     bool save(const std::string& mapPath, const std::string& linePath, std::string* error);
 
     bool isDirty() const { return dirty_; }
+    void markClean() { dirty_ = false; }
     bool validate(std::string* error) const;
 
     // 站点
     std::string nextStationId() const;
     Index addStation(const std::string& name, double x, double y, std::string* error);
+    // 创建站点并连接到最近的 x 个站点（单步撤销）。
+    Index addStationConnected(const std::string& name, double x, double y, int nearestX,
+                              std::string* error);
     bool moveStation(Index station, double x, double y, std::string* error);
     bool renameStation(Index station, const std::string& name, std::string* error);
     bool removeStation(Index station, std::string* error);
@@ -44,10 +48,29 @@ public:
     bool removeLastStop(int line, std::string* error);
     bool setLineStations(int line, const DynamicArray<Index>& stations, std::string* error);
     bool replaceLine(int line, Line updated, std::string* error);
+    // 整体替换线网（用于自动规划结果），单步撤销。
+    bool setLines(DynamicArray<Line> lines, std::string* error);
 
     bool setTransferTime(Index station, int fromLine, int toLine, double seconds,
                          std::string* error);
     bool setTransferTimes(const DynamicArray<TransferRecord>& records, std::string* error);
+
+    // 背景地图元素（v5 创作模式）
+    int addBackground(BackgroundFeature feature, std::string* error);
+    bool replaceBackground(int index, BackgroundFeature feature, std::string* error);
+    bool removeBackground(int index, std::string* error);
+    bool moveBackgroundVertex(int element, int vertex, double x, double y,
+                              std::string* error);
+    bool insertBackgroundVertex(int element, int afterVertex, double x, double y,
+                                std::string* error);
+    bool removeBackgroundVertex(int element, int vertex, std::string* error);
+    std::string nextBackgroundId(const std::string& prefix) const;
+
+    // 按最近 X 站点重建近邻边（保留已有边），返回新增边数。
+    int rebuildNearestEdges(int nearestX);
+
+    // 载入外部网络（v5 城市包）并清空撤销栈。
+    void resetNetwork(Network network);
 
     // 撤销 / 重做
     bool canUndo() const { return !undo_.empty(); }

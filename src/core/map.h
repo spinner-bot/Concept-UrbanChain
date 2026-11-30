@@ -67,6 +67,13 @@ public:
 
     void clear();
 
+    // 为每个站点连接最近的 x 个站点（无向、去重、单位建设成本 1）。
+    // 已存在的边保持不变；返回新建边数量。
+    int connectNearestStations(int x);
+
+    // 仅为一个站点连接最近的 x 个站点；返回新建边数量。
+    int connectStationToNearest(Index station, int x);
+
 private:
     void resizeMatrix(Index oldCount, Index newCount);
 

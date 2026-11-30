@@ -249,4 +249,91 @@ void Map::resizeMatrix(Index oldCount, Index newCount) {
     matrixLength_ = static_cast<DynamicArray<double>&&>(newLength);
 }
 
+int Map::connectStationToNearest(Index station, int x) {
+    if (station < 0 || station >= stationCount()) {
+        return 0;
+    }
+    const int limit = x > 0 ? x : 1;
+    DynamicArray<int> order;
+    for (int j = 0; j < stationCount(); ++j) {
+        if (j != station) {
+            order.push_back(j);
+        }
+    }
+    for (std::size_t a = 1; a < order.size(); ++a) {
+        const int value = order[a];
+        const double distance = euclideanDistance(
+            stations_[static_cast<std::size_t>(station)].position,
+            stations_[static_cast<std::size_t>(value)].position);
+        std::size_t b = a;
+        while (b > 0) {
+            const int previous = order[b - 1];
+            const double previousDistance = euclideanDistance(
+                stations_[static_cast<std::size_t>(station)].position,
+                stations_[static_cast<std::size_t>(previous)].position);
+            if (previousDistance < distance ||
+                (previousDistance == distance && previous < value)) {
+                break;
+            }
+            order[b] = order[b - 1];
+            --b;
+        }
+        order[b] = value;
+    }
+    const int nearest = limit < static_cast<int>(order.size()) ? limit
+                                                               : static_cast<int>(order.size());
+    int added = 0;
+    for (int k = 0; k < nearest; ++k) {
+        const int j = order[static_cast<std::size_t>(k)];
+        if (!hasEdge(station, j) && addEdge(station, j, 1.0)) {
+            ++added;
+        }
+    }
+    return added;
+}
+
+int Map::connectNearestStations(int x) {
+    const int count = stationCount();
+    const int limit = x > 0 ? x : 1;
+    int added = 0;
+    for (int i = 0; i < count; ++i) {
+        DynamicArray<int> order;
+        for (int j = 0; j < count; ++j) {
+            if (j != i) {
+                order.push_back(j);
+            }
+        }
+        // 按 (距离, 索引) 升序插入排序，保证结果确定。
+        for (std::size_t a = 1; a < order.size(); ++a) {
+            const int value = order[a];
+            const double distance = euclideanDistance(
+                stations_[static_cast<std::size_t>(i)].position,
+                stations_[static_cast<std::size_t>(value)].position);
+            std::size_t b = a;
+            while (b > 0) {
+                const int previous = order[b - 1];
+                const double previousDistance = euclideanDistance(
+                    stations_[static_cast<std::size_t>(i)].position,
+                    stations_[static_cast<std::size_t>(previous)].position);
+                if (previousDistance < distance ||
+                    (previousDistance == distance && previous < value)) {
+                    break;
+                }
+                order[b] = order[b - 1];
+                --b;
+            }
+            order[b] = value;
+        }
+        const int nearest = limit < static_cast<int>(order.size()) ? limit
+                                                                   : static_cast<int>(order.size());
+        for (int k = 0; k < nearest; ++k) {
+            const int j = order[static_cast<std::size_t>(k)];
+            if (!hasEdge(i, j) && addEdge(i, j, 1.0)) {
+                ++added;
+            }
+        }
+    }
+    return added;
+}
+
 }  // namespace uc

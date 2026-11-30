@@ -99,6 +99,25 @@ Index Editor::addStation(const std::string& name, double x, double y, std::strin
     return index;
 }
 
+Index Editor::addStationConnected(const std::string& name, double x, double y, int nearestX,
+                                  std::string* error) {
+    Station station;
+    station.id = nextStationId();
+    station.name = name.empty() ? station.id : name;
+    station.position = Vec2{x, y};
+
+    pushUndo();
+    Index index = kInvalidIndex;
+    if (!network_.map().addStation(station, &index)) {
+        rollbackUndo();
+        fail(error, "failed to add station");
+        return kInvalidIndex;
+    }
+    network_.map().connectStationToNearest(index, nearestX);
+    dirty_ = true;
+    return index;
+}
+
 bool Editor::moveStation(Index station, double x, double y, std::string* error) {
     if (!checkStation(station, error)) {
         return false;
@@ -407,6 +426,23 @@ bool Editor::replaceLine(int line, Line updated, std::string* error) {
     return true;
 }
 
+bool Editor::setLines(DynamicArray<Line> lines, std::string* error) {
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        lines[i].setId(static_cast<int>(i));
+        std::string validateError;
+        if (!lines[i].validate(network_.map(), &validateError)) {
+            return fail(error, validateError);
+        }
+    }
+    pushUndo();
+    network_.clearLines();
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        network_.addLine(static_cast<Line&&>(lines[i]));
+    }
+    dirty_ = true;
+    return true;
+}
+
 bool Editor::setTransferTime(Index station, int fromLine, int toLine, double seconds,
                              std::string* error) {
     if (!checkStation(station, error) || !checkLine(fromLine, error) ||
@@ -487,6 +523,159 @@ bool Editor::redo() {
     redo_.pop_back();
     dirty_ = true;
     return true;
+}
+
+std::string Editor::nextBackgroundId(const std::string& prefix) const {
+    const std::string base = prefix.empty() ? "bg" : prefix;
+    for (int i = 1;; ++i) {
+        const std::string id = base + "-" + std::to_string(i);
+        bool taken = false;
+        for (std::size_t k = 0; k < network_.map().backgroundFeatures().size(); ++k) {
+            if (network_.map().backgroundFeatures()[k].id == id) {
+                taken = true;
+                break;
+            }
+        }
+        if (!taken) {
+            return id;
+        }
+    }
+}
+
+int Editor::addBackground(BackgroundFeature feature, std::string* error) {
+    if (feature.points.empty()) {
+        fail(error, "background element has no points");
+        return kInvalidIndex;
+    }
+    if (feature.id.empty()) {
+        feature.id = nextBackgroundId(backgroundKindName(feature.kind));
+    }
+    if (feature.name.empty() && feature.kind != BackgroundKind::Boundary) {
+        feature.name = feature.id;
+    }
+    pushUndo();
+    network_.map().addBackgroundFeature(feature);
+    const int index = static_cast<int>(network_.map().backgroundFeatures().size()) - 1;
+    dirty_ = true;
+    return index;
+}
+
+bool Editor::replaceBackground(int index, BackgroundFeature feature, std::string* error) {
+    if (index < 0 ||
+        index >= static_cast<int>(network_.map().backgroundFeatures().size())) {
+        return fail(error, "invalid background index");
+    }
+    if (feature.points.empty()) {
+        return fail(error, "background element has no points");
+    }
+    const std::string id = network_.map().backgroundFeatures()[index].id;
+    if (feature.id.empty()) {
+        feature.id = id;
+    }
+    pushUndo();
+    network_.map().backgroundFeatures()[static_cast<std::size_t>(index)] = feature;
+    dirty_ = true;
+    return true;
+}
+
+bool Editor::removeBackground(int index, std::string* error) {
+    if (index < 0 ||
+        index >= static_cast<int>(network_.map().backgroundFeatures().size())) {
+        return fail(error, "invalid background index");
+    }
+    pushUndo();
+    network_.map().backgroundFeatures().erase(static_cast<std::size_t>(index));
+    dirty_ = true;
+    return true;
+}
+
+bool Editor::moveBackgroundVertex(int element, int vertex, double x, double y,
+                                  std::string* error) {
+    if (element < 0 ||
+        element >= static_cast<int>(network_.map().backgroundFeatures().size())) {
+        return fail(error, "invalid background index");
+    }
+    BackgroundFeature& feature =
+        network_.map().backgroundFeatures()[static_cast<std::size_t>(element)];
+    if (vertex < 0 || vertex >= static_cast<int>(feature.points.size())) {
+        return fail(error, "invalid vertex index");
+    }
+    pushUndo();
+    feature.points[static_cast<std::size_t>(vertex)] = Vec2{x, y};
+    dirty_ = true;
+    return true;
+}
+
+bool Editor::insertBackgroundVertex(int element, int afterVertex, double x, double y,
+                                    std::string* error) {
+    if (element < 0 ||
+        element >= static_cast<int>(network_.map().backgroundFeatures().size())) {
+        return fail(error, "invalid background index");
+    }
+    BackgroundFeature& feature =
+        network_.map().backgroundFeatures()[static_cast<std::size_t>(element)];
+    if (afterVertex < -1 || afterVertex >= static_cast<int>(feature.points.size())) {
+        return fail(error, "invalid vertex index");
+    }
+    pushUndo();
+    const std::size_t position = static_cast<std::size_t>(afterVertex + 1);
+    feature.points.push_back(Vec2{});
+    for (std::size_t i = feature.points.size() - 1; i > position; --i) {
+        feature.points[i] = feature.points[i - 1];
+    }
+    feature.points[position] = Vec2{x, y};
+    if (!feature.widths.empty()) {
+        const double width = feature.width > 0.0 ? feature.width : 0.05;
+        feature.widths.push_back(width);
+        for (std::size_t i = feature.widths.size() - 1; i > position; --i) {
+            feature.widths[i] = feature.widths[i - 1];
+        }
+        feature.widths[position] = width;
+    }
+    dirty_ = true;
+    return true;
+}
+
+bool Editor::removeBackgroundVertex(int element, int vertex, std::string* error) {
+    if (element < 0 ||
+        element >= static_cast<int>(network_.map().backgroundFeatures().size())) {
+        return fail(error, "invalid background index");
+    }
+    BackgroundFeature& feature =
+        network_.map().backgroundFeatures()[static_cast<std::size_t>(element)];
+    if (vertex < 0 || vertex >= static_cast<int>(feature.points.size())) {
+        return fail(error, "invalid vertex index");
+    }
+    const int minimum = feature.closed ? 3 : 1;
+    if (static_cast<int>(feature.points.size()) <= minimum) {
+        return fail(error, "element needs at least " + std::to_string(minimum) +
+                               " points");
+    }
+    pushUndo();
+    feature.points.erase(static_cast<std::size_t>(vertex));
+    if (!feature.widths.empty() && vertex < static_cast<int>(feature.widths.size())) {
+        feature.widths.erase(static_cast<std::size_t>(vertex));
+    }
+    dirty_ = true;
+    return true;
+}
+
+int Editor::rebuildNearestEdges(int nearestX) {
+    pushUndo();
+    const int added = network_.map().connectNearestStations(nearestX);
+    if (added > 0) {
+        dirty_ = true;
+    } else {
+        rollbackUndo();
+    }
+    return added;
+}
+
+void Editor::resetNetwork(Network network) {
+    network_ = static_cast<Network&&>(network);
+    undo_.clear();
+    redo_.clear();
+    dirty_ = false;
 }
 
 }  // namespace uc

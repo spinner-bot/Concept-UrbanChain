@@ -396,6 +396,11 @@ SceneSnapshot buildScene(const Network& network, const SceneSelection& selection
     addBackground(builder, network);
     addNetwork(builder, network, selection, drag);
     addPreview(builder, network, preview);
+    if (!builder.snapshot.hasBounds) {
+        builder.snapshot.min = Vec2{0.0, 0.0};
+        builder.snapshot.max = Vec2{100.0, 100.0};
+        builder.snapshot.hasBounds = true;
+    }
     return static_cast<SceneSnapshot&&>(builder.snapshot);
 }
 

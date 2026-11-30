@@ -25,6 +25,8 @@ public:
     bool isDirty() const { return editor_.isDirty(); }
 
     bool newCity(const std::string& id, const std::string& name);
+    // 接管外部网络（cuc5 包导入等）。
+    void adopt(Network network, const CityMeta& meta, int nearestX);
     bool loadDirectory(const std::string& directory, std::string* error);
     bool saveDirectory(const std::string& directory, std::string* error);
     bool importLegacy(const std::string& mapPath, const std::string& linePath,

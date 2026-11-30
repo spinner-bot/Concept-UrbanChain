@@ -1,10 +1,16 @@
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
+#include <vector>
 
 #include "core/network.h"
+#include "v5/aes.h"
 #include "v5/city_io.h"
 #include "v5/json.h"
+#include "v5/package.h"
 
 namespace {
 
@@ -187,6 +193,83 @@ void testCityDirectory() {
     std::filesystem::remove_all(dir, ec);
 }
 
+void testAes() {
+    // FIPS-197 附录 C.3 AES-256 测试向量。
+    const std::uint8_t key[32] = {
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d,
+        0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b,
+        0x1c, 0x1d, 0x1e, 0x1f,
+    };
+    const std::uint8_t plain[16] = {
+        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+        0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+    };
+    const std::uint8_t expected[16] = {
+        0x8e, 0xa2, 0xb7, 0xca, 0x51, 0x67, 0x45, 0xbf,
+        0xea, 0xfc, 0x49, 0x90, 0x4b, 0x49, 0x60, 0x89,
+    };
+    uc::v5::Aes256 aes(key);
+    std::uint8_t output[16] = {};
+    aes.encryptBlock(plain, output);
+    CHECK(std::memcmp(output, expected, 16) == 0);
+
+    const std::uint8_t iv[16] = {0};
+    std::uint8_t encrypted[16] = {};
+    std::uint8_t decrypted[16] = {};
+    uc::v5::aes256CtrCrypt(key, iv, plain, 16, encrypted);
+    uc::v5::aes256CtrCrypt(key, iv, encrypted, 16, decrypted);
+    CHECK(std::memcmp(decrypted, plain, 16) == 0);
+    std::uint8_t changed[16];
+    std::memcpy(changed, plain, 16);
+    changed[0] ^= 1;
+    CHECK(uc::v5::crc32(changed, 16) != uc::v5::crc32(plain, 16));
+}
+
+void testPackage() {
+    const std::filesystem::path file =
+        std::filesystem::temp_directory_path() / "uc_v5_city_test.cuc5";
+    std::error_code ec;
+    std::filesystem::remove(file, ec);
+
+    uc::Network network = makeNetwork();
+    uc::v5::CityMeta meta;
+    meta.id = "pack";
+    meta.name = "Packaged City";
+    meta.nearestX = 1;
+    std::string error;
+    CHECK(uc::v5::writeCuc5File(file.u8string(), network, meta, &error));
+    CHECK(std::filesystem::exists(file));
+    CHECK(uc::v5::isCuc5File(file.u8string()));
+
+    uc::Network loaded;
+    uc::v5::CityMeta loadedMeta;
+    CHECK(uc::v5::readCuc5File(file.u8string(), loaded, &loadedMeta, &error));
+    CHECK(loadedMeta.id == "pack");
+    CHECK(loadedMeta.stationCount == 3);
+    CHECK(loaded.map().backgroundFeatures().size() == 2);
+    CHECK(loaded.map().stationCount() == 3);
+    CHECK(loaded.lines().size() == 1);
+
+    // 篡改 payload 必须被 CRC 拒绝。
+    std::vector<unsigned char> bytes;
+    {
+        std::ifstream input(file, std::ios::binary);
+        bytes.assign(std::istreambuf_iterator<char>(input),
+                     std::istreambuf_iterator<char>());
+    }
+    CHECK(bytes.size() > 40);
+    bytes[bytes.size() - 1] ^= 0x5a;
+    {
+        std::ofstream output(file, std::ios::binary | std::ios::trunc);
+        output.write(reinterpret_cast<const char*>(bytes.data()),
+                     static_cast<std::streamsize>(bytes.size()));
+    }
+    uc::Network tampered;
+    uc::v5::CityMeta tamperedMeta;
+    CHECK(!uc::v5::readCuc5File(file.u8string(), tampered, &tamperedMeta, &error));
+    std::filesystem::remove(file, ec);
+}
+
 }  // namespace
 
 int main() {
@@ -195,6 +278,8 @@ int main() {
     testStationsAndNetwork();
     testNearestEdges();
     testCityDirectory();
+    testAes();
+    testPackage();
     if (failures == 0) {
         std::printf("v5 tests passed\n");
         return 0;

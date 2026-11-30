@@ -17,6 +17,15 @@ bool CitySession::newCity(const std::string& id, const std::string& name) {
     return true;
 }
 
+void CitySession::adopt(Network network, const CityMeta& meta, int nearestX) {
+    editor_.resetNetwork(static_cast<Network&&>(network));
+    meta_ = meta;
+    nearestX_ = nearestX > 0 ? nearestX : defaultNearestX(meta.stationCount);
+    meta_.nearestX = nearestX_;
+    meta_.stationCount = editor_.network().map().stationCount();
+    meta_.lineCount = static_cast<int>(editor_.network().lines().size());
+}
+
 bool CitySession::loadDirectory(const std::string& directory, std::string* error) {
     Network network;
     CityMeta meta;

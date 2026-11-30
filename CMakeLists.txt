@@ -41,8 +41,13 @@ add_library(uc_v5 STATIC
     src/v5/city_io.cpp
     src/v5/city_session.cpp
     src/v5/city_package.cpp
+    src/v5/aes.cpp
+    src/v5/package.cpp
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)
+if(WIN32)
+    target_link_libraries(uc_v5 PRIVATE Cabinet)
+endif()
 
 add_library(uc_scene STATIC
     src/scene/scene_builder.cpp
@@ -127,6 +132,10 @@ add_test(NAME uc_scene_tests COMMAND uc_scene_tests)
 add_executable(uc_v5_tests tests/v5_tests.cpp)
 target_link_libraries(uc_v5_tests PRIVATE uc_v5)
 add_test(NAME uc_v5_tests COMMAND uc_v5_tests)
+
+add_executable(uc_nav_tests tests/nav_tests.cpp)
+target_link_libraries(uc_nav_tests PRIVATE uc_core)
+add_test(NAME uc_nav_tests COMMAND uc_nav_tests)
 
 add_executable(uc_plan_tests tests/plan_tests.cpp)
 target_link_libraries(uc_plan_tests PRIVATE uc_plan)

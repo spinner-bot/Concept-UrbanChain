@@ -1,0 +1,42 @@
+[
+  {
+    "id": "city60",
+    "name": "示例城市 · city60",
+    "stationCount": 65,
+    "lineCount": 12,
+    "nearestX": 7,
+    "scene": "/cities/city60.json",
+    "legacyMap": "data/city60.cuc4m",
+    "legacyLines": "data/city60.cuc3l"
+  },
+  {
+    "id": "city96",
+    "name": "生成城市 · city96",
+    "stationCount": 96,
+    "lineCount": 13,
+    "nearestX": 10,
+    "scene": "/cities/city96.json",
+    "legacyMap": "data/city96.cuc4m",
+    "legacyLines": "data/city96.cuc3l"
+  },
+  {
+    "id": "city_demo",
+    "name": "示例城市 · city_demo",
+    "stationCount": 57,
+    "lineCount": 15,
+    "nearestX": 6,
+    "scene": "/cities/city_demo.json",
+    "legacyMap": "data/city_demo.cuc4m",
+    "legacyLines": "data/city_demo.cuc3l"
+  },
+  {
+    "id": "demo",
+    "name": "最小示例 · demo",
+    "stationCount": 7,
+    "lineCount": 2,
+    "nearestX": 1,
+    "scene": "/cities/demo.json",
+    "legacyMap": "data/demo.cuc4m",
+    "legacyLines": "data/demo.cuc3l"
+  }
+]

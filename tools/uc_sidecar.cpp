@@ -10,6 +10,7 @@
 #include "scene/scene_json.h"
 #include "v5/city_session.h"
 #include "v5/json.h"
+#include "v5/package.h"
 
 namespace {
 
@@ -641,11 +642,60 @@ int main(int argc, char** argv) {
             responder.ok("city saved", true);
             continue;
         }
+        if (type == "exportCuc5") {
+            const std::string path = stringField(request, "path", "");
+            if (!uc::v5::writeCuc5File(path, session.network(), session.meta(), &error)) {
+                responder.fail(error);
+                continue;
+            }
+            responder.ok("cuc5 exported", true);
+            continue;
+        }
+        if (type == "importCuc5") {
+            const std::string path = stringField(request, "path", "");
+            Network network;
+            CityMeta meta;
+            if (!uc::v5::readCuc5File(path, network, &meta, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            const int nearestX = meta.nearestX;
+            const std::string outDir = stringField(request, "outDir", "");
+            if (!outDir.empty()) {
+                const std::string directoryName =
+                    std::filesystem::u8path(outDir).filename().u8string();
+                if (!directoryName.empty()) {
+                    meta.id = directoryName;
+                    if (meta.name.empty() || meta.name == meta.id) {
+                        meta.name = directoryName;
+                    }
+                }
+            }
+            session.adopt(static_cast<Network&&>(network), meta, nearestX);
+            if (!outDir.empty() && !session.saveDirectory(outDir, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            responder.ok("cuc5 imported", true);
+            continue;
+        }
         if (type == "importLegacy") {
             if (!session.importLegacy(stringField(request, "map", ""),
                                       stringField(request, "lines", ""), &error)) {
                 responder.fail(error);
                 continue;
+            }
+            const std::string outDir = stringField(request, "outDir", "");
+            if (!outDir.empty()) {
+                const std::string directoryName =
+                    std::filesystem::u8path(outDir).filename().u8string();
+                session.meta().id = directoryName;
+                session.meta().name =
+                    stringField(request, "name", directoryName);
+                if (!session.saveDirectory(outDir, &error)) {
+                    responder.fail(error);
+                    continue;
+                }
             }
             responder.ok("legacy imported", true);
             continue;

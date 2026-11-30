@@ -1,0 +1,623 @@
+#include "v5/city_io.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+#include "core/background.h"
+#include "io/line_io.h"
+#include "io/map_io.h"
+#include "v5/json.h"
+
+namespace uc {
+namespace v5 {
+namespace {
+
+std::string colorHex(std::uint32_t rgb) {
+    char buffer[8];
+    std::snprintf(buffer, sizeof(buffer), "#%06x", rgb & 0xffffffu);
+    return buffer;
+}
+
+bool parseColor(const std::string& text, std::uint32_t* out) {
+    if (text.size() != 7 || text[0] != '#') {
+        return false;
+    }
+    std::uint32_t value = 0;
+    for (std::size_t i = 1; i < text.size(); ++i) {
+        const char c = text[i];
+        int digit = -1;
+        if (c >= '0' && c <= '9') {
+            digit = c - '0';
+        } else if (c >= 'a' && c <= 'f') {
+            digit = c - 'a' + 10;
+        } else if (c >= 'A' && c <= 'F') {
+            digit = c - 'A' + 10;
+        }
+        if (digit < 0) {
+            return false;
+        }
+        value = value * 16 + static_cast<std::uint32_t>(digit);
+    }
+    *out = value;
+    return true;
+}
+
+bool readTextFile(const std::filesystem::path& path, std::string* text, std::string* error) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        if (error != nullptr) {
+            *error = "cannot open " + path.u8string();
+        }
+        return false;
+    }
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    *text = buffer.str();
+    return true;
+}
+
+bool writeTextFile(const std::filesystem::path& path, const std::string& text,
+                   std::string* error) {
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output) {
+        if (error != nullptr) {
+            *error = "cannot write " + path.u8string();
+        }
+        return false;
+    }
+    output << text;
+    return true;
+}
+
+const JsonValue* arrayField(const JsonValue& value, const char* key) {
+    const JsonValue* field = value.find(key);
+    if (field == nullptr || !field->isArray()) {
+        return nullptr;
+    }
+    return field;
+}
+
+std::string geometryFor(const BackgroundFeature& feature) {
+    if (feature.kind == BackgroundKind::Place || feature.points.size() == 1) {
+        return "point";
+    }
+    if (feature.closed) {
+        return "polygon";
+    }
+    if (!feature.widths.empty()) {
+        return "variable-width-polyline";
+    }
+    return "polyline";
+}
+
+std::string mapToJsonImpl(const Map& map) {
+    JsonValue root = JsonValue::makeObject();
+    root.set("format", JsonValue::makeString("cuc5m"));
+    root.set("version", JsonValue::makeNumber(1));
+    JsonValue* elements = new JsonValue(JsonValue::makeArray());
+    for (std::size_t i = 0; i < map.backgroundFeatures().size(); ++i) {
+        const BackgroundFeature& feature = map.backgroundFeatures()[i];
+        JsonValue element = JsonValue::makeObject();
+        element.set("id", JsonValue::makeString(feature.id));
+        element.set("name", JsonValue::makeString(feature.name));
+        element.set("preset", JsonValue::makeString(feature.preset));
+        element.set("type", JsonValue::makeString(backgroundKindName(feature.kind)));
+        element.set("geometry", JsonValue::makeString(geometryFor(feature)));
+        element.set("layer", JsonValue::makeNumber(feature.layer));
+        element.set("level", JsonValue::makeNumber(feature.level));
+        element.set("visible", JsonValue::makeBool(feature.visible));
+        element.set("locked", JsonValue::makeBool(feature.locked));
+        if (feature.hasColor) {
+            element.set("color", JsonValue::makeString(colorHex(feature.color)));
+        }
+        if (feature.width > 0.0) {
+            element.set("width", JsonValue::makeNumber(feature.width));
+        }
+        if (!feature.widths.empty()) {
+            JsonValue widths = JsonValue::makeArray();
+            for (std::size_t w = 0; w < feature.widths.size(); ++w) {
+                widths.push(JsonValue::makeNumber(feature.widths[w]));
+            }
+            element.set("widths", widths);
+        }
+        JsonValue points = JsonValue::makeArray();
+        for (std::size_t p = 0; p < feature.points.size(); ++p) {
+            JsonValue pair = JsonValue::makeArray();
+            pair.push(JsonValue::makeNumber(feature.points[p].x));
+            pair.push(JsonValue::makeNumber(feature.points[p].y));
+            points.push(pair);
+        }
+        element.set("points", points);
+        elements->push(element);
+    }
+    root.set("elements", elements);
+    return jsonToString(root);
+}
+
+std::string stationsToJsonImpl(const Map& map, int nearestX) {
+    JsonValue root = JsonValue::makeObject();
+    root.set("format", JsonValue::makeString("cuc5s"));
+    root.set("version", JsonValue::makeNumber(1));
+    root.set("nearestX", JsonValue::makeNumber(nearestX));
+    JsonValue* stations = new JsonValue(JsonValue::makeArray());
+    for (Index i = 0; i < map.stationCount(); ++i) {
+        const Station& station = map.station(i);
+        JsonValue item = JsonValue::makeObject();
+        item.set("id", JsonValue::makeString(station.id));
+        item.set("name", JsonValue::makeString(station.name));
+        item.set("x", JsonValue::makeNumber(station.position.x));
+        item.set("y", JsonValue::makeNumber(station.position.y));
+        stations->push(item);
+    }
+    root.set("stations", stations);
+    JsonValue* edges = new JsonValue(JsonValue::makeArray());
+    for (std::size_t e = 0; e < map.edges().size(); ++e) {
+        const EdgeRecord& record = map.edges()[e];
+        JsonValue item = JsonValue::makeObject();
+        item.set("from", JsonValue::makeString(map.station(record.from).id));
+        item.set("to", JsonValue::makeString(map.station(record.to).id));
+        item.set("unitCost", JsonValue::makeNumber(record.unitCost));
+        edges->push(item);
+    }
+    root.set("supplementalEdges", edges);
+    return jsonToString(root);
+}
+
+std::string networkToJsonImpl(const Network& network) {
+    JsonValue root = JsonValue::makeObject();
+    root.set("format", JsonValue::makeString("cuc5n"));
+    root.set("version", JsonValue::makeNumber(1));
+    JsonValue* lines = new JsonValue(JsonValue::makeArray());
+    for (std::size_t i = 0; i < network.lines().size(); ++i) {
+        const Line& line = network.lines()[i];
+        JsonValue item = JsonValue::makeObject();
+        item.set("id", JsonValue::makeNumber(line.id() >= 0 ? line.id() : static_cast<int>(i)));
+        item.set("name", JsonValue::makeString(line.name()));
+        item.set("color", JsonValue::makeString(colorHex(line.color())));
+        JsonValue stops = JsonValue::makeArray();
+        for (std::size_t s = 0; s < line.stations().size(); ++s) {
+            stops.push(JsonValue::makeString(network.map().station(line.stations()[s]).id));
+        }
+        item.set("stops", stops);
+        JsonValue ops = JsonValue::makeObject();
+        ops.set("dwellSec", JsonValue::makeNumber(line.ops().dwellSec));
+        JsonValue run = JsonValue::makeArray();
+        for (std::size_t r = 0; r < line.ops().segmentRunSec.size(); ++r) {
+            run.push(JsonValue::makeNumber(line.ops().segmentRunSec[r]));
+        }
+        ops.set("segmentRunSec", run);
+        JsonValue headway = JsonValue::makeArray();
+        for (std::size_t h = 0; h < line.ops().headway.size(); ++h) {
+            JsonValue period = JsonValue::makeObject();
+            period.set("start", JsonValue::makeNumber(line.ops().headway[h].startSec));
+            period.set("end", JsonValue::makeNumber(line.ops().headway[h].endSec));
+            period.set("headway", JsonValue::makeNumber(line.ops().headway[h].headwaySec));
+            headway.push(period);
+        }
+        ops.set("headway", headway);
+        item.set("ops", ops);
+        lines->push(item);
+    }
+    root.set("lines", lines);
+    return jsonToString(root);
+}
+
+void pushSupplemental(Map& map, DynamicArray<std::string>& from, DynamicArray<std::string>& to,
+                      DynamicArray<double>& costs) {
+    const std::size_t count = std::min(from.size(), std::min(to.size(), costs.size()));
+    for (std::size_t i = 0; i < count; ++i) {
+        const Index u = map.findStation(from[i]);
+        const Index v = map.findStation(to[i]);
+        if (u == kInvalidIndex || v == kInvalidIndex || u == v) {
+            continue;
+        }
+        if (map.hasEdge(u, v)) {
+            map.setEdgeWeight(u, v, costs[i],
+                              euclideanDistance(map.station(u).position, map.station(v).position));
+        } else {
+            map.addEdge(u, v, costs[i]);
+        }
+    }
+}
+
+}  // namespace
+
+int defaultNearestX(int stationCount) {
+    return 1 + stationCount / 10;
+}
+
+int buildNearestEdges(Map& map, int nearestX) {
+    const int count = map.stationCount();
+    const int x = std::max(1, nearestX);
+    int added = 0;
+    for (int i = 0; i < count; ++i) {
+        DynamicArray<int> order;
+        for (int j = 0; j < count; ++j) {
+            if (j != i) {
+                order.push_back(j);
+            }
+        }
+        // 按距离插入排序，距离相同按索引稳定。
+        for (std::size_t a = 1; a < order.size(); ++a) {
+            const int value = order[a];
+            const double distance =
+                euclideanDistance(map.station(i).position, map.station(value).position);
+            std::size_t b = a;
+            while (b > 0) {
+                const int previous = order[b - 1];
+                const double previousDistance =
+                    euclideanDistance(map.station(i).position, map.station(previous).position);
+                if (previousDistance < distance ||
+                    (previousDistance == distance && previous < value)) {
+                    break;
+                }
+                order[b] = order[b - 1];
+                --b;
+            }
+            order[b] = value;
+        }
+        const int limit = std::min<int>(x, static_cast<int>(order.size()));
+        for (int k = 0; k < limit; ++k) {
+            const int j = order[static_cast<std::size_t>(k)];
+            if (!map.hasEdge(i, j) && map.addEdge(i, j, 1.0)) {
+                ++added;
+            }
+        }
+    }
+    return added;
+}
+
+std::string mapToJson(const Map& map) { return mapToJsonImpl(map); }
+std::string stationsToJson(const Map& map, int nearestX) {
+    return stationsToJsonImpl(map, nearestX);
+}
+std::string networkToJson(const Network& network) { return networkToJsonImpl(network); }
+
+std::string manifestToJson(const CityMeta& meta) {
+    JsonValue root = JsonValue::makeObject();
+    root.set("format", JsonValue::makeString("cuc5"));
+    root.set("version", JsonValue::makeNumber(1));
+    root.set("id", JsonValue::makeString(meta.id));
+    root.set("name", JsonValue::makeString(meta.name.empty() ? meta.id : meta.name));
+    root.set("stationCount", JsonValue::makeNumber(meta.stationCount));
+    root.set("lineCount", JsonValue::makeNumber(meta.lineCount));
+    root.set("nearestX", JsonValue::makeNumber(meta.nearestX));
+    root.set("sourceMap", JsonValue::makeString(meta.sourceMap));
+    root.set("sourceLines", JsonValue::makeString(meta.sourceLines));
+    root.set("thumbnail", JsonValue::makeString(meta.thumbnail));
+    root.set("createdAt", JsonValue::makeString(meta.createdAt));
+    return jsonToString(root);
+}
+
+bool mapFromJson(const std::string& text, Map& map, std::string* error) {
+    JsonValue root;
+    if (!parseJson(text, &root, error)) {
+        return false;
+    }
+    const JsonValue* elements = arrayField(root, "elements");
+    if (elements == nullptr) {
+        if (error != nullptr) {
+            *error = "cuc5m: missing elements";
+        }
+        return false;
+    }
+    for (std::size_t i = 0; i < elements->array.size(); ++i) {
+        const JsonValue& element = *elements->array[i];
+        if (!element.isObject()) {
+            continue;
+        }
+        BackgroundFeature feature;
+        const JsonValue* id = element.find("id");
+        feature.id = id != nullptr ? id->stringOr("") : "";
+        const JsonValue* name = element.find("name");
+        feature.name = name != nullptr ? name->stringOr("") : "";
+        const JsonValue* preset = element.find("preset");
+        feature.preset = preset != nullptr ? preset->stringOr("") : "";
+        const JsonValue* type = element.find("type");
+        BackgroundKind kind = BackgroundKind::Boundary;
+        if (type != nullptr) {
+            parseBackgroundKind(type->stringOr("boundary"), &kind);
+        }
+        feature.kind = kind;
+        const JsonValue* geometry = element.find("geometry");
+        const std::string geometryName = geometry != nullptr ? geometry->stringOr("polyline")
+                                                             : "polyline";
+        feature.closed = geometryName == "polygon";
+        const JsonValue* layer = element.find("layer");
+        feature.layer = layer != nullptr ? static_cast<int>(layer->numberOr(0)) : 0;
+        const JsonValue* level = element.find("level");
+        feature.level = level != nullptr ? static_cast<int>(level->numberOr(0)) : 0;
+        const JsonValue* visible = element.find("visible");
+        feature.visible = visible == nullptr || visible->boolOr(true);
+        const JsonValue* locked = element.find("locked");
+        feature.locked = locked != nullptr && locked->boolOr(false);
+        const JsonValue* color = element.find("color");
+        if (color != nullptr && color->isString()) {
+            std::uint32_t rgb = 0;
+            if (parseColor(color->string, &rgb)) {
+                feature.hasColor = true;
+                feature.color = rgb;
+            }
+        }
+        const JsonValue* width = element.find("width");
+        if (width != nullptr) {
+            feature.width = width->numberOr(0.0);
+        }
+        const JsonValue* widths = arrayField(element, "widths");
+        if (widths != nullptr) {
+            for (std::size_t w = 0; w < widths->array.size(); ++w) {
+                feature.widths.push_back(widths->array[w]->numberOr(feature.width));
+            }
+        }
+        const JsonValue* points = arrayField(element, "points");
+        if (points != nullptr) {
+            for (std::size_t p = 0; p < points->array.size(); ++p) {
+                const JsonValue& pair = *points->array[p];
+                if (pair.isArray() && pair.array.size() >= 2) {
+                    feature.points.push_back(Vec2{pair.array[0]->numberOr(0.0),
+                                                  pair.array[1]->numberOr(0.0)});
+                }
+            }
+        }
+        if (feature.id.empty()) {
+            feature.id = "bg-" + std::to_string(i);
+        }
+        if (feature.width <= 0.0 && geometryName != "polygon" &&
+            feature.kind != BackgroundKind::Place) {
+            feature.width = feature.kind == BackgroundKind::Road ? 0.05
+                             : feature.kind == BackgroundKind::River ? 0.16
+                                                                     : 0.03;
+        }
+        map.addBackgroundFeature(feature);
+    }
+    return true;
+}
+
+bool stationsFromJson(const std::string& text, Map& map, int* nearestX, std::string* error) {
+    JsonValue root;
+    if (!parseJson(text, &root, error)) {
+        return false;
+    }
+    const JsonValue* stations = arrayField(root, "stations");
+    if (stations == nullptr) {
+        if (error != nullptr) {
+            *error = "cuc5s: missing stations";
+        }
+        return false;
+    }
+    for (std::size_t i = 0; i < stations->array.size(); ++i) {
+        const JsonValue& item = *stations->array[i];
+        if (!item.isObject()) {
+            continue;
+        }
+        Station station;
+        const JsonValue* id = item.find("id");
+        station.id = id != nullptr ? id->stringOr("") : "";
+        if (station.id.empty()) {
+            station.id = "S" + std::to_string(i + 1);
+        }
+        const JsonValue* name = item.find("name");
+        station.name = name != nullptr ? name->stringOr(station.id) : station.id;
+        const JsonValue* x = item.find("x");
+        const JsonValue* y = item.find("y");
+        station.position.x = x != nullptr ? x->numberOr(0.0) : 0.0;
+        station.position.y = y != nullptr ? y->numberOr(0.0) : 0.0;
+        if (!map.addStation(station) && error != nullptr) {
+            *error = "cuc5s: duplicate or invalid station id " + station.id;
+            return false;
+        }
+    }
+    const JsonValue* x = root.find("nearestX");
+    const int xValue = x != nullptr ? static_cast<int>(x->numberOr(0)) : 0;
+    if (nearestX != nullptr) {
+        *nearestX = xValue;
+    }
+
+    DynamicArray<std::string> from;
+    DynamicArray<std::string> to;
+    DynamicArray<double> costs;
+    const JsonValue* edges = arrayField(root, "supplementalEdges");
+    if (edges != nullptr) {
+        for (std::size_t i = 0; i < edges->array.size(); ++i) {
+            const JsonValue& item = *edges->array[i];
+            if (!item.isObject()) {
+                continue;
+            }
+            const JsonValue* a = item.find("from");
+            const JsonValue* b = item.find("to");
+            const JsonValue* cost = item.find("unitCost");
+            from.push_back(a != nullptr ? a->stringOr("") : "");
+            to.push_back(b != nullptr ? b->stringOr("") : "");
+            costs.push_back(cost != nullptr ? cost->numberOr(1.0) : 1.0);
+        }
+    }
+    const int effectiveX = xValue > 0 ? xValue : defaultNearestX(map.stationCount());
+    buildNearestEdges(map, effectiveX);
+    pushSupplemental(map, from, to, costs);
+    return true;
+}
+
+bool networkFromJson(const std::string& text, Network& network, std::string* error) {
+    JsonValue root;
+    if (!parseJson(text, &root, error)) {
+        return false;
+    }
+    const JsonValue* lines = arrayField(root, "lines");
+    if (lines == nullptr) {
+        return true;  // 允许空线网
+    }
+    for (std::size_t i = 0; i < lines->array.size(); ++i) {
+        const JsonValue& item = *lines->array[i];
+        if (!item.isObject()) {
+            continue;
+        }
+        std::uint32_t color = 0x2563eb;
+        const JsonValue* colorField = item.find("color");
+        if (colorField != nullptr && colorField->isString()) {
+            parseColor(colorField->string, &color);
+        }
+        const JsonValue* nameField = item.find("name");
+        Line line(static_cast<int>(i),
+                  nameField != nullptr ? nameField->stringOr("Line") : "Line", color);
+        const JsonValue* stops = arrayField(item, "stops");
+        if (stops != nullptr) {
+            DynamicArray<Index> indices;
+            bool valid = true;
+            for (std::size_t s = 0; s < stops->array.size(); ++s) {
+                const Index index = network.map().findStation(stops->array[s]->stringOr(""));
+                if (index == kInvalidIndex) {
+                    valid = false;
+                    break;
+                }
+                indices.push_back(index);
+            }
+            if (valid) {
+                line.setStations(indices);
+            } else if (error != nullptr) {
+                *error = "cuc5n: line references unknown station";
+                return false;
+            }
+        }
+        const JsonValue* ops = item.find("ops");
+        if (ops != nullptr && ops->isObject()) {
+            const JsonValue* dwell = ops->find("dwellSec");
+            if (dwell != nullptr) {
+                line.ops().dwellSec = dwell->numberOr(30.0);
+            }
+            const JsonValue* run = arrayField(*ops, "segmentRunSec");
+            if (run != nullptr) {
+                line.ops().segmentRunSec.clear();
+                for (std::size_t r = 0; r < run->array.size(); ++r) {
+                    line.ops().segmentRunSec.push_back(run->array[r]->numberOr(120.0));
+                }
+            }
+            const JsonValue* headway = arrayField(*ops, "headway");
+            if (headway != nullptr) {
+                line.ops().headway.clear();
+                for (std::size_t h = 0; h < headway->array.size(); ++h) {
+                    const JsonValue& period = *headway->array[h];
+                    HeadwayPeriod entry;
+                    const JsonValue* start = period.find("start");
+                    const JsonValue* end = period.find("end");
+                    const JsonValue* interval = period.find("headway");
+                    entry.startSec = start != nullptr ? static_cast<int>(start->numberOr(0)) : 0;
+                    entry.endSec = end != nullptr ? static_cast<int>(end->numberOr(0)) : 0;
+                    entry.headwaySec =
+                        interval != nullptr ? static_cast<int>(interval->numberOr(0)) : 0;
+                    line.ops().headway.push_back(entry);
+                }
+            }
+        }
+        network.addLine(line);
+    }
+    return true;
+}
+
+bool manifestFromJson(const std::string& text, CityMeta* meta, std::string* error) {
+    JsonValue root;
+    if (!parseJson(text, &root, error)) {
+        return false;
+    }
+    if (meta == nullptr) {
+        return true;
+    }
+    const JsonValue* id = root.find("id");
+    meta->id = id != nullptr ? id->stringOr("") : "";
+    const JsonValue* name = root.find("name");
+    meta->name = name != nullptr ? name->stringOr(meta->id) : meta->id;
+    const JsonValue* stations = root.find("stationCount");
+    meta->stationCount = stations != nullptr ? static_cast<int>(stations->numberOr(0)) : 0;
+    const JsonValue* lines = root.find("lineCount");
+    meta->lineCount = lines != nullptr ? static_cast<int>(lines->numberOr(0)) : 0;
+    const JsonValue* x = root.find("nearestX");
+    meta->nearestX = x != nullptr ? static_cast<int>(x->numberOr(0)) : 0;
+    const JsonValue* sourceMap = root.find("sourceMap");
+    meta->sourceMap = sourceMap != nullptr ? sourceMap->stringOr("") : "";
+    const JsonValue* sourceLines = root.find("sourceLines");
+    meta->sourceLines = sourceLines != nullptr ? sourceLines->stringOr("") : "";
+    const JsonValue* thumbnail = root.find("thumbnail");
+    meta->thumbnail = thumbnail != nullptr ? thumbnail->stringOr("") : "";
+    const JsonValue* createdAt = root.find("createdAt");
+    meta->createdAt = createdAt != nullptr ? createdAt->stringOr("") : "";
+    return true;
+}
+
+bool loadCity(const std::string& directory, Network& network, CityMeta* meta,
+              std::string* error) {
+    const std::filesystem::path root = std::filesystem::u8path(directory);
+    std::string text;
+    if (!readTextFile(root / "manifest.json", &text, error)) {
+        return false;
+    }
+    CityMeta local;
+    if (!manifestFromJson(text, &local, error)) {
+        return false;
+    }
+    if (!readTextFile(root / "map.cuc5m", &text, error)) {
+        return false;
+    }
+    if (!mapFromJson(text, network.map(), error)) {
+        return false;
+    }
+    if (!readTextFile(root / "stations.cuc5s", &text, error)) {
+        return false;
+    }
+    int nearestX = 0;
+    if (!stationsFromJson(text, network.map(), &nearestX, error)) {
+        return false;
+    }
+    if (!readTextFile(root / "network.cuc5n", &text, error)) {
+        return false;
+    }
+    if (!networkFromJson(text, network, error)) {
+        return false;
+    }
+    local.stationCount = network.map().stationCount();
+    local.lineCount = static_cast<int>(network.lines().size());
+    local.nearestX = nearestX > 0 ? nearestX : defaultNearestX(local.stationCount);
+    if (meta != nullptr) {
+        *meta = local;
+    }
+    return true;
+}
+
+bool saveCity(const std::string& directory, const Network& network, const CityMeta& meta,
+              std::string* error) {
+    std::error_code ec;
+    const std::filesystem::path root = std::filesystem::u8path(directory);
+    std::filesystem::create_directories(root, ec);
+    if (ec) {
+        if (error != nullptr) {
+            *error = "cannot create city directory: " + ec.message();
+        }
+        return false;
+    }
+    CityMeta resolved = meta;
+    resolved.stationCount = network.map().stationCount();
+    resolved.lineCount = static_cast<int>(network.lines().size());
+    if (resolved.nearestX <= 0) {
+        resolved.nearestX = defaultNearestX(resolved.stationCount);
+    }
+    return writeTextFile(root / "manifest.json", manifestToJson(resolved), error) &&
+           writeTextFile(root / "map.cuc5m", mapToJson(network.map()), error) &&
+           writeTextFile(root / "stations.cuc5s",
+                         stationsToJson(network.map(), resolved.nearestX), error) &&
+           writeTextFile(root / "network.cuc5n", networkToJson(network), error);
+}
+
+bool importLegacy(const std::string& mapPath, const std::string& linePath, Network& network,
+                  std::string* error) {
+    if (!mapPath.empty() && !io::loadMap(mapPath, network.map(), error)) {
+        return false;
+    }
+    if (!linePath.empty() && !io::loadLines(linePath, network, error)) {
+        return false;
+    }
+    return true;
+}
+
+}  // namespace v5
+}  // namespace uc

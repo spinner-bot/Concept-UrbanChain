@@ -36,6 +36,8 @@ add_library(uc_plan STATIC
 target_link_libraries(uc_plan PUBLIC uc_core)
 
 add_library(uc_v5 STATIC
+    src/v5/json.cpp
+    src/v5/city_io.cpp
     src/v5/city_package.cpp
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)
@@ -119,6 +121,10 @@ add_test(NAME uc_tests COMMAND uc_tests)
 add_executable(uc_scene_tests tests/scene_tests.cpp)
 target_link_libraries(uc_scene_tests PRIVATE uc_scene)
 add_test(NAME uc_scene_tests COMMAND uc_scene_tests)
+
+add_executable(uc_v5_tests tests/v5_tests.cpp)
+target_link_libraries(uc_v5_tests PRIVATE uc_v5)
+add_test(NAME uc_v5_tests COMMAND uc_v5_tests)
 
 add_executable(uc_plan_tests tests/plan_tests.cpp)
 target_link_libraries(uc_plan_tests PRIVATE uc_plan)

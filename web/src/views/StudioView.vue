@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
   Command,
@@ -47,6 +47,10 @@ import {
 } from '@/api/desktop'
 import type { SceneHighlight } from '@/scene/renderer'
 import { locale, t, toggleLocale } from '@/i18n'
+import {
+  requestExitConfirmation,
+  useSessionGuard,
+} from '@/composables/useSessionGuard'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
 import { findPreset, toolPresets, type ToolPreset } from '@/tools/presets'
 
@@ -56,6 +60,7 @@ const route = useRoute()
 const { theme, toggleTheme } = useTheme()
 const desktop = isDesktop()
 
+const { dirty, setDirty, registerSaveHandler } = useSessionGuard()
 const canvasRef = ref<InstanceType<typeof MapCanvas> | null>(null)
 const scene = ref<SceneSnapshot | null>(null)
 const document = ref<CityDocument | null>(null)
@@ -74,6 +79,7 @@ const planOpen = ref(false)
 const planRunning = ref(false)
 const errorMessage = ref('')
 const statusText = ref('')
+let unlistenClose: (() => void) | null = null
 const cityPath = ref('')
 const cityId = ref('')
 const cityName = ref('尚未载入城市')
@@ -886,13 +892,45 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+watch(
+  () => state.value?.dirty ?? false,
+  (value) => setDirty(value),
+  { immediate: true },
+)
+
+registerSaveHandler(async () => {
+  await saveDocument()
+  return !(state.value?.dirty ?? false)
+})
+
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (!dirty.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('beforeunload', onBeforeUnload)
+  if (desktop) {
+    void (async () => {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window')
+      unlistenClose = await getCurrentWindow().onCloseRequested((event) => {
+        if (!dirty.value) return
+        event.preventDefault()
+        requestExitConfirmation()
+      })
+    })()
+  }
   void bootstrap()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+  if (unlistenClose) unlistenClose()
+  registerSaveHandler(null)
+  setDirty(false)
 })
 </script>
 

@@ -313,7 +313,7 @@ bool requireField(const JsonValue& command, const char* key, const JsonValue** o
 }
 
 bool applyCommand(CitySession& session, const JsonValue& command, std::string* message) {
-    const std::string name = stringField(command, "name", "");
+    const std::string name = stringField(command, "op", stringField(command, "name", ""));
     uc::Editor& editor = session.editor();
 
     if (name == "undo") {

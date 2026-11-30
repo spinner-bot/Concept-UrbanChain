@@ -176,7 +176,8 @@ export async function sendCommand(
   name: string,
   fields: Record<string, unknown> = {},
 ): Promise<SidecarResponse> {
-  return request({ type: 'command', command: { name, ...fields } })
+  // 用 op 区分命令类型，避免业务字段 name 覆盖命令名。
+  return request({ type: 'command', command: { op: name, ...fields } })
 }
 
 export async function runPlan(fields: Record<string, unknown> = {}): Promise<SidecarResponse> {

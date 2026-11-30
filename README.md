@@ -1,2 +1,59 @@
 # Concept UrbanChain 概念都市链
-First off, this is purely a concept system. Second, I'm trying to cram some fancy algorithms into it... Think of it as my personal sandbox to see if the math actually works.
+
+Concept UrbanChain 是一个城市轨道交通线网规划沙盒：从空白地图开始绘制城市肌理，
+在站点图上生成可达性高、可解释的线网，并提供多候选路线导航。
+
+## v5 架构
+
+- **C++17 核心**：地图/线网数据、规划算法、导航、场景协议、cuc5 城市包。
+- **Vue 3 + TypeScript + Vite**：自定义工作台界面、Canvas 2D 渲染。
+- **Tauri 2 + C++ sidecar**：桌面壳；前端通过 JSON lines 与长驻侧车通信。
+- **数据格式**：`cuc5m` 背景地图、`cuc5s` 站点与近邻边、`cuc5n` 线网、
+  `cuc5` 压缩加密城市包（MSZIP + AES-256-CTR）。
+
+设计与规范文档见 `docs/v5/`：
+
+- `v5-功能规格.md`
+- `技术架构.md`
+- `城市包格式.md`
+
+## 构建
+
+```bat
+:: C++ 核心、工具与测试（需要 Visual Studio 2022 + Qt6 可选）
+tools\build.bat
+
+:: 单元测试
+build\uc_tests.exe
+build\uc_scene_tests.exe
+build\uc_plan_tests.exe
+build\uc_v5_tests.exe
+build\uc_nav_tests.exe
+```
+
+```bash
+cd web
+npm install
+npm run typecheck
+npm run build
+
+# 桌面开发（自动启动 Vite 与 Tauri）
+npm run tauri dev
+```
+
+> 开发环境缓存与工具统一放在 `F:\dev-tools`（npm cache、Cargo target、Qt 等），
+> 不占用系统盘。
+
+## 工作台
+
+1. 首页城市库扫描 `data/cities/*/manifest.json`；可导入 `.cuc5` 城市包或旧格式
+   `cuc4m + cuc3l`。
+2. 创作模式绘制道路、河流、区域、地点，编辑图层/高程/顶点。
+3. 规划模式创建站点（自动最近 X 站连边），自动规划或手工连线，保存 `cuc5n`。
+4. 预览模式查询起终点，比较高亮候选路线，并按时间/换乘/步行偏好排序。
+5. 支持中文/English、浅色/深色主题。
+
+## 示例数据
+
+`data/cities/` 内附 `city60`、`city96`、`city_demo`、`demo` 四个示例城市包；
+`data/*.cuc4m` 与 `data/*.cuc3l` 为旧格式源文件，可用于验证只读导入。

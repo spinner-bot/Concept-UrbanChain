@@ -1,72 +1,704 @@
+#include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
 #include "core/network.h"
-#include "io/line_io.h"
-#include "io/map_io.h"
+#include "plan/facade.h"
 #include "scene/scene_builder.h"
 #include "scene/scene_json.h"
+#include "v5/city_session.h"
+#include "v5/json.h"
 
 namespace {
 
-std::string escapeJson(const std::string& text) {
-    std::string out;
-    for (char c : text) {
-        if (c == '\\' || c == '"') {
-            out += '\\';
-        }
-        out += c;
-    }
-    return out;
+using uc::Index;
+using uc::Line;
+using uc::Network;
+using uc::v5::CityMeta;
+using uc::v5::CitySession;
+using uc::v5::JsonValue;
+
+std::string colorHex(std::uint32_t rgb) {
+    char buffer[8];
+    std::snprintf(buffer, sizeof(buffer), "#%06x", rgb & 0xffffffu);
+    return buffer;
 }
 
-void printError(const std::string& message) {
-    std::cout << "{\"ok\":false,\"error\":\"" << escapeJson(message) << "\"}"
-              << std::endl;
+bool parseColor(const std::string& text, std::uint32_t* out) {
+    if (text.size() != 7 || text[0] != '#') {
+        return false;
+    }
+    std::uint32_t value = 0;
+    for (std::size_t i = 1; i < text.size(); ++i) {
+        const char c = text[i];
+        int digit = -1;
+        if (c >= '0' && c <= '9') {
+            digit = c - '0';
+        } else if (c >= 'a' && c <= 'f') {
+            digit = c - 'a' + 10;
+        } else if (c >= 'A' && c <= 'F') {
+            digit = c - 'A' + 10;
+        } else {
+            return false;
+        }
+        value = value * 16 + static_cast<std::uint32_t>(digit);
+    }
+    *out = value;
+    return true;
+}
+
+const JsonValue* field(const JsonValue& value, const char* key) { return value.find(key); }
+
+double numberField(const JsonValue& value, const char* key, double fallback) {
+    const JsonValue* found = value.find(key);
+    return found != nullptr ? found->numberOr(fallback) : fallback;
+}
+
+int intField(const JsonValue& value, const char* key, int fallback) {
+    return static_cast<int>(numberField(value, key, static_cast<double>(fallback)));
+}
+
+std::string stringField(const JsonValue& value, const char* key, const std::string& fallback) {
+    const JsonValue* found = value.find(key);
+    return found != nullptr ? found->stringOr(fallback) : fallback;
+}
+
+bool boolField(const JsonValue& value, const char* key, bool fallback) {
+    const JsonValue* found = value.find(key);
+    return found != nullptr ? found->boolOr(fallback) : fallback;
+}
+
+bool elementFromJson(const JsonValue& value, uc::BackgroundFeature* element,
+                     std::string* error) {
+    if (element == nullptr) {
+        return false;
+    }
+    uc::BackgroundFeature parsed;
+    parsed.id = stringField(value, "id", "");
+    parsed.name = stringField(value, "name", "");
+    parsed.preset = stringField(value, "preset", "");
+    const std::string type = stringField(value, "type", "region");
+    if (!uc::parseBackgroundKind(type, &parsed.kind) && !parsed.preset.empty()) {
+        uc::parseBackgroundKind(parsed.preset, &parsed.kind);
+    }
+    const std::string geometry = stringField(value, "geometry", "polyline");
+    parsed.closed = geometry == "polygon";
+    parsed.layer = intField(value, "layer", 0);
+    parsed.level = intField(value, "level", 0);
+    parsed.visible = boolField(value, "visible", true);
+    parsed.locked = boolField(value, "locked", false);
+    const std::string color = stringField(value, "color", "");
+    if (!color.empty()) {
+        std::uint32_t rgb = 0;
+        if (parseColor(color, &rgb)) {
+            parsed.hasColor = true;
+            parsed.color = rgb;
+        }
+    }
+    parsed.width = numberField(value, "width", 0.0);
+    const JsonValue* points = field(value, "points");
+    if (points != nullptr && points->isArray()) {
+        for (std::size_t i = 0; i < points->array.size(); ++i) {
+            const JsonValue& pair = *points->array[i];
+            if (pair.isArray() && pair.array.size() >= 2) {
+                parsed.points.push_back(uc::Vec2{pair.array[0]->numberOr(0.0),
+                                                 pair.array[1]->numberOr(0.0)});
+            }
+        }
+    }
+    const JsonValue* widths = field(value, "widths");
+    if (widths != nullptr && widths->isArray()) {
+        for (std::size_t i = 0; i < widths->array.size(); ++i) {
+            parsed.widths.push_back(widths->array[i]->numberOr(parsed.width));
+        }
+    }
+    if (parsed.points.empty()) {
+        if (error != nullptr) {
+            *error = "element has no points";
+        }
+        return false;
+    }
+    if (parsed.kind == uc::BackgroundKind::Place) {
+        parsed.closed = false;
+    }
+    *element = static_cast<uc::BackgroundFeature&&>(parsed);
+    return true;
+}
+
+JsonValue elementToJson(const uc::BackgroundFeature& element) {
+    JsonValue value = JsonValue::makeObject();
+    value.set("id", JsonValue::makeString(element.id));
+    value.set("name", JsonValue::makeString(element.name));
+    value.set("preset", JsonValue::makeString(element.preset));
+    value.set("type", JsonValue::makeString(uc::backgroundKindName(element.kind)));
+    const char* geometry = "polyline";
+    if (element.kind == uc::BackgroundKind::Place || element.points.size() == 1) {
+        geometry = "point";
+    } else if (element.closed) {
+        geometry = "polygon";
+    } else if (!element.widths.empty()) {
+        geometry = "variable-width-polyline";
+    }
+    value.set("geometry", JsonValue::makeString(geometry));
+    value.set("layer", JsonValue::makeNumber(element.layer));
+    value.set("level", JsonValue::makeNumber(element.level));
+    value.set("visible", JsonValue::makeBool(element.visible));
+    value.set("locked", JsonValue::makeBool(element.locked));
+    value.set("pointCount", JsonValue::makeNumber(static_cast<double>(element.points.size())));
+    if (element.hasColor) {
+        value.set("color", JsonValue::makeString(colorHex(element.color)));
+    }
+    if (element.width > 0.0) {
+        value.set("width", JsonValue::makeNumber(element.width));
+    }
+    JsonValue points = JsonValue::makeArray();
+    for (std::size_t i = 0; i < element.points.size(); ++i) {
+        JsonValue pair = JsonValue::makeArray();
+        pair.push(JsonValue::makeNumber(element.points[i].x));
+        pair.push(JsonValue::makeNumber(element.points[i].y));
+        points.push(pair);
+    }
+    value.set("points", points);
+    return value;
+}
+
+JsonValue stationToJson(const Network& network, Index index) {
+    const uc::Station& station = network.map().station(index);
+    JsonValue value = JsonValue::makeObject();
+    value.set("index", JsonValue::makeNumber(index));
+    value.set("id", JsonValue::makeString(station.id));
+    value.set("name", JsonValue::makeString(station.name));
+    value.set("x", JsonValue::makeNumber(station.position.x));
+    value.set("y", JsonValue::makeNumber(station.position.y));
+    return value;
+}
+
+JsonValue lineToJson(const Network& network, int index) {
+    const Line& line = network.lines()[static_cast<std::size_t>(index)];
+    JsonValue value = JsonValue::makeObject();
+    value.set("index", JsonValue::makeNumber(index));
+    value.set("id", JsonValue::makeNumber(line.id()));
+    value.set("name", JsonValue::makeString(line.name()));
+    value.set("color", JsonValue::makeString(colorHex(line.color())));
+    JsonValue stops = JsonValue::makeArray();
+    for (std::size_t i = 0; i < line.stations().size(); ++i) {
+        const Index station = line.stations()[i];
+        JsonValue stop = JsonValue::makeObject();
+        stop.set("index", JsonValue::makeNumber(station));
+        stop.set("id", JsonValue::makeString(network.map().station(station).id));
+        stop.set("name", JsonValue::makeString(network.map().station(station).name));
+        stops.push(stop);
+    }
+    value.set("stops", stops);
+    value.set("dwellSec", JsonValue::makeNumber(line.ops().dwellSec));
+    if (!line.ops().headway.empty()) {
+        value.set("headwaySec", JsonValue::makeNumber(line.ops().headway[0].headwaySec));
+    }
+    return value;
+}
+
+JsonValue documentJson(const CitySession& session) {
+    const Network& network = session.network();
+    JsonValue doc = JsonValue::makeObject();
+    JsonValue elements = JsonValue::makeArray();
+    for (std::size_t i = 0; i < network.map().backgroundFeatures().size(); ++i) {
+        JsonValue item = elementToJson(network.map().backgroundFeatures()[i]);
+        item.set("index", JsonValue::makeNumber(static_cast<double>(i)));
+        elements.push(item);
+    }
+    doc.set("elements", elements);
+
+    JsonValue stations = JsonValue::makeArray();
+    for (Index i = 0; i < network.map().stationCount(); ++i) {
+        stations.push(stationToJson(network, i));
+    }
+    doc.set("stations", stations);
+
+    JsonValue lines = JsonValue::makeArray();
+    for (std::size_t i = 0; i < network.lines().size(); ++i) {
+        lines.push(lineToJson(network, static_cast<int>(i)));
+    }
+    doc.set("lines", lines);
+    return doc;
+}
+
+JsonValue metaJson(const CityMeta& meta) {
+    JsonValue value = JsonValue::makeObject();
+    value.set("id", JsonValue::makeString(meta.id));
+    value.set("name", JsonValue::makeString(meta.name));
+    value.set("stationCount", JsonValue::makeNumber(meta.stationCount));
+    value.set("lineCount", JsonValue::makeNumber(meta.lineCount));
+    value.set("nearestX", JsonValue::makeNumber(meta.nearestX));
+    value.set("sourceMap", JsonValue::makeString(meta.sourceMap));
+    value.set("sourceLines", JsonValue::makeString(meta.sourceLines));
+    value.set("thumbnail", JsonValue::makeString(meta.thumbnail));
+    value.set("createdAt", JsonValue::makeString(meta.createdAt));
+    return value;
+}
+
+JsonValue stateJson(const CitySession& session) {
+    const Network& network = session.network();
+    JsonValue state = JsonValue::makeObject();
+    state.set("meta", metaJson(session.meta()));
+    state.set("nearestX", JsonValue::makeNumber(session.nearestX()));
+    state.set("dirty", JsonValue::makeBool(session.isDirty()));
+    state.set("canUndo", JsonValue::makeBool(session.editor().canUndo()));
+    state.set("canRedo", JsonValue::makeBool(session.editor().canRedo()));
+    state.set("stationCount", JsonValue::makeNumber(network.map().stationCount()));
+    state.set("lineCount", JsonValue::makeNumber(static_cast<double>(network.lines().size())));
+    state.set("edgeCount", JsonValue::makeNumber(static_cast<double>(network.map().edges().size())));
+    state.set(
+        "elementCount",
+        JsonValue::makeNumber(static_cast<double>(network.map().backgroundFeatures().size())));
+    return state;
+}
+
+JsonValue sceneJson(const CitySession& session) {
+    const uc::scene::SceneSnapshot snapshot = uc::scene::buildScene(session.network());
+    uc::v5::JsonValue parsed;
+    std::string error;
+    const std::string text = uc::scene::sceneToJson(snapshot);
+    if (!uc::v5::parseJson(text, &parsed, &error)) {
+        return uc::v5::JsonValue::makeObject();
+    }
+    return uc::v5::JsonValue(static_cast<uc::v5::JsonValue&&>(parsed));
+}
+
+class Responder {
+public:
+    Responder(int id, const CitySession& session) : id_(id), session_(session) {}
+
+    void ok(const std::string& message, bool includeDocument) {
+        JsonValue root = JsonValue::makeObject();
+        root.set("id", JsonValue::makeNumber(id_));
+        root.set("ok", JsonValue::makeBool(true));
+        if (!message.empty()) {
+            root.set("message", JsonValue::makeString(message));
+        }
+        root.set("scene", sceneJson(session_));
+        root.set("state", stateJson(session_));
+        if (includeDocument) {
+            root.set("document", documentJson(session_));
+        }
+        std::cout << uc::v5::jsonToString(root) << std::endl;
+    }
+
+    void fail(const std::string& message) {
+        JsonValue root = JsonValue::makeObject();
+        root.set("id", JsonValue::makeNumber(id_));
+        root.set("ok", JsonValue::makeBool(false));
+        root.set("error", JsonValue::makeString(message));
+        root.set("state", stateJson(session_));
+        std::cout << uc::v5::jsonToString(root) << std::endl;
+    }
+
+private:
+    int id_;
+    const CitySession& session_;
+};
+
+std::string commandError;
+
+bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+    const JsonValue* value = command.find(key);
+    if (value == nullptr) {
+        commandError = std::string("missing field: ") + key;
+        return false;
+    }
+    *out = value;
+    return true;
+}
+
+bool applyCommand(CitySession& session, const JsonValue& command, std::string* message) {
+    const std::string name = stringField(command, "name", "");
+    uc::Editor& editor = session.editor();
+
+    if (name == "undo") {
+        return editor.undo();
+    }
+    if (name == "redo") {
+        return editor.redo();
+    }
+    if (name == "addStation") {
+        const Index index = session.addStation(stringField(command, "name", ""),
+                                               numberField(command, "x", 0.0),
+                                               numberField(command, "y", 0.0), &commandError);
+        if (index == uc::kInvalidIndex) {
+            return false;
+        }
+        *message = "station added";
+        return true;
+    }
+    if (name == "moveStation") {
+        return editor.moveStation(intField(command, "index", -1), numberField(command, "x", 0.0),
+                                  numberField(command, "y", 0.0), &commandError);
+    }
+    if (name == "renameStation") {
+        return editor.renameStation(intField(command, "index", -1),
+                                    stringField(command, "value", ""), &commandError);
+    }
+    if (name == "removeStation") {
+        return editor.removeStation(intField(command, "index", -1), &commandError);
+    }
+    if (name == "setNearestX") {
+        session.rebuildNearestEdges(intField(command, "value", 1));
+        *message = "nearest edges rebuilt";
+        return true;
+    }
+    if (name == "addEdge") {
+        return editor.addEdge(intField(command, "from", -1), intField(command, "to", -1),
+                              numberField(command, "unitCost", 1.0), -1.0, &commandError);
+    }
+    if (name == "removeEdge") {
+        return editor.removeEdge(intField(command, "from", -1), intField(command, "to", -1),
+                                 &commandError);
+    }
+    if (name == "addElement") {
+        const JsonValue* elementJson = command.find("element");
+        if (elementJson == nullptr) {
+            commandError = "missing element";
+            return false;
+        }
+        uc::BackgroundFeature element;
+        if (!elementFromJson(*elementJson, &element, &commandError)) {
+            return false;
+        }
+        const int index = editor.addBackground(static_cast<uc::BackgroundFeature&&>(element),
+                                               &commandError);
+        if (index < 0) {
+            return false;
+        }
+        *message = "element added";
+        return true;
+    }
+    if (name == "replaceElement") {
+        const JsonValue* elementJson = command.find("element");
+        if (elementJson == nullptr) {
+            commandError = "missing element";
+            return false;
+        }
+        uc::BackgroundFeature element;
+        if (!elementFromJson(*elementJson, &element, &commandError)) {
+            return false;
+        }
+        return editor.replaceBackground(intField(command, "index", -1),
+                                        static_cast<uc::BackgroundFeature&&>(element),
+                                        &commandError);
+    }
+    if (name == "removeElement") {
+        return editor.removeBackground(intField(command, "index", -1), &commandError);
+    }
+    if (name == "moveVertex") {
+        return editor.moveBackgroundVertex(
+            intField(command, "element", -1), intField(command, "vertex", -1),
+            numberField(command, "x", 0.0), numberField(command, "y", 0.0), &commandError);
+    }
+    if (name == "insertVertex") {
+        return editor.insertBackgroundVertex(
+            intField(command, "element", -1), intField(command, "after", -1),
+            numberField(command, "x", 0.0), numberField(command, "y", 0.0), &commandError);
+    }
+    if (name == "removeVertex") {
+        return editor.removeBackgroundVertex(intField(command, "element", -1),
+                                             intField(command, "vertex", -1), &commandError);
+    }
+    if (name == "setElement") {
+        const int index = intField(command, "index", -1);
+        if (index < 0 ||
+            index >= static_cast<int>(session.network().map().backgroundFeatures().size())) {
+            commandError = "invalid background index";
+            return false;
+        }
+        uc::BackgroundFeature element =
+            session.network().map().backgroundFeatures()[static_cast<std::size_t>(index)];
+        const JsonValue* value = command.find("name");
+        if (value != nullptr) {
+            element.name = value->stringOr("");
+        }
+        value = command.find("preset");
+        if (value != nullptr) {
+            element.preset = value->stringOr("");
+        }
+        value = command.find("layer");
+        if (value != nullptr) {
+            element.layer = static_cast<int>(value->numberOr(element.layer));
+        }
+        value = command.find("level");
+        if (value != nullptr) {
+            element.level = static_cast<int>(value->numberOr(element.level));
+        }
+        value = command.find("visible");
+        if (value != nullptr) {
+            element.visible = value->boolOr(element.visible);
+        }
+        value = command.find("locked");
+        if (value != nullptr) {
+            element.locked = value->boolOr(element.locked);
+        }
+        value = command.find("color");
+        if (value != nullptr) {
+            std::uint32_t rgb = 0;
+            if (parseColor(value->stringOr(""), &rgb)) {
+                element.hasColor = true;
+                element.color = rgb;
+            }
+        }
+        value = command.find("width");
+        if (value != nullptr) {
+            element.width = value->numberOr(element.width);
+        }
+        return editor.replaceBackground(index, static_cast<uc::BackgroundFeature&&>(element),
+                                        &commandError);
+    }
+    if (name == "addLine") {
+        std::uint32_t color = 0x2563eb;
+        parseColor(stringField(command, "color", ""), &color);
+        const int line = editor.addLine(stringField(command, "name", "Line"), color,
+                                        &commandError);
+        return line >= 0;
+    }
+    if (name == "removeLine") {
+        return editor.removeLine(intField(command, "line", -1), &commandError);
+    }
+    if (name == "setLineStops") {
+        const JsonValue* stops = command.find("stops");
+        if (stops == nullptr || !stops->isArray()) {
+            commandError = "missing stops";
+            return false;
+        }
+        uc::DynamicArray<Index> indices;
+        for (std::size_t i = 0; i < stops->array.size(); ++i) {
+            indices.push_back(static_cast<Index>(stops->array[i]->numberOr(-1)));
+        }
+        return editor.setLineStations(intField(command, "line", -1), indices, &commandError);
+    }
+    if (name == "appendStop") {
+        return editor.appendStop(intField(command, "line", -1),
+                                 intField(command, "station", -1), &commandError);
+    }
+    if (name == "removeLastStop") {
+        return editor.removeLastStop(intField(command, "line", -1), &commandError);
+    }
+    if (name == "renameLine") {
+        const int line = intField(command, "line", -1);
+        if (line < 0 || line >= static_cast<int>(session.network().lines().size())) {
+            commandError = "invalid line";
+            return false;
+        }
+        Line updated = session.network().lines()[static_cast<std::size_t>(line)];
+        updated.setName(stringField(command, "value", updated.name()));
+        return editor.replaceLine(line, static_cast<Line&&>(updated), &commandError);
+    }
+    if (name == "setLineColor") {
+        const int line = intField(command, "line", -1);
+        if (line < 0 || line >= static_cast<int>(session.network().lines().size())) {
+            commandError = "invalid line";
+            return false;
+        }
+        Line updated = session.network().lines()[static_cast<std::size_t>(line)];
+        std::uint32_t color = updated.color();
+        parseColor(stringField(command, "value", ""), &color);
+        updated.setColor(color);
+        return editor.replaceLine(line, static_cast<Line&&>(updated), &commandError);
+    }
+    if (name == "setLineOps") {
+        const int line = intField(command, "line", -1);
+        if (line < 0 || line >= static_cast<int>(session.network().lines().size())) {
+            commandError = "invalid line";
+            return false;
+        }
+        Line updated = session.network().lines()[static_cast<std::size_t>(line)];
+        const JsonValue* value = command.find("dwellSec");
+        if (value != nullptr) {
+            updated.ops().dwellSec = value->numberOr(updated.ops().dwellSec);
+        }
+        value = command.find("headwaySec");
+        if (value != nullptr) {
+            const int headway = static_cast<int>(value->numberOr(300));
+            updated.ops().headway.clear();
+            updated.ops().headway.push_back(uc::HeadwayPeriod{0, 86400, headway});
+        }
+        value = command.find("segmentRunSec");
+        if (value != nullptr) {
+            updated.ops().segmentRunSec.clear();
+            for (int i = 0; i + 1 < updated.stationCount(); ++i) {
+                updated.ops().segmentRunSec.push_back(value->numberOr(120.0));
+            }
+        }
+        return editor.replaceLine(line, static_cast<Line&&>(updated), &commandError);
+    }
+    if (name == "clearLines") {
+        return editor.setLines(uc::DynamicArray<Line>(), &commandError);
+    }
+    commandError = "unknown command: " + name;
+    return false;
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    std::string mapPath;
-    std::string linePath;
+    CitySession session;
+    std::string cityPath;
+    std::string legacyMap;
+    std::string legacyLines;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        if (arg == "--map" && i + 1 < argc) {
-            mapPath = argv[++i];
+        if (arg == "--city" && i + 1 < argc) {
+            cityPath = argv[++i];
+        } else if (arg == "--map" && i + 1 < argc) {
+            legacyMap = argv[++i];
         } else if (arg == "--lines" && i + 1 < argc) {
-            linePath = argv[++i];
+            legacyLines = argv[++i];
         }
     }
 
-    uc::Network network;
     std::string error;
-    if (!mapPath.empty() && !uc::io::loadMap(mapPath, network.map(), &error)) {
-        printError("map load failed: " + error);
-        return 1;
-    }
-    if (!linePath.empty() && !uc::io::loadLines(linePath, network, &error)) {
-        printError("line load failed: " + error);
-        return 1;
+    if (!cityPath.empty()) {
+        if (!session.loadDirectory(cityPath, &error)) {
+            JsonValue root = JsonValue::makeObject();
+            root.set("ok", JsonValue::makeBool(false));
+            root.set("error", JsonValue::makeString("load city failed: " + error));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            return 1;
+        }
+    } else if (!legacyMap.empty() || !legacyLines.empty()) {
+        if (!session.importLegacy(legacyMap, legacyLines, &error)) {
+            JsonValue root = JsonValue::makeObject();
+            root.set("ok", JsonValue::makeBool(false));
+            root.set("error", JsonValue::makeString("legacy import failed: " + error));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            return 1;
+        }
     }
 
     std::cout << "{\"ok\":true,\"ready\":true}" << std::endl;
-    std::string command;
-    while (std::getline(std::cin, command)) {
-        if (command == "quit") {
+
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        if (line.empty()) {
+            continue;
+        }
+        JsonValue request;
+        if (!uc::v5::parseJson(line, &request, &error)) {
+            JsonValue root = JsonValue::makeObject();
+            root.set("ok", JsonValue::makeBool(false));
+            root.set("error", JsonValue::makeString("invalid json: " + error));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
+        const int id = intField(request, "id", 0);
+        const std::string type = stringField(request, "type", "");
+        Responder responder(id, session);
+
+        if (type == "quit") {
             break;
         }
-        if (command == "ping") {
-            std::cout << "{\"ok\":true,\"pong\":true}" << std::endl;
+        if (type == "scene") {
+            responder.ok("", true);
             continue;
         }
-        if (command == "scene") {
-            const uc::scene::SceneSnapshot snapshot = uc::scene::buildScene(network);
-            std::cout << "{\"ok\":true,\"scene\":" << uc::scene::sceneToJson(snapshot)
-                      << "}" << std::endl;
+        if (type == "document") {
+            responder.ok("", true);
             continue;
         }
-        printError("unknown command: " + command);
+        if (type == "newCity") {
+            session.newCity(stringField(request, "id", "city"),
+                            stringField(request, "name", ""));
+            responder.ok("new city", true);
+            continue;
+        }
+        if (type == "loadCity") {
+            const std::string path = stringField(request, "path", "");
+            if (!session.loadDirectory(path, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            responder.ok("city loaded", true);
+            continue;
+        }
+        if (type == "saveCity") {
+            const std::string path = stringField(request, "path", "");
+            if (!session.saveDirectory(path, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            responder.ok("city saved", true);
+            continue;
+        }
+        if (type == "importLegacy") {
+            if (!session.importLegacy(stringField(request, "map", ""),
+                                      stringField(request, "lines", ""), &error)) {
+                responder.fail(error);
+                continue;
+            }
+            responder.ok("legacy imported", true);
+            continue;
+        }
+        if (type == "plan") {
+            uc::plan::PlanRequest planRequest;
+            planRequest.maxLines = intField(request, "maxLines", 12);
+            planRequest.clusters = intField(request, "clusters", 0);
+            planRequest.seed = intField(request, "seed", 1);
+            planRequest.speed = stringField(request, "speed", "balanced");
+            planRequest.minLineStations = intField(request, "minLineStations", 2);
+            planRequest.localSearch = boolField(request, "localSearch", true);
+            planRequest.corridorCandidates = boolField(request, "corridorCandidates", true);
+            planRequest.minCoverage = numberField(request, "minCoverage", 0.8);
+
+            uc::plan::PlanOutcome outcome;
+            if (!uc::plan::runPlanning(session.network().map(), planRequest, &outcome,
+                                       &error)) {
+                responder.fail(error);
+                continue;
+            }
+            const std::size_t plannedLines = outcome.lines.size();
+            if (!session.editor().setLines(static_cast<uc::DynamicArray<Line>&&>(outcome.lines),
+                                           &error)) {
+                responder.fail(error);
+                continue;
+            }
+            JsonValue metrics = JsonValue::makeObject();
+            metrics.set("lines", JsonValue::makeNumber(static_cast<double>(plannedLines)));
+            metrics.set("coveredStations",
+                        JsonValue::makeNumber(outcome.metrics.coveredStations));
+            metrics.set("r1", JsonValue::makeNumber(outcome.metrics.r1));
+            metrics.set("r2", JsonValue::makeNumber(outcome.metrics.r2));
+            metrics.set("r3", JsonValue::makeNumber(outcome.metrics.r3));
+            metrics.set("r4", JsonValue::makeNumber(outcome.metrics.r4));
+            metrics.set("r5", JsonValue::makeNumber(outcome.metrics.r5));
+            metrics.set("r6", JsonValue::makeNumber(outcome.metrics.r6));
+            metrics.set("elapsedMs", JsonValue::makeNumber(static_cast<double>(outcome.elapsedMs)));
+            metrics.set("steps", JsonValue::makeNumber(outcome.steps));
+            metrics.set("localMoves", JsonValue::makeNumber(outcome.localMoves));
+            metrics.set("score", JsonValue::makeNumber(outcome.score));
+
+            JsonValue root = JsonValue::makeObject();
+            root.set("id", JsonValue::makeNumber(id));
+            root.set("ok", JsonValue::makeBool(true));
+            root.set("message", JsonValue::makeString("plan complete"));
+            root.set("metrics", metrics);
+            root.set("scene", sceneJson(session));
+            root.set("state", stateJson(session));
+            root.set("document", documentJson(session));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
+        if (type == "command") {
+            const JsonValue* command = request.find("command");
+            if (command == nullptr) {
+                responder.fail("missing command");
+                continue;
+            }
+            std::string message;
+            if (!applyCommand(session, *command, &message)) {
+                responder.fail(commandError.empty() ? "command failed" : commandError);
+                continue;
+            }
+            responder.ok(message, true);
+            continue;
+        }
+        responder.fail("unknown request type: " + type);
     }
     return 0;
 }

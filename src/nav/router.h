@@ -23,6 +23,15 @@ struct Journey {
     DynamicArray<JourneyLeg> legs;
 };
 
+// 候选路线的实际运营指标（按时刻表重新推算）。
+struct RouteCandidate {
+    Journey journey;
+    double totalSec = 0.0;   // 从出发到到达的总用时
+    double rideSec = 0.0;    // 在车时间
+    double walkSec = 0.0;    // 换乘步行时间
+    double distance = 0.0;   // 在车里程
+};
+
 // 时间相关最短路导航器。
 // 状态为 (站点, 当前线路)；等待时间取到达站台时刻对应的发车间隔的一半。
 class Router {
@@ -32,6 +41,13 @@ public:
     // 批量版本：一个起点只跑一次 Dijkstra，返回到所有站点的行程。
     DynamicArray<Journey> findRoutesFrom(const Network& network, Index origin,
                                          double departTimeSec) const;
+
+    // 生成最多 maxCandidates 条互不相同的候选路线：
+    // 最快路线 + 逐条线路惩罚后的替代路线 + 换乘惩罚路线。
+    // 已按总用时排序并过滤明显劣势方案。
+    DynamicArray<RouteCandidate> findCandidates(const Network& network, Index origin,
+                                                Index destination, double departTimeSec,
+                                                int maxCandidates = 5) const;
 };
 
 }  // namespace uc

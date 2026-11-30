@@ -1,6 +1,7 @@
 #include "nav/router.h"
 
 #include <cmath>
+#include <string>
 
 #include "ds/binary_heap.h"
 
@@ -21,9 +22,15 @@ struct RouteTables {
     DynamicArray<int> previous;
 };
 
+struct RoutePenalty {
+    int penalizedLine = -1;
+    double rideFactor = 1.0;
+    double extraTransferSec = 0.0;
+};
+
 // 从一个起点跑一次时间相关 Dijkstra，得到所有 (站点, 线路) 状态的最早到达时间。
 void computeTables(const Network& network, Index origin, double departTimeSec,
-                   int lineCount, RouteTables& tables) {
+                   int lineCount, RouteTables& tables, const RoutePenalty& penalty) {
     const Map& map = network.map();
     const std::size_t stateCount =
         static_cast<std::size_t>(map.stationCount()) * static_cast<std::size_t>(lineCount);
@@ -72,16 +79,17 @@ void computeTables(const Network& network, Index origin, double departTimeSec,
             continue;
         }
 
-        const double dwell = line.ops().dwellSec;
+        const double factor = lineIndex == penalty.penalizedLine ? penalty.rideFactor : 1.0;
+        const double dwell = line.ops().dwellSec * factor;
         if (position + 1 < line.stationCount()) {
             const double ride =
-                dwell + line.ops().segmentRunSec[static_cast<std::size_t>(position)];
+                dwell + line.ops().segmentRunSec[static_cast<std::size_t>(position)] * factor;
             relax(line.stations()[static_cast<std::size_t>(position + 1)], lineIndex,
                   item.key + ride, state);
         }
         if (position - 1 >= 0) {
             const double ride =
-                dwell + line.ops().segmentRunSec[static_cast<std::size_t>(position - 1)];
+                dwell + line.ops().segmentRunSec[static_cast<std::size_t>(position - 1)] * factor;
             relax(line.stations()[static_cast<std::size_t>(position - 1)], lineIndex,
                   item.key + ride, state);
         }
@@ -94,7 +102,8 @@ void computeTables(const Network& network, Index origin, double departTimeSec,
             if (!target.containsStation(station)) {
                 continue;
             }
-            const double walk = network.transferTime(station, lineIndex, other);
+            const double walk =
+                network.transferTime(station, lineIndex, other) + penalty.extraTransferSec;
             const int arrivalAtPlatform =
                 static_cast<int>(std::floor(item.key + walk));
             const int headway = target.ops().headwayAt(arrivalAtPlatform);
@@ -204,7 +213,7 @@ Journey Router::findRoute(const Network& network, Index origin, Index destinatio
         return journey;
     }
     RouteTables tables;
-    computeTables(network, origin, departTimeSec, lineCount, tables);
+    computeTables(network, origin, departTimeSec, lineCount, tables, RoutePenalty{});
     return reconstructJourney(network, origin, destination, departTimeSec, lineCount, tables);
 }
 
@@ -230,7 +239,7 @@ DynamicArray<Journey> Router::findRoutesFrom(const Network& network, Index origi
         return journeys;
     }
     RouteTables tables;
-    computeTables(network, origin, departTimeSec, lineCount, tables);
+    computeTables(network, origin, departTimeSec, lineCount, tables, RoutePenalty{});
     for (int destination = 0; destination < stationCount; ++destination) {
         if (destination == origin) {
             continue;
@@ -240,6 +249,195 @@ DynamicArray<Journey> Router::findRoutesFrom(const Network& network, Index origi
                                tables);
     }
     return journeys;
+}
+
+namespace {
+
+bool simulateCandidate(const Network& network, const Journey& journey, double departTimeSec,
+                       RouteCandidate* out) {
+    if (!journey.found || journey.legs.empty()) {
+        return false;
+    }
+    const Map& map = network.map();
+    double time = departTimeSec;
+    double ride = 0.0;
+    double walk = 0.0;
+    double distance = 0.0;
+    int previousLine = -1;
+    for (std::size_t i = 0; i < journey.legs.size(); ++i) {
+        const JourneyLeg& leg = journey.legs[i];
+        const Line* line = network.line(leg.line);
+        if (line == nullptr) {
+            return false;
+        }
+        if (previousLine >= 0) {
+            const double transferWalk =
+                network.transferTime(leg.fromStation, previousLine, leg.line);
+            walk += transferWalk;
+            time += transferWalk;
+        }
+        const int headway = line->ops().headwayAt(static_cast<int>(std::floor(time)));
+        if (headway <= 0) {
+            return false;
+        }
+        time += headway * 0.5;
+
+        const int fromPosition = stationPosition(*line, leg.fromStation);
+        const int toPosition = stationPosition(*line, leg.toStation);
+        if (fromPosition < 0 || toPosition < 0) {
+            return false;
+        }
+        const int step = toPosition > fromPosition ? 1 : -1;
+        int position = fromPosition;
+        double legRide = 0.0;
+        while (position != toPosition) {
+            const int next = position + step;
+            const int segment = step > 0 ? position : position - 1;
+            legRide += line->ops().dwellSec +
+                       line->ops().segmentRunSec[static_cast<std::size_t>(segment)];
+            const double length =
+                map.edgeLength(line->stations()[static_cast<std::size_t>(position)],
+                               line->stations()[static_cast<std::size_t>(next)]);
+            if (!std::isinf(length)) {
+                distance += length;
+            }
+            position = next;
+        }
+        ride += legRide;
+        time += legRide;
+        previousLine = leg.line;
+    }
+    out->journey = journey;
+    out->totalSec = time - departTimeSec;
+    out->rideSec = ride;
+    out->walkSec = walk;
+    out->distance = distance;
+    return true;
+}
+
+std::string routeSignature(const Journey& journey) {
+    std::string signature;
+    for (std::size_t i = 0; i < journey.legs.size(); ++i) {
+        const JourneyLeg& leg = journey.legs[i];
+        signature += std::to_string(leg.line);
+        signature += ':';
+        signature += std::to_string(leg.fromStation);
+        signature += '>';
+        signature += std::to_string(leg.toStation);
+        signature += '|';
+    }
+    return signature;
+}
+
+}  // namespace
+
+DynamicArray<RouteCandidate> Router::findCandidates(const Network& network, Index origin,
+                                                    Index destination,
+                                                    double departTimeSec,
+                                                    int maxCandidates) const {
+    DynamicArray<RouteCandidate> candidates;
+    const Map& map = network.map();
+    if (origin < 0 || destination < 0 || origin >= map.stationCount() ||
+        destination >= map.stationCount() || origin == destination) {
+        return candidates;
+    }
+    const int lineCount = static_cast<int>(network.lines().size());
+    if (lineCount == 0) {
+        return candidates;
+    }
+
+    DynamicArray<Journey> paths;
+    auto computeWith = [&](const RoutePenalty& penalty) {
+        RouteTables tables;
+        computeTables(network, origin, departTimeSec, lineCount, tables, penalty);
+        paths.push_back(
+            reconstructJourney(network, origin, destination, departTimeSec, lineCount, tables));
+    };
+
+    computeWith(RoutePenalty{});
+    if (!paths.empty() && paths[0].found) {
+        const Journey& fastest = paths[0];
+        int attempts = 0;
+        for (std::size_t i = 0; i < fastest.legs.size() && attempts < 3; ++i) {
+            const JourneyLeg& leg = fastest.legs[i];
+            if (leg.line < 0) {
+                continue;
+            }
+            RoutePenalty penalty;
+            penalty.penalizedLine = leg.line;
+            penalty.rideFactor = 4.0;
+            computeWith(penalty);
+            ++attempts;
+        }
+    }
+    RoutePenalty transferAverse;
+    transferAverse.extraTransferSec = 300.0;
+    computeWith(transferAverse);
+    RoutePenalty walkAverse;
+    walkAverse.extraTransferSec = 600.0;
+    computeWith(walkAverse);
+
+    DynamicArray<std::string> signatures;
+    for (std::size_t i = 0; i < paths.size(); ++i) {
+        if (!paths[i].found || paths[i].legs.empty()) {
+            continue;
+        }
+        RouteCandidate candidate;
+        if (!simulateCandidate(network, paths[i], departTimeSec, &candidate)) {
+            continue;
+        }
+        const std::string signature = routeSignature(paths[i]);
+        bool duplicate = false;
+        for (std::size_t s = 0; s < signatures.size(); ++s) {
+            if (signatures[s] == signature) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (duplicate) {
+            continue;
+        }
+        signatures.push_back(signature);
+        candidates.push_back(candidate);
+    }
+
+    if (candidates.empty()) {
+        return candidates;
+    }
+
+    // 按总用时插入排序。
+    for (std::size_t i = 1; i < candidates.size(); ++i) {
+        const RouteCandidate value = candidates[i];
+        std::size_t j = i;
+        while (j > 0 && candidates[j - 1].totalSec > value.totalSec) {
+            candidates[j] = candidates[j - 1];
+            --j;
+        }
+        candidates[j] = value;
+    }
+
+    const double bestTotal = candidates[0].totalSec;
+    int fewestTransfers = candidates[0].journey.transfers;
+    for (std::size_t i = 1; i < candidates.size(); ++i) {
+        if (candidates[i].journey.transfers < fewestTransfers) {
+            fewestTransfers = candidates[i].journey.transfers;
+        }
+    }
+
+    DynamicArray<RouteCandidate> filtered;
+    for (std::size_t i = 0; i < candidates.size(); ++i) {
+        if (static_cast<int>(filtered.size()) >= maxCandidates) {
+            break;
+        }
+        if (candidates[i].totalSec > bestTotal * 1.5 + 1e-6) {
+            continue;
+        }
+        if (candidates[i].journey.transfers > fewestTransfers + 2) {
+            continue;
+        }
+        filtered.push_back(candidates[i]);
+    }
+    return filtered;
 }
 
 }  // namespace uc

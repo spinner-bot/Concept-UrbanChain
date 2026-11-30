@@ -125,6 +125,7 @@ export interface SidecarResponse {
   document?: CityDocument
   metrics?: PlanMetrics
   routes?: RouteOption[]
+  preview?: boolean
 }
 
 export function isDesktop(): boolean {
@@ -182,6 +183,16 @@ export async function sendCommand(
 
 export async function runPlan(fields: Record<string, unknown> = {}): Promise<SidecarResponse> {
   return request({ type: 'plan', ...fields })
+}
+
+export async function previewPlan(
+  fields: Record<string, unknown> = {},
+): Promise<SidecarResponse> {
+  return request({ type: 'planPreview', ...fields })
+}
+
+export async function applyPreview(): Promise<SidecarResponse> {
+  return request({ type: 'applyPreview' })
 }
 
 export async function loadCity(path: string): Promise<SidecarResponse> {

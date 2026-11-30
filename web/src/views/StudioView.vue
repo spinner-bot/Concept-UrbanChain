@@ -26,9 +26,11 @@ import type { DraftShape } from '@/components/MapCanvas.vue'
 import { useTheme } from '@/composables/useTheme'
 import { findCity } from '@/api/cities'
 import {
+  applyPreview,
   cityRoot,
   exportCuc5,
   findRoutes,
+  previewPlan,
   isDesktop,
   listCities,
   loadCity,
@@ -84,6 +86,9 @@ const navRoutes = ref<RouteOption[]>([])
 const navBusy = ref(false)
 const navPreference = ref('recommended')
 const navActive = ref(-1)
+const hideMap = ref(false)
+const previewScene = ref<SceneSnapshot | null>(null)
+const previewMetrics = ref<PlanMetrics | null>(null)
 
 const activePreset = computed(() => findPreset(activeToolId.value) ?? toolPresets[0])
 const canEdit = computed(() => desktop && mode.value !== 'preview')
@@ -109,6 +114,8 @@ const editPoints = computed<[number, number][] | null>(() => {
     ([x, y]) => [x, -y] as [number, number],
   )
 })
+
+const activeScene = computed(() => previewScene.value ?? displayScene.value)
 
 const navHighlight = computed<SceneHighlight | null>(() => {
   if (navActive.value < 0) return null
@@ -137,19 +144,26 @@ const draftHint = computed(() => {
 
 const canvasBackground = computed(() => (theme.value === 'dark' ? '#080d17' : '#eef2f8'))
 
-// 创作模式只显示背景地图，避免站点/线网干扰绘制。
+// 创作模式只显示背景地图；预览模式可隐藏地图只看线网。
 const displayScene = computed<SceneSnapshot | null>(() => {
-  if (!scene.value || mode.value !== 'create') return scene.value
+  if (!scene.value) return scene.value
+  const hideNetwork = mode.value === 'create'
+  const hideBackground = mode.value === 'preview' && hideMap.value
+  if (!hideNetwork && !hideBackground) return scene.value
   return {
     ...scene.value,
     layers: scene.value.layers.map((layer) => ({
       ...layer,
-      primitives: layer.primitives.filter(
-        (primitive) =>
-          primitive.semantic?.kind !== 'station' &&
-          primitive.semantic?.kind !== 'line' &&
-          primitive.semantic?.kind !== 'edge',
-      ),
+      primitives: layer.primitives.filter((primitive) => {
+        const kind = primitive.semantic?.kind
+        if (hideNetwork && (kind === 'station' || kind === 'line' || kind === 'edge')) {
+          return false
+        }
+        if (hideBackground && kind === 'background') {
+          return false
+        }
+        return true
+      }),
     })),
   }
 })
@@ -179,6 +193,55 @@ function applyResponse(response: SidecarResponse, fit = false): boolean {
     void nextTick(() => canvasRef.value?.fit())
   }
   return true
+}
+
+function clearLinePreview() {
+  previewScene.value = null
+  previewMetrics.value = null
+}
+
+async function previewLineNetwork() {
+  if (!desktop) return
+  busy.value = true
+  statusText.value = t('正在生成线网预览')
+  try {
+    const count = document.value?.stations.length ?? 0
+    const response = await previewPlan({
+      speed: 'fast',
+      maxLines: Math.max(4, Math.min(24, Math.round(count / 6))),
+      clusters: Math.max(1, Math.min(8, Math.floor(count / 10))),
+      minCoverage: 0.8,
+    })
+    if (response.ok) {
+      previewScene.value = response.scene ?? null
+      previewMetrics.value = response.metrics ?? null
+      statusText.value = t('预览已生成尚未应用')
+    } else {
+      errorMessage.value = response.error ?? t('预览失败')
+      statusText.value = errorMessage.value
+    }
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+    statusText.value = errorMessage.value
+  } finally {
+    busy.value = false
+  }
+}
+
+async function applyLinePreview() {
+  if (!desktop) return
+  busy.value = true
+  try {
+    const response = await applyPreview()
+    if (applyResponse(response)) {
+      clearLinePreview()
+      navRoutes.value = []
+      navActive.value = -1
+      statusText.value = t('预览线网已应用')
+    }
+  } finally {
+    busy.value = false
+  }
 }
 
 async function run(
@@ -300,6 +363,7 @@ async function saveDocument() {
 }
 
 function setMode(next: Mode) {
+  clearLinePreview()
   if (next !== 'preview' && !desktop) {
     statusText.value = t('编辑功能需在桌面端运行')
     return
@@ -594,6 +658,7 @@ function cancelDraft() {
 
 async function onInspectorCommand(name: string, fields: Record<string, unknown>) {
   if (!canEdit.value) return
+  clearLinePreview()
   const response = await run(name, fields)
   if (response?.ok) {
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
@@ -604,6 +669,7 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
 }
 
 async function runPlanner(options: PlanOptions) {
+  clearLinePreview()
   planRunning.value = true
   busy.value = true
   statusText.value = t('自动规划中')
@@ -906,7 +972,7 @@ onBeforeUnmount(() => {
       <MapCanvas
         v-if="scene"
         ref="canvasRef"
-        :scene="displayScene"
+        :scene="activeScene"
         :selection="selection"
         :tool="mapTool"
         :draft="draft"
@@ -944,6 +1010,24 @@ onBeforeUnmount(() => {
         {{ statusText || `${t(modeLabel)} · ${desktop ? 'C++' : t('只读预览')}` }}
       </div>
 
+      <div v-if="previewScene" class="preview-banner">
+        <div>
+          <strong>{{ t('线网预览') }}</strong>
+          <span v-if="previewMetrics">
+            {{ previewMetrics.lines }} {{ t('线路') }} · {{ previewMetrics.coveredStations }}
+            {{ t('覆盖站') }} · {{ Math.round(previewMetrics.elapsedMs) }} ms
+          </span>
+        </div>
+        <div class="preview-actions">
+          <button type="button" class="preview-apply" :disabled="busy" @click="applyLinePreview">
+            {{ t('应用预览') }}
+          </button>
+          <button type="button" class="preview-cancel" @click="clearLinePreview">
+            {{ t('退出预览') }}
+          </button>
+        </div>
+      </div>
+
       <div v-if="draft" class="draft-hint">
         <span class="draft-pulse" />
         {{ draftHint }}
@@ -973,10 +1057,12 @@ onBeforeUnmount(() => {
       :busy="navBusy"
       :preference="navPreference"
       :active-index="navActive"
+      :map-visible="!hideMap"
       @search="onRouteSearch"
       @preference="(value) => (navPreference = value)"
       @select-route="onRouteSelect"
       @clear="onRouteClear"
+      @toggle-map="hideMap = !hideMap"
     />
     <InspectorPanel
       v-else
@@ -991,6 +1077,7 @@ onBeforeUnmount(() => {
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"
+      @preview-plan="previewLineNetwork"
       @save="saveDocument"
     />
 
@@ -1171,6 +1258,57 @@ onBeforeUnmount(() => {
   font-size: 11.5px;
   font-weight: 650;
   text-decoration: none;
+}
+
+.preview-banner {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 200, 87, 0.5);
+  background: rgba(20, 16, 8, 0.88);
+  color: var(--text-2);
+  font-size: 10.5px;
+  z-index: 18;
+  backdrop-filter: blur(10px);
+}
+
+.preview-banner strong {
+  margin-right: 8px;
+  color: var(--amber);
+}
+
+.preview-banner span {
+  font-family: var(--font-mono);
+  color: var(--text-3);
+}
+
+.preview-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.preview-apply,
+.preview-cancel {
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 10.5px;
+}
+
+.preview-apply {
+  background: var(--amber);
+  color: #1b1203;
+  font-weight: 650;
+}
+
+.preview-cancel {
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
 }
 
 .draft-hint {

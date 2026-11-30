@@ -256,8 +256,8 @@ JsonValue stateJson(const CitySession& session) {
     return state;
 }
 
-JsonValue sceneJson(const CitySession& session) {
-    const uc::scene::SceneSnapshot snapshot = uc::scene::buildScene(session.network());
+JsonValue networkSceneJson(const Network& network) {
+    const uc::scene::SceneSnapshot snapshot = uc::scene::buildScene(network);
     uc::v5::JsonValue parsed;
     std::string error;
     const std::string text = uc::scene::sceneToJson(snapshot);
@@ -265,6 +265,10 @@ JsonValue sceneJson(const CitySession& session) {
         return uc::v5::JsonValue::makeObject();
     }
     return uc::v5::JsonValue(static_cast<uc::v5::JsonValue&&>(parsed));
+}
+
+JsonValue sceneJson(const CitySession& session) {
+    return networkSceneJson(session.network());
 }
 
 class Responder {
@@ -576,6 +580,8 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
 
 int main(int argc, char** argv) {
     CitySession session;
+    uc::DynamicArray<Line> previewLines;
+    bool hasPreview = false;
     std::string cityPath;
     std::string legacyMap;
     std::string legacyLines;
@@ -719,6 +725,71 @@ int main(int argc, char** argv) {
                 }
             }
             responder.ok("legacy imported", true);
+            continue;
+        }
+        if (type == "planPreview") {
+            uc::plan::PlanRequest planRequest;
+            planRequest.maxLines = intField(request, "maxLines", 12);
+            planRequest.clusters = intField(request, "clusters", 0);
+            planRequest.seed = intField(request, "seed", 1);
+            planRequest.speed = stringField(request, "speed", "fast");
+            planRequest.minLineStations = intField(request, "minLineStations", 2);
+            planRequest.localSearch = boolField(request, "localSearch", true);
+            planRequest.corridorCandidates = boolField(request, "corridorCandidates", true);
+            planRequest.minCoverage = numberField(request, "minCoverage", 0.8);
+
+            uc::plan::PlanOutcome outcome;
+            if (!uc::plan::runPlanning(session.network().map(), planRequest, &outcome,
+                                       &error)) {
+                responder.fail(error);
+                continue;
+            }
+            previewLines = outcome.lines;
+            hasPreview = true;
+            Network previewNetwork = session.network();
+            previewNetwork.clearLines();
+            for (std::size_t i = 0; i < previewLines.size(); ++i) {
+                previewNetwork.addLine(previewLines[i]);
+            }
+            JsonValue metrics = JsonValue::makeObject();
+            metrics.set("lines", JsonValue::makeNumber(static_cast<double>(previewLines.size())));
+            metrics.set("coveredStations",
+                        JsonValue::makeNumber(outcome.metrics.coveredStations));
+            metrics.set("r1", JsonValue::makeNumber(outcome.metrics.r1));
+            metrics.set("r2", JsonValue::makeNumber(outcome.metrics.r2));
+            metrics.set("r3", JsonValue::makeNumber(outcome.metrics.r3));
+            metrics.set("r4", JsonValue::makeNumber(outcome.metrics.r4));
+            metrics.set("r5", JsonValue::makeNumber(outcome.metrics.r5));
+            metrics.set("r6", JsonValue::makeNumber(outcome.metrics.r6));
+            metrics.set("elapsedMs",
+                        JsonValue::makeNumber(static_cast<double>(outcome.elapsedMs)));
+            metrics.set("steps", JsonValue::makeNumber(outcome.steps));
+            metrics.set("localMoves", JsonValue::makeNumber(outcome.localMoves));
+            metrics.set("score", JsonValue::makeNumber(outcome.score));
+
+            JsonValue root = JsonValue::makeObject();
+            root.set("id", JsonValue::makeNumber(id));
+            root.set("ok", JsonValue::makeBool(true));
+            root.set("message", JsonValue::makeString("preview ready"));
+            root.set("preview", JsonValue::makeBool(true));
+            root.set("metrics", metrics);
+            root.set("scene", networkSceneJson(previewNetwork));
+            root.set("state", stateJson(session));
+            root.set("document", documentJson(session));
+            std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
+        if (type == "applyPreview") {
+            if (!hasPreview) {
+                responder.fail("no preview to apply");
+                continue;
+            }
+            if (!session.editor().setLines(previewLines, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            hasPreview = false;
+            responder.ok("preview applied", true);
             continue;
         }
         if (type == "plan") {

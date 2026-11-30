@@ -88,6 +88,8 @@ private:
     bool checkLine(int line, std::string* error) const;
     void pushUndo();
     void rollbackUndo();
+    // 同高程线状要素相交时插入共享顶点（隐式 Junction）。
+    void resolveJunctions(int element);
 
     Network network_;
     DynamicArray<Network> undo_;

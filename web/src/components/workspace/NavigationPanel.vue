@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeftRight, Clock3, Footprints, Route as RouteIcon, Search, TrainFront } from 'lucide-vue-next'
+import {
+  ArrowLeftRight,
+  Clock3,
+  Eye,
+  EyeOff,
+  Footprints,
+  Route as RouteIcon,
+  Search,
+  TrainFront,
+} from 'lucide-vue-next'
 import type { CityDocument, RouteOption } from '@/api/desktop'
 import { t } from '@/i18n'
 
@@ -10,6 +19,7 @@ const props = defineProps<{
   busy: boolean
   preference: string
   activeIndex: number
+  mapVisible: boolean
 }>()
 
 const emit = defineEmits<{
@@ -17,6 +27,7 @@ const emit = defineEmits<{
   (event: 'preference', value: string): void
   (event: 'selectRoute', value: number): void
   (event: 'clear'): void
+  (event: 'toggleMap'): void
 }>()
 
 const from = ref(0)
@@ -176,6 +187,12 @@ function tagsFor(index: number): string[] {
           </button>
         </div>
       </div>
+
+      <button type="button" class="map-toggle" :class="{ off: !mapVisible }" @click="emit('toggleMap')">
+        <component :is="mapVisible ? Eye : EyeOff" :size="14" />
+        <span>{{ mapVisible ? t('隐藏地图') : t('显示地图') }}</span>
+        <small>{{ t('仅显示线网') }}</small>
+      </button>
 
       <div class="preference-row">
         <button
@@ -395,6 +412,38 @@ function tagsFor(index: number): string[] {
 .search-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.map-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-strong);
+  color: var(--text-2);
+  font-size: 11px;
+  transition: var(--transition);
+}
+
+.map-toggle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.map-toggle.off {
+  color: var(--accent);
+  border-style: solid;
+  background: var(--accent-soft);
+}
+
+.map-toggle small {
+  margin-left: auto;
+  font-size: 9px;
+  color: var(--text-3);
 }
 
 .preference-row {

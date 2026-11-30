@@ -1,7 +1,9 @@
 #include "edit/editor.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 #include "io/line_io.h"
 #include "io/map_io.h"
@@ -14,6 +16,103 @@ bool fail(std::string* error, const std::string& message) {
         *error = message;
     }
     return false;
+}
+
+bool isLinearFeature(const BackgroundFeature& feature) {
+    if (feature.closed || feature.points.size() < 2) {
+        return false;
+    }
+    switch (feature.kind) {
+        case BackgroundKind::Road:
+        case BackgroundKind::Rail:
+        case BackgroundKind::River:
+        case BackgroundKind::Coast:
+        case BackgroundKind::Boundary:
+            return true;
+        default:
+            return false;
+    }
+}
+
+double crossProduct(const Vec2& a, const Vec2& b) {
+    return a.x * b.y - a.y * b.x;
+}
+
+struct SegmentHit {
+    int segment = 0;
+    double t = 0.0;
+    Vec2 point;
+};
+
+bool intersectSegments(const Vec2& a1, const Vec2& a2, const Vec2& b1, const Vec2& b2,
+                       double* tOut, double* uOut, Vec2* point) {
+    const Vec2 r{a2.x - a1.x, a2.y - a1.y};
+    const Vec2 s{b2.x - b1.x, b2.y - b1.y};
+    const double denominator = crossProduct(r, s);
+    if (std::fabs(denominator) < 1e-12) {
+        return false;  // 平行或共线，不做打断
+    }
+    const Vec2 qp{b1.x - a1.x, b1.y - a1.y};
+    const double t = crossProduct(qp, s) / denominator;
+    const double u = crossProduct(qp, r) / denominator;
+    if (t < -1e-9 || t > 1.0 + 1e-9 || u < -1e-9 || u > 1.0 + 1e-9) {
+        return false;
+    }
+    *tOut = t;
+    *uOut = u;
+    point->x = a1.x + r.x * t;
+    point->y = a1.y + r.y * t;
+    return true;
+}
+
+// 在指定线段之后插入交点；t≈0/1 表示交点就是已有端点，无需重复。
+void applySplitPoints(BackgroundFeature& feature, std::vector<SegmentHit>& hits) {
+    if (hits.empty()) {
+        return;
+    }
+    std::sort(hits.begin(), hits.end(), [](const SegmentHit& left, const SegmentHit& right) {
+        if (left.segment != right.segment) {
+            return left.segment < right.segment;
+        }
+        return left.t < right.t;
+    });
+
+    DynamicArray<Vec2> points;
+    DynamicArray<double> widths;
+    const bool hasWidths = !feature.widths.empty();
+    const std::size_t segmentCount = feature.points.size() - 1;
+    std::size_t hitIndex = 0;
+    for (std::size_t i = 0; i < segmentCount; ++i) {
+        points.push_back(feature.points[i]);
+        if (hasWidths && i < feature.widths.size()) {
+            widths.push_back(feature.widths[i]);
+        }
+        while (hitIndex < hits.size() && hits[hitIndex].segment == static_cast<int>(i)) {
+            const SegmentHit& hit = hits[hitIndex++];
+            if (hit.t <= 1e-6 || hit.t >= 1.0 - 1e-6) {
+                continue;
+            }
+            const Vec2& last = points.back();
+            if (euclideanDistance(last, hit.point) <= 1e-7) {
+                continue;
+            }
+            points.push_back(hit.point);
+            if (hasWidths) {
+                const double left = i < feature.widths.size() ? feature.widths[i] : feature.width;
+                const double right = i + 1 < feature.widths.size() ? feature.widths[i + 1]
+                                                                    : feature.width;
+                widths.push_back((left + right) * 0.5);
+            }
+        }
+    }
+    points.push_back(feature.points.back());
+    if (hasWidths) {
+        widths.push_back(feature.widths.back());
+    }
+    feature.points = static_cast<DynamicArray<Vec2>&&>(points);
+    if (hasWidths) {
+        feature.widths = static_cast<DynamicArray<double>&&>(widths);
+    }
 }
 
 }  // namespace
@@ -556,6 +655,48 @@ bool Editor::redo() {
     return true;
 }
 
+void Editor::resolveJunctions(int element) {
+    if (element < 0 ||
+        element >= static_cast<int>(network_.map().backgroundFeatures().size())) {
+        return;
+    }
+    DynamicArray<BackgroundFeature>& features = network_.map().backgroundFeatures();
+    const BackgroundFeature& changed = features[static_cast<std::size_t>(element)];
+    if (!isLinearFeature(changed)) {
+        return;
+    }
+    std::vector<std::vector<SegmentHit>> splits(features.size());
+    for (std::size_t other = 0; other < features.size(); ++other) {
+        if (static_cast<int>(other) == element) {
+            continue;
+        }
+        const BackgroundFeature& target = features[other];
+        if (!isLinearFeature(target) || target.level != changed.level) {
+            continue;
+        }
+        for (std::size_t i = 0; i + 1 < changed.points.size(); ++i) {
+            for (std::size_t j = 0; j + 1 < target.points.size(); ++j) {
+                double t = 0.0;
+                double u = 0.0;
+                Vec2 point;
+                if (!intersectSegments(changed.points[i], changed.points[i + 1],
+                                       target.points[j], target.points[j + 1], &t, &u,
+                                       &point)) {
+                    continue;
+                }
+                splits[static_cast<std::size_t>(element)].push_back(
+                    SegmentHit{static_cast<int>(i), t, point});
+                splits[other].push_back(SegmentHit{static_cast<int>(j), u, point});
+            }
+        }
+    }
+    for (std::size_t i = 0; i < features.size(); ++i) {
+        if (!splits[i].empty()) {
+            applySplitPoints(features[i], splits[i]);
+        }
+    }
+}
+
 std::string Editor::nextBackgroundId(const std::string& prefix) const {
     const std::string base = prefix.empty() ? "bg" : prefix;
     for (int i = 1;; ++i) {
@@ -587,6 +728,7 @@ int Editor::addBackground(BackgroundFeature feature, std::string* error) {
     pushUndo();
     network_.map().addBackgroundFeature(feature);
     const int index = static_cast<int>(network_.map().backgroundFeatures().size()) - 1;
+    resolveJunctions(index);
     dirty_ = true;
     return index;
 }
@@ -605,6 +747,7 @@ bool Editor::replaceBackground(int index, BackgroundFeature feature, std::string
     }
     pushUndo();
     network_.map().backgroundFeatures()[static_cast<std::size_t>(index)] = feature;
+    resolveJunctions(index);
     dirty_ = true;
     return true;
 }

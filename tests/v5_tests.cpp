@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/network.h"
+#include "edit/editor.h"
 #include "v5/aes.h"
 #include "v5/city_io.h"
 #include "v5/json.h"
@@ -225,6 +226,48 @@ void testAes() {
     CHECK(uc::v5::crc32(changed, 16) != uc::v5::crc32(plain, 16));
 }
 
+void testJunctions() {
+    uc::Editor editor;
+    uc::BackgroundFeature horizontal;
+    horizontal.kind = uc::BackgroundKind::Road;
+    horizontal.name = "H";
+    horizontal.points.push_back(uc::Vec2{0.0, 0.0});
+    horizontal.points.push_back(uc::Vec2{10.0, 0.0});
+    uc::BackgroundFeature vertical;
+    vertical.kind = uc::BackgroundKind::Road;
+    vertical.name = "V";
+    vertical.points.push_back(uc::Vec2{5.0, -5.0});
+    vertical.points.push_back(uc::Vec2{5.0, 5.0});
+    std::string error;
+    CHECK(editor.addBackground(horizontal, &error) == 0);
+    CHECK(editor.addBackground(vertical, &error) == 1);
+    const auto& features = editor.network().map().backgroundFeatures();
+    CHECK(features.size() == 2);
+    CHECK(features[0].points.size() == 3);
+    CHECK(features[1].points.size() == 3);
+    // 两个要素在交点处共享顶点。
+    bool shared = false;
+    for (std::size_t i = 0; i < features[0].points.size(); ++i) {
+        for (std::size_t j = 0; j < features[1].points.size(); ++j) {
+            const uc::Vec2& a = features[0].points[i];
+            const uc::Vec2& b = features[1].points[j];
+            if (std::fabs(a.x - b.x) < 1e-9 && std::fabs(a.y - b.y) < 1e-9) {
+                shared = true;
+            }
+        }
+    }
+    CHECK(shared);
+
+    // 不同高程不打断。
+    uc::Editor editor2;
+    uc::BackgroundFeature upper = vertical;
+    upper.level = 1;
+    CHECK(editor2.addBackground(horizontal, &error) == 0);
+    CHECK(editor2.addBackground(upper, &error) == 1);
+    CHECK(editor2.network().map().backgroundFeatures()[0].points.size() == 2);
+    CHECK(editor2.network().map().backgroundFeatures()[1].points.size() == 2);
+}
+
 void testPackage() {
     const std::filesystem::path file =
         std::filesystem::temp_directory_path() / "uc_v5_city_test.cuc5";
@@ -279,6 +322,7 @@ int main() {
     testNearestEdges();
     testCityDirectory();
     testAes();
+    testJunctions();
     testPackage();
     if (failures == 0) {
         std::printf("v5 tests passed\n");

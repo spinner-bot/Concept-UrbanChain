@@ -26,6 +26,7 @@ const emit = defineEmits<{
   (event: 'update:selection', value: HitResult | null): void
   (event: 'command', name: string, fields: Record<string, unknown>): void
   (event: 'plan'): void
+  (event: 'previewPlan'): void
   (event: 'save'): void
 }>()
 
@@ -152,16 +153,26 @@ function renameElement(element: ElementMeta, event: Event) {
           {{ mode === 'create' ? 'cuc5m' : mode === 'plan' ? 'cuc5s / cuc5n' : 'preview' }}
         </span>
       </div>
-      <button
-        v-if="mode === 'plan'"
-        type="button"
-        class="primary-action"
-        :disabled="busy || stations.length < 2"
-        @click="emit('plan')"
-      >
-        <Sparkles :size="14" />
-        {{ t('自动规划') }}
-      </button>
+      <div v-if="mode === 'plan'" class="panel-head-actions">
+        <button
+          type="button"
+          class="ghost-action"
+          :disabled="busy || stations.length < 2"
+          @click="emit('previewPlan')"
+        >
+          <Eye :size="14" />
+          {{ t('预览线网') }}
+        </button>
+        <button
+          type="button"
+          class="primary-action"
+          :disabled="busy || stations.length < 2"
+          @click="emit('plan')"
+        >
+          <Sparkles :size="14" />
+          {{ t('自动规划') }}
+        </button>
+      </div>
     </div>
 
     <div class="panel-body">
@@ -520,6 +531,34 @@ function renameElement(element: ElementMeta, event: Event) {
   color: var(--text-3);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.panel-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ghost-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-size: 11px;
+  transition: var(--transition);
+}
+
+.ghost-action:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.ghost-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .primary-action {

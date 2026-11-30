@@ -137,6 +137,23 @@ const draftHint = computed(() => {
 
 const canvasBackground = computed(() => (theme.value === 'dark' ? '#080d17' : '#eef2f8'))
 
+// 创作模式只显示背景地图，避免站点/线网干扰绘制。
+const displayScene = computed<SceneSnapshot | null>(() => {
+  if (!scene.value || mode.value !== 'create') return scene.value
+  return {
+    ...scene.value,
+    layers: scene.value.layers.map((layer) => ({
+      ...layer,
+      primitives: layer.primitives.filter(
+        (primitive) =>
+          primitive.semantic?.kind !== 'station' &&
+          primitive.semantic?.kind !== 'line' &&
+          primitive.semantic?.kind !== 'edge',
+      ),
+    })),
+  }
+})
+
 const modeLabel = computed(() => {
   if (mode.value === 'create') return '创作'
   if (mode.value === 'plan') return '规划'
@@ -826,7 +843,7 @@ onBeforeUnmount(() => {
         <RouterLink to="/">{{ t('城市库') }}</RouterLink>
         <span>/</span>
         <b>{{ cityName }}</b>
-        <span v-if="state?.dirty" class="dirty-dot" title="有未保存修改" />
+        <span v-if="state?.dirty" class="dirty-dot" ":title="t('有未保存修改')" />
       </div>
       <div class="mode-tabs">
         <button
@@ -871,7 +888,7 @@ onBeforeUnmount(() => {
         <button
           class="theme-toggle"
           type="button"
-          :title="theme === 'dark' ? '切换浅色' : '切换深色'"
+          :title="theme === 'dark' ? t('切换浅色') : t('切换深色')"
           @click="toggleTheme"
         >
           <Sun v-if="theme === 'dark'" :size="16" />
@@ -889,7 +906,7 @@ onBeforeUnmount(() => {
       <MapCanvas
         v-if="scene"
         ref="canvasRef"
-        :scene="scene"
+        :scene="displayScene"
         :selection="selection"
         :tool="mapTool"
         :draft="draft"
@@ -912,19 +929,19 @@ onBeforeUnmount(() => {
       />
       <div v-else-if="loading" class="stage-loading">
         <span class="loading-ring" />
-        正在载入城市…
+        {{ t('正在载入城市') }}…
       </div>
       <div v-else class="stage-empty">
         <div class="empty-card">
-          <h2>{{ errorMessage ? '无法打开城市' : '空白工作台' }}</h2>
-          <p>{{ errorMessage || '返回城市库新建城市，或导入现有地图。' }}</p>
+          <h2>{{ errorMessage ? t('无法打开城市') : t('空白工作台') }}</h2>
+          <p>{{ errorMessage || t('返回城市库新建城市或导入现有地图') }}</p>
           <RouterLink class="empty-link" to="/">{{ t('返回城市库') }}</RouterLink>
         </div>
       </div>
 
       <div v-if="scene" class="stage-badge">
         <i />
-        {{ statusText || `${modeLabel}模式 · ${desktop ? 'C++ 核心' : '只读预览'}` }}
+        {{ statusText || `${t(modeLabel)} · ${desktop ? 'C++' : t('只读预览')}` }}
       </div>
 
       <div v-if="draft" class="draft-hint">
@@ -933,9 +950,9 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="scene" class="zoom-controls">
-        <button type="button" title="放大" @click="canvasRef?.zoomBy(1.25)"><Plus :size="15" /></button>
-        <button type="button" title="缩小" @click="canvasRef?.zoomBy(0.8)"><Minus :size="15" /></button>
-        <button type="button" title="适配视图 (F)" @click="canvasRef?.fit()"><Maximize2 :size="15" /></button>
+        <button type="button" :title="t('放大')" @click="canvasRef?.zoomBy(1.25)"><Plus :size="15" /></button>
+        <button type="button" :title="t('缩小')" @click="canvasRef?.zoomBy(0.8)"><Minus :size="15" /></button>
+        <button type="button" :title="`${t('适配视图')} (F)`" @click="canvasRef?.fit()"><Maximize2 :size="15" /></button>
       </div>
 
       <ToolRail
@@ -981,10 +998,10 @@ onBeforeUnmount(() => {
       <span>X {{ pointer.x.toFixed(1) }} · Y {{ pointer.y.toFixed(1) }}</span>
       <span>ZOOM {{ (zoom * 100).toFixed(0) }}%</span>
       <span>FPS {{ fps || '—' }}</span>
-      <span>{{ modeLabel }}</span>
-      <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} 区间</span>
+      <span>{{ t(modeLabel) }}</span>
+      <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
-      <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : '静态场景 · 只读' }}</span>
+      <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
       <b>v5.0.0</b>
     </footer>
 
@@ -1002,7 +1019,7 @@ onBeforeUnmount(() => {
       <div class="palette">
         <div class="palette-input">
           <Command :size="15" />
-          <input v-model="paletteQuery" autofocus placeholder="输入命令，例如 保存、自动规划…" />
+          <input v-model="paletteQuery" autofocus :placeholder="t('输入命令，例如 保存、自动规划…')" />
           <kbd>Esc</kbd>
         </div>
         <div class="palette-list">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Sparkles, X } from 'lucide-vue-next'
 import type { PlanOptions } from '@/tools/plan'
 import { t } from '@/i18n'
@@ -68,8 +68,24 @@ watch(
   },
 )
 
+function onKeydown(event: KeyboardEvent) {
+  if (!props.open) return
+  if (event.key === 'Escape' && !props.busy) {
+    event.preventDefault()
+    emit('close')
+    return
+  }
+  if (event.key === 'Enter' && !props.busy) {
+    event.preventDefault()
+    run()
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+
 onBeforeUnmount(() => {
   if (stageTimer) window.clearInterval(stageTimer)
+  window.removeEventListener('keydown', onKeydown)
 })
 
 function run() {

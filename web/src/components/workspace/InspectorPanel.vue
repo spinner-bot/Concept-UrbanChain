@@ -160,7 +160,7 @@ function renameElement(element: ElementMeta, event: Event) {
         @click="emit('plan')"
       >
         <Sparkles :size="14" />
-        自动规划
+        {{ t('自动规划') }}
       </button>
     </div>
 

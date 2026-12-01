@@ -218,6 +218,8 @@ bool Editor::moveStation(Index station, double x, double y, std::string* error) 
     if (!checkStation(station, error)) {
         return false;
     }
+    const auto& position = network_.map().station(station).position;
+    if (position.x == x && position.y == y) return true;
     pushUndo();
     if (!network_.map().setStationPosition(station, Vec2{x, y})) {
         rollbackUndo();
@@ -231,6 +233,7 @@ bool Editor::renameStation(Index station, const std::string& name, std::string* 
     if (!checkStation(station, error)) {
         return false;
     }
+    if (network_.map().station(station).name == name) return true;
     pushUndo();
     if (!network_.map().setStationName(station, name)) {
         rollbackUndo();
@@ -508,8 +511,9 @@ bool Editor::removeLastStop(int line, std::string* error) {
     if (!checkLine(line, error)) {
         return false;
     }
-    pushUndo();
     Line& target = network_.lines()[static_cast<std::size_t>(line)];
+    if (target.stations().empty() && target.ops().segmentRunSec.empty()) return true;
+    pushUndo();
     if (!target.stations().empty()) {
         target.stations().pop_back();
     }
@@ -646,7 +650,13 @@ void Editor::pushUndo() {
     undo_.push_back({network_, metadata_.nearestX});
 }
 
+void Editor::updateCounts() {
+    metadata_.stationCount = network_.map().stationCount();
+    metadata_.lineCount = static_cast<int>(network_.lines().size());
+}
+
 void Editor::commitEdit() {
+    updateCounts();
     // pushUndo has already advanced the cursor by one. The former future is lost
     // only when the edit succeeds; a rejected edit retains its redo and savepoint.
     if (savedPosition_ && *savedPosition_ >= undo_.size()) {
@@ -669,6 +679,7 @@ bool Editor::restoreHistory(DynamicArray<HistoryEntry>& from, DynamicArray<Histo
     to.back().nearestX = metadata_.nearestX;
     network_ = std::move(previous.network);
     metadata_.nearestX = previous.nearestX;
+    updateCounts();
     from.pop_back();
     return true;
 }
@@ -880,6 +891,7 @@ void Editor::resetNetwork(Network network) {
     metadata_ = CityMeta{};
     metadata_.nearestX = 1;
     network_ = static_cast<Network&&>(network);
+    updateCounts();
     undo_.clear();
     redo_.clear();
     markClean();

@@ -1031,14 +1031,15 @@ async function changeHistory(action: 'undo' | 'redo') {
   const response = await run(action)
   if (!response?.ok) return
   const after = before && response.document?.lines[before.index]
-  const sameService = before && after && before.id === after.id && before.name === after.name &&
+  const sameLineOperations = before && after && before.id === after.id && before.name === after.name &&
     before.stops.length === after.stops.length &&
-    before.stops.every((stop, i) => stop.id === after.stops[i].id) &&
-    JSON.stringify(before.headway) !== JSON.stringify(after.headway)
+    before.stops.every((stop, i) => stop.id === after.stops[i].id && stop.creationId === after.stops[i].creationId) &&
+    (JSON.stringify(before.headway) !== JSON.stringify(after.headway) || before.dwellSec !== after.dwellSec ||
+      JSON.stringify(before.segmentRunSec) !== JSON.stringify(after.segmentRunSec))
   const transfersAtStation = (doc?: CityDocument | null) => doc?.transfers?.filter(row => row.station === station?.id)
   const sameInterchange = station && response.document?.stations[station.index]?.id === station.id &&
     JSON.stringify(transfersAtStation(previous)) !== JSON.stringify(transfersAtStation(response.document))
-  if (selection.value === selected && !sameService && !sameInterchange) selection.value = null
+  if (selection.value === selected && !sameLineOperations && !sameInterchange) selection.value = null
   resetRouteResults()
   statusText.value = t(action === 'undo' ? '已撤销' : '已重做')
 }

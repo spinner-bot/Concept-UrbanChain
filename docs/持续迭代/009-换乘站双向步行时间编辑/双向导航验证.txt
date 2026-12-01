@@ -1,0 +1,3 @@
+1 -> 2: walk 45.5 s, total 645.5 s
+2 -> 1: walk 240 s, total 840 s
+Unrelated records, single-direction and pair updates, invalid input, undo/redo and round trips passed.

@@ -36,8 +36,14 @@ def verify(page, url, root, call, output):
             return 1
     page.expose_function("desktopInvoke", invoke)
     page.add_init_script("""
+        window.completedTransferEdits = 0;
         window.__TAURI_INTERNALS__ = {metadata:{currentWindow:{label:'main'}},
-          transformCallback:()=>1, invoke:(cmd,args={})=>window.desktopInvoke(cmd,args)};
+          transformCallback:()=>1, async invoke(cmd,args={}) {
+            const reply = await window.desktopInvoke(cmd,args);
+            if (cmd === 'uc_request' && JSON.parse(args.payload).command?.op === 'setTransferPair'
+                && JSON.parse(reply).ok) window.completedTransferEdits++;
+            return reply;
+          }};
         window.__TAURI_EVENT_PLUGIN_INTERNALS__={unregisterListener(){}};
     """)
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -64,7 +70,9 @@ def verify(page, url, root, call, output):
     fields.nth(0).fill("45.5")
     fields.nth(1).fill("240")
     save.click()
+    expect(form.locator("fieldset")).to_be_enabled()
     expect(save).to_be_disabled()
+    page.wait_for_function("window.completedTransferEdits === 1")
     form.screenshot(path=str(output / "双向换乘面板.png"))
     assert len(changes) == 1 and changes[0]["forwardSeconds"] == 45.5 and changes[0]["reverseSeconds"] == 240
     page.locator('button[title*="Ctrl+Z"]').click()
@@ -76,8 +84,11 @@ def verify(page, url, root, call, output):
     expect(fields.first).to_have_value("120")
     fields.first.fill("0")
     save.click()
+    expect(form.locator("fieldset")).to_be_enabled()
     expect(save).to_be_disabled()
-    assert changes[-1]["forwardSeconds"] == 0 and "reverseSeconds" not in changes[-1]
+    expect(fields.first).to_have_value("0")
+    page.wait_for_function("window.completedTransferEdits === 2")
+    assert changes[-1]["forwardSeconds"] == 0 and "reverseSeconds" not in changes[-1], (changes, form.inner_text())
     form.get_by_label("第一条线路").select_option("2")
     expect(fields.first).to_have_value("120")
     expect(fields.nth(1)).to_have_value("0")

@@ -199,7 +199,7 @@ onMounted(refreshCities)
         </div>
       </div>
       <div class="home-nav-actions">
-        <span class="version-pill">v5.11.0 · preview build</span>
+        <span class="version-pill">v5.12.0 · preview build</span>
         <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
         </button>

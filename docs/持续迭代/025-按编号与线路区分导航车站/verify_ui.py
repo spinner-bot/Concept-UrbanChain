@@ -43,9 +43,10 @@ def check(browser, url, exe, temp, out):
         origin=page.locator('#nav-from')
         dest=page.locator('#nav-to')
         origin.fill('中央')
-        state=call('document')['state']
         opts=page.locator('#nav-from-results [role=option]')
         expect(opts).to_have_count(9)
+        state=call('document')['state']
+        assert not state['canUndo'] and not state['dirty']
         expect(opts.nth(0)).to_contain_text('S1 · 河岸线')
         expect(opts.nth(2)).to_contain_text('S3 · 无线路停靠')
         expect(opts.nth(7)).to_contain_text('S8 · 环城线 · 支线')

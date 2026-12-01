@@ -43,6 +43,7 @@ def check(page, port, process, output):
     """)
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.goto(f"http://127.0.0.1:{port}/#/studio?city=demo&mode=plan")
+    expect(page.locator(".primary-action")).to_be_enabled()
     undo = page.locator('button[title*="Ctrl+Z"]')
     expect(undo).to_be_disabled()
     initial = next(reply["document"] for kind, reply in history if kind == "loadCity")

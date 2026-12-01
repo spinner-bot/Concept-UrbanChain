@@ -44,8 +44,9 @@ def check(exe, root):
         def history(op):
             return call('command', command={'op': op})
         def edit(ok=True, **values):
+            source = call('document')['document']['lines'][0]
             return call('command', ok=ok, command={
-                'op':'setLineTimes', 'line':0, 'expectedStops':old['stops'],
+                'op':'setLineTimes', 'line':0, 'expectedLine':source,
                 'dwellSec':7.25, 'segmentRunSec':[0, 174.5], **values})
         def check_route(start, end, ride):
             row = call('route', **{'from':start, 'to':end, 'departSec':28800})['routes'][0]
@@ -64,8 +65,11 @@ def check(exe, root):
         assert restored['document'] == before and not restored['state']['dirty'] and restored['state']['canRedo']
         wrong_identity = deepcopy(old['stops'])
         wrong_identity[1]['creationId'] += '-old'
-        for invalid in (dict(line=0.5), dict(line=-1), dict(line=10), dict(expectedStops=None),
-                        dict(expectedStops=old['stops'][::-1]), dict(expectedStops=wrong_identity),
+        for invalid in (dict(line=0.5), dict(line=-1), dict(line=10), dict(expectedLine=None),
+                        dict(expectedLine={**old, 'stops':old['stops'][::-1]}),
+                        dict(expectedLine={**old, 'stops':wrong_identity}),
+                        dict(expectedLine={**old, 'name':'旧线'}),
+                        dict(expectedLine={**old, 'segmentRunSec':[90,241]}),
                         dict(segmentRunSec=[99]), dict(segmentRunSec=[1,2,3]), dict(segmentRunSec=4),
                         dict(segmentRunSec=[11,-1]), dict(segmentRunSec=[True,0]), dict(dwellSec=None),
                         dict(dwellSec=-0.1), dict(segmentRunSec=['5',7])):
@@ -78,7 +82,7 @@ def check(exe, root):
         # A form left open across reordering still contains the original ordered stop identities.
         call('command', command=dict(op='setLineStops', line=0, stops=[2,1,0]))
         state = call('document')
-        edit(ok=False)
+        edit(ok=False, expectedLine=expected['lines'][0])
         assert call('document')['document'] == state['document'] and call('document')['state'] == state['state']
         assert history('undo')['document'] == expected
         legacy = call('command',command=dict(op='setLineOps',line=0,segmentRunSec=118))

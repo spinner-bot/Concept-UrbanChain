@@ -11,15 +11,15 @@ const props = defineProps<{
 
 const trigger = ref<HTMLButtonElement>()
 const dwellInput = ref<HTMLInputElement>()
-const draft = ref<{ dwell: string; runs: string[] } | null>(null)
 const saving = ref(false)
 const feedback = ref('')
 const original = computed(() => ({
   name: props.line.name,
   stops: props.line.stops.map(({ id, creationId }) => ({ id, creationId })),
   dwellSec: props.line.dwellSec,
-  segmentRunSec: props.line.segmentRunSec,
+  segmentRunSec: props.line.segmentRunSec?.slice(),
 }))
+const draft = ref<{ dwell: string; runs: string[]; source: typeof original.value } | null>(null)
 const available = computed(() => original.value.segmentRunSec?.length === Math.max(0, props.line.stops.length - 1))
 const parsed = computed(() => {
   if (!draft.value) return null
@@ -35,7 +35,7 @@ const changed = computed(() => parsed.value && (parsed.value.dwellSec !== props.
 async function edit() {
   if (!available.value || !props.line.segmentRunSec) return
   feedback.value = ''
-  draft.value = { dwell: String(props.line.dwellSec), runs: props.line.segmentRunSec.map(String) }
+  draft.value = { dwell: String(props.line.dwellSec), runs: props.line.segmentRunSec.map(String), source: original.value }
   await nextTick()
   dwellInput.value?.focus()
   dwellInput.value?.select()
@@ -48,12 +48,12 @@ async function close() {
 }
 
 async function apply() {
-  if (!parsed.value || !changed.value || saving.value || props.disabled) return
+  if (!draft.value || !parsed.value || !changed.value || saving.value || props.disabled) return
   saving.value = true
   feedback.value = ''
   try {
     if (await props.save('setLineTimes', {
-      line: props.line.index, expectedLine: original.value, ...parsed.value,
+      line: props.line.index, expectedLine: draft.value.source, ...parsed.value,
     })) {
       await close()
     } else {

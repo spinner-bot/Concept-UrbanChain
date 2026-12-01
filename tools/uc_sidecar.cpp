@@ -461,7 +461,25 @@ bool setLineTimes(CitySession& session, const JsonValue& command, std::string& e
         return false;
     }
     const Line& line = network.lines()[static_cast<std::size_t>(index)];
-    const JsonValue* stops = command.find("expectedStops");
+    const JsonValue* expectedLine = command.find("expectedLine");
+    if (!expectedLine || !expectedLine->isObject() ||
+        stringField(*expectedLine, "name", "") != line.name() ||
+        numberField(*expectedLine, "dwellSec", -1) != line.ops().dwellSec) {
+        error = "line changed since timing editor opened";
+        return false;
+    }
+    const JsonValue* oldRuns = expectedLine->find("segmentRunSec");
+    if (!oldRuns || !oldRuns->isArray() || oldRuns->array.size() != line.ops().segmentRunSec.size()) {
+        error = "line running times changed";
+        return false;
+    }
+    for (std::size_t i = 0; i < oldRuns->array.size(); ++i) {
+        if (oldRuns->array[i]->numberOr(-1) != line.ops().segmentRunSec[i]) {
+            error = "line running times changed";
+            return false;
+        }
+    }
+    const JsonValue* stops = expectedLine->find("stops");
     if (!stops || !stops->isArray() || stops->array.size() != line.stations().size()) {
         error = "line stops changed";
         return false;

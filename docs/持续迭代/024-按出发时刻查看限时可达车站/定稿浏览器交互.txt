@@ -1,0 +1,10 @@
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET /assets/index-Z6qfNEHA.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET /assets/index-B96KYofd.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET /assets/StudioView-RWKYOdpo.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET /assets/StudioView-DGI5lSx0.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:20:29] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:20:29] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+Real C++ replies with Vue navigation: seven limit changes made zero extra requests; raw fractional cutoffs, invalid limit and empty state, duplicate-name result ID, transfer labels, exact visible canvas ring counts, reversed-order and unmounted replies, transport retry, keyboard drilldown/focus and fastest route at the original departure all passed. City bytes and undo state preserved.

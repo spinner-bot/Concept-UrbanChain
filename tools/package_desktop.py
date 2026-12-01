@@ -6,7 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import struct
-from tempfile import NamedTemporaryFile
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,9 +56,8 @@ def package(desktop, core, output, include_example):
 
     output.mkdir(parents=True, exist_ok=True)
     target = output / (stem + '.zip')
-    with NamedTemporaryFile(dir=output, prefix=stem + '.', suffix='.tmp', delete=False) as temp:
-        staging = Path(temp.name)
-    try:
+    with TemporaryDirectory(dir=output) as temp:
+        staging = Path(temp) / target.name
         with ZipFile(staging, 'w', compression=ZIP_DEFLATED) as archive:
             for source, name in members:
                 archive.write(source, stem + '/' + name)
@@ -67,8 +66,6 @@ def package(desktop, core, output, include_example):
             if bad:
                 raise ValueError(f'Archive verification failed for {bad}')
         staging.replace(target)
-    finally:
-        staging.unlink(missing_ok=True)
     return target
 
 

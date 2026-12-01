@@ -57,6 +57,7 @@ import {
   confirmLeave,
   destroyCurrentWindow,
   useSessionGuard,
+  waitForPendingEdits,
 } from '@/composables/useSessionGuard'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
 import { findPreset, toolPresets, type ToolPreset } from '@/tools/presets'
@@ -82,6 +83,8 @@ const draft = ref<DraftShape | null>(null)
 const draftPresetId = ref<string | null>(null)
 const lineStops = ref<number[]>([])
 const loading = ref(true)
+const exporting = ref(false)
+const canExport = computed(() => desktop && !!state.value && !loading.value && !exporting.value)
 const busy = ref(false)
 const planOpen = ref(false)
 const planRunning = ref(false)
@@ -393,15 +396,12 @@ async function bootstrap() {
 }
 
 async function exportPackage() {
-  if (!desktop) return
-  await saveDocument()
-  const id = state.value?.meta.id || cityId.value || 'untitled'
-  let directory = cityPath.value
-  if (!directory) {
-    directory = `${await cityRoot()}/${id}`
-  }
-  const path = `${directory}/${id}.cuc5`
+  if (!canExport.value) return
+  exporting.value = true
   try {
+    if (!await saveDocument() || disposed) return
+    const id = state.value?.meta.id || cityId.value || 'untitled'
+    const path = `${cityPath.value}/${id}.cuc5`
     const response = await exportCuc5(path)
     if (applyResponse(response)) {
       statusText.value = `${t('已导出城市包')} ${path}`
@@ -409,11 +409,15 @@ async function exportPackage() {
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
+  } finally {
+    exporting.value = false
   }
 }
 
 async function saveDocument() {
-  if (!desktop) return false
+  if (!desktop || loading.value || !state.value) return false
+  if (pendingEdits.value) await waitForPendingEdits()
+  if (disposed) return false
   try {
     let path = cityPath.value
     if (!path) {
@@ -975,7 +979,7 @@ const paletteActions = computed(() => {
     { id: 'fit', available: Boolean(scene.value), label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
     { id: 'theme', label: '切换主题', hint: '', run: toggleTheme },
     { id: 'save', available: desktop, label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
-    { id: 'export', available: desktop, label: '导出 .cuc5 城市包', hint: '', run: () => void exportPackage() },
+    { id: 'export', available: canExport.value, label: '导出 .cuc5 城市包', hint: '', run: () => void exportPackage() },
     { id: 'undo', available: desktop && state.value?.canUndo === true, label: '撤销', hint: 'Ctrl Z', run: () => void changeHistory('undo') },
     { id: 'redo', available: desktop && state.value?.canRedo === true, label: '重做', hint: 'Ctrl ⇧ Z', run: () => void changeHistory('redo') },
     {
@@ -1194,7 +1198,7 @@ onBeforeUnmount(() => {
           <Save :size="14" />
           {{ t('保存') }}
         </button>
-        <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!desktop" @click="exportPackage">
+        <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!canExport" @click="exportPackage">
           <Download :size="15" />
         </button>
         <button class="command-button" type="button" :title="t('工作台查找')" @click="paletteOpen = true">

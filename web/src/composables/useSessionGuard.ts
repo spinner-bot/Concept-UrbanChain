@@ -24,8 +24,12 @@ export function beginEdit() {
   }
 }
 
-export async function confirmLeave(reason: LeaveReason): Promise<boolean> {
+export async function waitForPendingEdits() {
   while (pendingEdits.value) await editsFinished
+}
+
+export async function confirmLeave(reason: LeaveReason): Promise<boolean> {
+  if (pendingEdits.value) await waitForPendingEdits()
   if (decision) return leaveReason.value === reason ? decision : false
   if (!dirty.value) return true
   decision = new Promise(resolve => { resolveDecision = resolve })

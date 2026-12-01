@@ -9,6 +9,8 @@ namespace uc {
 namespace v5 {
 
 bool CitySession::newCity(const std::string& id, const std::string& name) {
+    sourceDirectory_.clear();
+    sourceFiles_ = {};
     editor_.newDocument();
     meta().id = id;
     meta().name = name.empty() ? id : name;
@@ -16,6 +18,8 @@ bool CitySession::newCity(const std::string& id, const std::string& name) {
 }
 
 void CitySession::adopt(Network network, CityMeta meta, int nearestX) {
+    sourceDirectory_.clear();
+    sourceFiles_ = {};
     editor_.resetNetwork(static_cast<Network&&>(network));
     auto& current = editor_.metadata();
     current = std::move(meta);
@@ -27,19 +31,28 @@ void CitySession::adopt(Network network, CityMeta meta, int nearestX) {
 bool CitySession::loadDirectory(const std::string& directory, std::string* error) {
     Network network;
     CityMeta meta;
-    if (!loadCity(directory, network, &meta, error)) {
+    CityFiles files;
+    if (!loadCity(directory, network, &meta, error, &files)) {
         return false;
     }
     adopt(std::move(network), meta, meta.nearestX);
+    sourceDirectory_ = std::filesystem::u8path(directory).lexically_normal();
+    sourceFiles_ = std::move(files);
     return true;
 }
 
-bool CitySession::saveDirectory(const std::string& directory, std::string* error) {
+bool CitySession::saveDirectory(const std::string& directory, std::string* error, bool newOnly) {
     CityMeta saved = meta();
     saved.stationCount = network().map().stationCount();
     saved.lineCount = static_cast<int>(network().lines().size());
     if (saved.id.empty()) saved.id = "city";
-    if (!saveCity(directory, network(), saved, error)) return false;
+    const auto path = std::filesystem::u8path(directory).lexically_normal();
+    std::error_code ec;
+    const bool original = !sourceDirectory_.empty() &&
+        (path == sourceDirectory_ || std::filesystem::equivalent(path, sourceDirectory_, ec));
+    if (!saveCity(directory, network(), saved, error, original ? &sourceFiles_ : nullptr,
+                  &sourceFiles_, newOnly && !original)) return false;
+    sourceDirectory_ = path;
     meta() = std::move(saved);
     editor_.markClean();
     return true;
@@ -61,6 +74,18 @@ bool CitySession::importLegacy(const std::string& mapPath, const std::string& li
 
 bool CitySession::saveNewLibraryCopy(const std::string& library, const std::string& sourcePath,
                                      std::string* error, const std::string& recoveryKey) {
+    return saveLibraryCopy(library, std::filesystem::u8path(sourcePath).stem().u8string(),
+                           meta().name, error, recoveryKey);
+}
+
+bool CitySession::saveConflictCopy(const std::string& library, const std::string& suffix, std::string* error) {
+    const auto base = std::filesystem::u8path(meta().id).filename().u8string();
+    return saveLibraryCopy(library, (base.empty() ? "city" : base) + "-copy",
+                           meta().name + suffix, error, {});
+}
+
+bool CitySession::saveLibraryCopy(const std::string& library, std::string base, const std::string& name,
+                                 std::string* error, const std::string& recoveryKey) {
     namespace fs = std::filesystem;
     const fs::path root = fs::u8path(library);
     std::error_code ec;
@@ -73,7 +98,6 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
         if (error) *error = "invalid recovery key";
         return false;
     }
-    std::string base = fs::u8path(sourcePath).stem().u8string();
     if (base.empty() || base == "." || base == "..") base = "city";
     for (unsigned long long copy = 1; ; ++copy) {
         const std::string id = copy == 1 ? base : base + " (" + std::to_string(copy) + ")";
@@ -104,14 +128,15 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
         }
         CityMeta imported = meta();
         imported.id = id;
-        if (imported.name.empty()) imported.name = base;
-        if (!saveCity(directory.u8string(), network(), imported, error)) {
+        imported.name = name.empty() ? base : name;
+        if (!saveCity(directory.u8string(), network(), imported, error, nullptr, &sourceFiles_, true)) {
             // The publisher owns rollback. Release our newly reserved empty library slot.
             if (!recoveryKey.empty()) fs::remove(receipt, ec);
             fs::remove(directory / cityLockName, ec);
             fs::remove(directory, ec);
             return false;
         }
+        sourceDirectory_ = directory.lexically_normal();
         meta() = std::move(imported);
         meta().stationCount = network().map().stationCount();
         meta().lineCount = static_cast<int>(network().lines().size());

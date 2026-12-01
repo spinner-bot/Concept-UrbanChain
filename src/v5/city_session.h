@@ -4,6 +4,7 @@
 
 #include "edit/editor.h"
 #include "v5/city_io.h"
+#include "v5/city_directory.h"
 
 namespace uc {
 namespace v5 {
@@ -28,7 +29,8 @@ public:
     // 接管外部网络（cuc5 包导入等）。
     void adopt(Network network, CityMeta meta, int nearestX);
     bool loadDirectory(const std::string& directory, std::string* error);
-    bool saveDirectory(const std::string& directory, std::string* error);
+    bool saveDirectory(const std::string& directory, std::string* error, bool newOnly = false);
+    bool saveConflictCopy(const std::string& library, const std::string& suffix, std::string* error);
     bool importLegacy(const std::string& mapPath, const std::string& linePath,
                       std::string* error);
     // 将已经读入的城市作为新副本保存；sourcePath 仅用于选取目录名。
@@ -41,7 +43,11 @@ public:
     int rebuildNearestEdges(int nearestX);
 
 private:
+    bool saveLibraryCopy(const std::string& library, std::string base, const std::string& name,
+                         std::string* error, const std::string& recoveryKey);
     Editor editor_;
+    std::filesystem::path sourceDirectory_;
+    CityFiles sourceFiles_;
 };
 
 }  // namespace v5

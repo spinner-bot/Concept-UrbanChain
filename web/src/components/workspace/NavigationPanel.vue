@@ -364,7 +364,7 @@ function tagsFor(index: number): string[] {
 </template>
 
 <style scoped>
-.route-diagnosis p { margin: 4px 0; }
+.route-diagnosis p { margin: 4px 0; color: var(--text-2); }
 .route-diagnosis strong { color: var(--text); }
 .route-diagnosis button { margin-top: 5px; border: 1px solid var(--border-strong); border-radius: 5px; padding: 5px 8px; color: var(--accent); }
 

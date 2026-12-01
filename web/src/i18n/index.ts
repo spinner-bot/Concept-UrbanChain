@@ -91,6 +91,23 @@ const english: Record<string, string> = {
   站点: 'Stations',
   线路: 'Lines',
   指标: 'Metrics',
+  比较规划方案: 'Compare networks',
+  现有线网: 'Current network',
+  候选线网: 'Proposed network',
+  覆盖站数: 'Stations served',
+  '建设成本（模型单位）': 'Build cost (model units)',
+  不可达站对: 'Unreachable station pairs',
+  '可达行程平均用时（分钟）': 'Mean reachable trip (min)',
+  方案对照口径: 'Both networks use the same 08:00 service assumptions and travel demand. Mean time covers reachable pairs only. A dash means there are no reachable trips.',
+  保留现网: 'Keep current network',
+  采用候选线网: 'Apply proposed network',
+  已保留现有线网: 'Current network retained',
+  已采用候选线网: 'Proposed network applied',
+  候选线网已就绪: 'Proposed network ready',
+  规划失败: 'Planning failed',
+  '城市已变化，请重新计算候选。': 'The city has changed. Generate a new proposal.',
+  '请更新桌面核心以比较规划方案。': 'Update the desktop core to compare networks.',
+  '未生成可用线网，请调整规划参数。': 'No feasible network was found. Adjust the planning options.',
   名称: 'Name',
   类型: 'Type',
   几何: 'Geometry',
@@ -312,6 +329,7 @@ const english: Record<string, string> = {
 }
 
 const chinese: Record<string, string> = {
+  方案对照口径: '两案按相同的 08:00 运营参数和出行需求估算。平均用时按需求加权，仅计可达站对。没有可达行程时显示「—」。',
   开始创作副标题:
     '从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，让规划算法沿着真实需求生长出一张可解释的线网。',
   城市库副标题: '本机城市包会出现在这里，点击卡片进入工作台。',

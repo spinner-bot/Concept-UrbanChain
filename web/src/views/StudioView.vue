@@ -767,11 +767,13 @@ function closePlanner() {
   ++planGeneration
   if (proposal.value) {
     void request({ type: 'discardPlan', proposalId: proposal.value.id }).catch(() => {})
+    statusText.value = t('已保留现有线网')
   }
   proposal.value = null
   planError.value = ''
   planOpen.value = false
   planRunning.value = false
+  busy.value = false
 }
 
 async function runPlanner(options: PlanOptions) {

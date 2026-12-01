@@ -52,7 +52,9 @@ import {
 import type { SceneHighlight } from '@/scene/renderer'
 import { locale, t, toggleLocale } from '@/i18n'
 import {
-  requestExitConfirmation,
+  beginEdit,
+  confirmLeave,
+  destroyCurrentWindow,
   useSessionGuard,
 } from '@/composables/useSessionGuard'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
@@ -65,7 +67,7 @@ const route = useRoute()
 const { theme, toggleTheme } = useTheme()
 const desktop = isDesktop()
 
-const { dirty, setDirty, registerSaveHandler } = useSessionGuard()
+const { dirty, pendingEdits, setDirty, registerSaveHandler } = useSessionGuard()
 const canvasRef = ref<InstanceType<typeof MapCanvas> | null>(null)
 const scene = ref<SceneSnapshot | null>(null)
 const document = ref<CityDocument | null>(null)
@@ -87,6 +89,7 @@ const planError = ref('')
 let planGeneration = 0
 const errorMessage = ref('')
 const statusText = ref('')
+let closeRequested = false
 let unlistenClose: (() => void) | null = null
 const cityPath = ref('')
 const cityId = ref('')
@@ -300,6 +303,7 @@ async function run(
   fields: Record<string, unknown> = {},
 ): Promise<SidecarResponse | null> {
   if (!desktop) return null
+  const finishEdit = beginEdit()
   try {
     const response = await sendCommand(name, fields)
     if (response.ok) metrics.value = null
@@ -309,6 +313,8 @@ async function run(
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
     return null
+  } finally {
+    finishEdit()
   }
 }
 
@@ -823,6 +829,7 @@ async function acceptPlan() {
   const generation = planGeneration
   planRunning.value = true
   busy.value = true
+  const finishEdit = beginEdit()
   try {
     const response = await request({ type: 'applyPlan', proposalId: selected.id })
     if (generation !== planGeneration) return
@@ -837,6 +844,7 @@ async function acceptPlan() {
   } catch (error) {
     if (generation === planGeneration) planError.value = error instanceof Error ? error.message : String(error)
   } finally {
+    finishEdit()
     if (generation === planGeneration) {
       proposal.value = null
       planRunning.value = false
@@ -1068,7 +1076,7 @@ function onKeydown(event: KeyboardEvent) {
 watch(
   () => state.value?.dirty ?? false,
   (value) => setDirty(value),
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
 watch(previewMode, () => {
@@ -1082,7 +1090,7 @@ registerSaveHandler(async () => {
 })
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (!dirty.value) return
+  if (!dirty.value && !pendingEdits.value) return
   event.preventDefault()
   event.returnValue = ''
 }
@@ -1093,10 +1101,16 @@ onMounted(() => {
   if (desktop) {
     void (async () => {
       const { getCurrentWindow } = await import('@tauri-apps/api/window')
-      unlistenClose = await getCurrentWindow().onCloseRequested((event) => {
-        if (!dirty.value) return
+      unlistenClose = await getCurrentWindow().onCloseRequested(async (event) => {
+        if (!dirty.value && !pendingEdits.value) return
         event.preventDefault()
-        requestExitConfirmation()
+        if (closeRequested) return
+        closeRequested = true
+        try {
+          if (await confirmLeave('close')) await destroyCurrentWindow()
+        } finally {
+          closeRequested = false
+        }
       })
     })()
   }

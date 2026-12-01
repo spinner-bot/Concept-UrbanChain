@@ -10,23 +10,18 @@ namespace v5 {
 
 bool CitySession::newCity(const std::string& id, const std::string& name) {
     editor_.newDocument();
-    meta_ = CityMeta();
-    meta_.id = id;
-    meta_.name = name.empty() ? id : name;
-    meta_.stationCount = 0;
-    meta_.lineCount = 0;
-    nearestX_ = 1;
-    meta_.nearestX = nearestX_;
+    meta().id = id;
+    meta().name = name.empty() ? id : name;
     return true;
 }
 
 void CitySession::adopt(Network network, const CityMeta& meta, int nearestX) {
     editor_.resetNetwork(static_cast<Network&&>(network));
-    meta_ = meta;
-    nearestX_ = nearestX > 0 ? nearestX : defaultNearestX(meta.stationCount);
-    meta_.nearestX = nearestX_;
-    meta_.stationCount = editor_.network().map().stationCount();
-    meta_.lineCount = static_cast<int>(editor_.network().lines().size());
+    auto& current = editor_.metadata();
+    current = meta;
+    current.nearestX = nearestX > 0 ? nearestX : defaultNearestX(meta.stationCount);
+    current.stationCount = editor_.network().map().stationCount();
+    current.lineCount = static_cast<int>(editor_.network().lines().size());
 }
 
 bool CitySession::loadDirectory(const std::string& directory, std::string* error) {
@@ -35,25 +30,17 @@ bool CitySession::loadDirectory(const std::string& directory, std::string* error
     if (!loadCity(directory, network, &meta, error)) {
         return false;
     }
-    editor_.resetNetwork(static_cast<Network&&>(network));
-    meta_ = meta;
-    nearestX_ = meta.nearestX > 0 ? meta.nearestX : defaultNearestX(meta.stationCount);
-    meta_.nearestX = nearestX_;
-    meta_.stationCount = editor_.network().map().stationCount();
-    meta_.lineCount = static_cast<int>(editor_.network().lines().size());
+    adopt(std::move(network), meta, meta.nearestX);
     return true;
 }
 
 bool CitySession::saveDirectory(const std::string& directory, std::string* error) {
-    meta_.stationCount = editor_.network().map().stationCount();
-    meta_.lineCount = static_cast<int>(editor_.network().lines().size());
-    meta_.nearestX = nearestX_;
-    if (meta_.id.empty()) {
-        meta_.id = "city";
-    }
-    if (!saveCity(directory, editor_.network(), meta_, error)) {
-        return false;
-    }
+    CityMeta saved = meta();
+    saved.stationCount = network().map().stationCount();
+    saved.lineCount = static_cast<int>(network().lines().size());
+    if (saved.id.empty()) saved.id = "city";
+    if (!saveCity(directory, network(), saved, error)) return false;
+    meta() = std::move(saved);
     editor_.markClean();
     return true;
 }
@@ -64,14 +51,11 @@ bool CitySession::importLegacy(const std::string& mapPath, const std::string& li
     if (!v5::importLegacy(mapPath, linePath, network, error)) {
         return false;
     }
-    editor_.resetNetwork(static_cast<Network&&>(network));
-    meta_ = CityMeta();
-    meta_.sourceMap = mapPath;
-    meta_.sourceLines = linePath;
-    meta_.stationCount = editor_.network().map().stationCount();
-    meta_.lineCount = static_cast<int>(editor_.network().lines().size());
-    nearestX_ = defaultNearestX(meta_.stationCount);
-    meta_.nearestX = nearestX_;
+    CityMeta imported;
+    imported.sourceMap = mapPath;
+    imported.sourceLines = linePath;
+    const int nearest = defaultNearestX(network.map().stationCount());
+    adopt(std::move(network), imported, nearest);
     return true;
 }
 
@@ -118,10 +102,9 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
                 return false;
             }
         }
-        CityMeta imported = meta_;
+        CityMeta imported = meta();
         imported.id = id;
         if (imported.name.empty()) imported.name = base;
-        imported.nearestX = nearestX_;
         if (!saveCity(directory.u8string(), network(), imported, error)) {
             // The publisher owns rollback. Release our newly reserved empty library slot.
             if (!recoveryKey.empty()) fs::remove(receipt, ec);
@@ -129,9 +112,9 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
             fs::remove(directory, ec);
             return false;
         }
-        meta_ = std::move(imported);
-        meta_.stationCount = network().map().stationCount();
-        meta_.lineCount = static_cast<int>(network().lines().size());
+        meta() = std::move(imported);
+        meta().stationCount = network().map().stationCount();
+        meta().lineCount = static_cast<int>(network().lines().size());
         editor_.markClean();
         return true;
     }
@@ -139,15 +122,14 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
 
 Index CitySession::addStation(const std::string& name, double x, double y,
                               std::string* error) {
-    return editor_.addStationConnected(name, x, y, nearestX_, error);
+    return editor_.addStationConnected(name, x, y, nearestX(), error);
 }
 
 int CitySession::rebuildNearestEdges(int nearestX) {
     const int value = nearestX > 0 ? nearestX : 1;
-    if (value != nearestX_) editor_.markDirty();
-    nearestX_ = value;
-    meta_.nearestX = nearestX_;
-    return editor_.rebuildNearestEdges(nearestX_);
+    if (value != meta().nearestX) editor_.markDirty();
+    meta().nearestX = value;
+    return editor_.rebuildNearestEdges(value);
 }
 
 }  // namespace v5

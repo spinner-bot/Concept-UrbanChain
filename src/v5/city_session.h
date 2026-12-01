@@ -17,10 +17,10 @@ public:
     const Editor& editor() const { return editor_; }
     const Network& network() const { return editor_.network(); }
 
-    const CityMeta& meta() const { return meta_; }
-    CityMeta& meta() { return meta_; }
-    int nearestX() const { return nearestX_; }
-    void setNearestX(int value) { nearestX_ = value > 0 ? value : 1; }
+    const CityMeta& meta() const { return editor_.metadata(); }
+    CityMeta& meta() { return editor_.metadata(); }
+    int nearestX() const { return meta().nearestX; }
+    void setNearestX(int value) { meta().nearestX = value > 0 ? value : 1; }
 
     bool isDirty() const { return editor_.isDirty(); }
 
@@ -42,8 +42,6 @@ public:
 
 private:
     Editor editor_;
-    CityMeta meta_;
-    int nearestX_ = 1;
 };
 
 }  // namespace v5

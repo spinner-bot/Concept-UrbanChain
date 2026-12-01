@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 
+#include "core/city_meta.h"
 #include "core/network.h"
 #include "ds/dynamic_array.h"
 
@@ -14,9 +15,12 @@ namespace uc {
 // 后续替换为 Web 前端时，这一层可以原样复用。
 class Editor {
 public:
-    Editor() = default;
+    Editor() { metadata_.nearestX = 1; }
 
     const Network& network() const { return network_; }
+
+    CityMeta& metadata() { return metadata_; }
+    const CityMeta& metadata() const { return metadata_; }
 
     void newDocument();
     bool load(const std::string& mapPath, const std::string& linePath, std::string* error);
@@ -96,6 +100,7 @@ private:
     // 同高程线状要素相交时插入共享顶点（隐式 Junction）。
     void resolveJunctions(int element);
 
+    CityMeta metadata_;
     Network network_;
     DynamicArray<Network> undo_;
     DynamicArray<Network> redo_;

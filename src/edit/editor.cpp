@@ -872,6 +872,8 @@ int Editor::rebuildNearestEdges(int nearestX) {
 }
 
 void Editor::resetNetwork(Network network) {
+    metadata_ = CityMeta{};
+    metadata_.nearestX = 1;
     network_ = static_cast<Network&&>(network);
     undo_.clear();
     redo_.clear();

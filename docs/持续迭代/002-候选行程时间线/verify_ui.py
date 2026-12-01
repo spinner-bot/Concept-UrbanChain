@@ -76,7 +76,7 @@ def check_page(browser, port, process, city, locale, output, legacy=False):
     else:
         expect(active.locator(".route-time")).to_contain_text("Departs 23:59")
         expect(active.locator(".route-time")).to_contain_text("Arrives 00:06 (+1d)")
-        expect(active.locator(".first-wait")).to_contain_text("Initial wait")
+        expect(active.locator(".first-wait")).to_contain_text("Initial wait · 2 min 30 sec")
         expect(active.locator(".leg-times")).to_contain_text("Board")
         expect(active.locator(".leg-times")).to_contain_text("Alight")
     if not legacy:

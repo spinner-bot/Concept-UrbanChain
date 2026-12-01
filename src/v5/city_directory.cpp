@@ -135,9 +135,10 @@ void recover(const fs::path& root) {
     clearWork(work);
 }
 
-void readFiles(const fs::path& root, CityFiles& files) {
+bool readFiles(const fs::path& root, CityFiles& files) {
     const auto active = root / activeName;
-    const bool previous = isTransaction(active) && uncommitted(active);
+    const bool journal = isTransaction(active);
+    const bool previous = journal && present(entry(active, "new-", "manifest.json"));
     for (const auto& part : components) {
         const auto path = previous ? entry(active, "old-", part.name) : root / part.name;
         auto& text = files.*part.text;
@@ -146,26 +147,38 @@ void readFiles(const fs::path& root, CityFiles& files) {
         input.read(text.data(), static_cast<std::streamsize>(text.size()));
         if (!input) throw std::runtime_error("cannot read " + path.u8string());
     }
+    return journal;
+}
+
+bool readConsistently(const fs::path& root, CityFiles& files) {
+    CityFileLock lock;
+    if (!lock.acquire(root, false)) {
+        // A first writer can arrive while a legacy directory is being read.
+        bool journal;
+        try {
+            journal = readFiles(root, files);
+        } catch (...) {
+            if (!lock.acquire(root, false)) throw;
+            return readFiles(root, files);
+        }
+        if (!lock.acquire(root, false)) return journal;
+    }
+    return readFiles(root, files);
 }
 
 }  // namespace
 
 bool readCityFiles(const fs::path& root, CityFiles& files, std::string* error) {
     try {
-        CityFileLock lock;
-        if (!lock.acquire(root, false)) {
-            // A legacy directory may be read-only. If its first writer arrived while
-            // we read it, retry under that writer's newly created, permanent lock.
+        if (readConsistently(root, files)) {
+            // A writable reopen repairs the public files for legacy readers as well.
+            // Keep the complete snapshot available when this user has read-only access.
             try {
-                readFiles(root, files);
-            } catch (...) {
-                if (!lock.acquire(root, false)) throw;
-                readFiles(root, files);
-                return true;
-            }
-            if (!lock.acquire(root, false)) return true;
+                CityFileLock repairLock;
+                repairLock.acquire(root, true);
+                if (isTransaction(root / activeName)) recover(root);
+            } catch (const std::exception&) {}
         }
-        readFiles(root, files);
         return true;
     } catch (const std::exception& e) {
         if (error) *error = e.what();

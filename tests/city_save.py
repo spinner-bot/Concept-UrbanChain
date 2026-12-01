@@ -212,8 +212,19 @@ def verify_interrupts(exe, root, probe):
                                 env=dict(env, UC_QA_EXIT_AFTER_RENAME=exit_after, UC_QA_DENY_RENAME=deny or ""))
         assert result.returncode == 91, (exit_after, result.returncode, result.stderr)
         with client(exe) as call:
+            if exit_after == "new-network.cuc5n" and os.geteuid() != 0:
+                lock_file = city / ".uc-city.lock"
+                previous_mode = lock_file.stat().st_mode & 0o777
+                lock_file.chmod(0o444)
+                try:
+                    assert check_revision(call, city) == "原版"
+                    assert (city / ".uc-city-publishing").is_dir()
+                finally:
+                    lock_file.chmod(previous_mode)
             label = check_revision(call, city)
             assert label == ("新版" if committed else "原版")
+            assert digests(city) == digests(updated if committed else old)
+            assert not (city / ".uc-city-publishing").exists()
             call("saveCity", path=str(city))
         assert digests(city) == digests(updated if committed else old)
         assert not any((city / path).exists() for path in (".uc-city-stage", ".uc-city-publishing"))

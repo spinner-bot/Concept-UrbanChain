@@ -64,6 +64,13 @@ def check(process):
     assert blank == dict(lineCount=0, coveredStations=0, buildCost=0,
                          unreachablePairs=3, travelSec=None), blank
     print("empty network", json.dumps(blank))
+    call("command", command={"op": "addStation", "name": "3", "x": 3, "y": 0})
+    for stops in ([0, 1], [2, 3]):
+        call("command", command={"op": "createLine", "name": "Local", "stops": stops})
+    separate = prepare()["comparison"]["existing"]
+    assert separate["coveredStations"] == 4 and separate["unreachablePairs"] == 4
+    assert separate["travelSec"] == 300
+    print("disconnected services", json.dumps(separate))
     assert call("plan", speed="full")["state"]["lineCount"] > 0
 
 

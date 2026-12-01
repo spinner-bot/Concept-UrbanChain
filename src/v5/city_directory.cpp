@@ -2,7 +2,6 @@
 
 #include <fstream>
 #include <stdexcept>
-#include <utility>
 
 #include "v5/city_file_lock.h"
 
@@ -65,9 +64,13 @@ fs::path writeTarget(fs::path path) {
 }
 
 void keepCopy(const fs::path& source, const fs::path& copy) {
+#ifndef _WIN32
     std::error_code ec;
     fs::create_hard_link(source, copy, ec);
-    if (ec) fs::copy_file(source, copy);
+    if (!ec) return;
+#endif
+    // A Windows handle without FILE_SHARE_DELETE can also pin another hard link.
+    fs::copy_file(source, copy);
 }
 
 void writeText(const fs::path& path, const std::string& text) {
@@ -134,7 +137,7 @@ void recover(const fs::path& root) {
 
 void readFiles(const fs::path& root, CityFiles& files) {
     const auto active = root / activeName;
-    const bool previous = uncommitted(active);
+    const bool previous = isTransaction(active) && uncommitted(active);
     for (const auto& part : components) {
         const auto path = previous ? entry(active, "old-", part.name) : root / part.name;
         auto& text = files.*part.text;

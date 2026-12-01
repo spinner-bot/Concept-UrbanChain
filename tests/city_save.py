@@ -153,6 +153,10 @@ def verify_paths(exe, root):
         call("saveCity", ok=False, path=str(city))
         assert (collision / "user.txt").read_bytes() == b"keep"
         assert check_revision(call, city) == "更新"
+        collision.rename(city / ".uc-city-publishing")
+        assert check_revision(call, city) == "更新"
+        call("saveCity", ok=False, path=str(city))
+        assert (city / ".uc-city-publishing" / "user.txt").read_bytes() == b"keep"
     print("Access failure, retry, reserved-name collision and user attachments verified.")
 
 

@@ -5,6 +5,8 @@
 
 namespace uc::v5 {
 
+inline constexpr const char* cityLockName = ".uc-city.lock";
+
 // The order is also the publication order. Installing the manifest commits the save.
 struct CityFiles {
     std::string map;

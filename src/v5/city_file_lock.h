@@ -1,5 +1,7 @@
 #pragma once
 
+#include "v5/city_directory.h"
+
 #include <filesystem>
 #include <stdexcept>
 #include <system_error>
@@ -20,8 +22,6 @@
 namespace uc::v5 {
 
 // Keep a stable inode across manifest replacements. Legacy reads never create it.
-inline constexpr const char* cityLockName = ".uc-city.lock";
-
 class CityFileLock {
 public:
     CityFileLock() = default;

@@ -94,6 +94,9 @@ def verify(binary, fixture, output, temp):
     (east.parent/'默认库样本.cuc5').write_bytes(b'scan only')
     with desktop_session(binary) as first:
         path_is(first, east)
+        first("localStorage.setItem('uc-last-opened-city','city'); location.reload()")
+        path_is(first, east)
+        assert content(first,'.resume-label') == '打开「东岸草案」'
         click(first, '.city-card:not(.empty)')
         wait_for(lambda: '城市已载入' in content(first, '.stage-badge'), 'East not loaded')
         home(first)
@@ -193,6 +196,13 @@ def verify(binary, fixture, output, temp):
         assert len(imported) == 1 and not (east/imported.pop().parent.name).exists()
         close(js)
     print('Recovered an unsaved edit from the default library into a separate city in the displayed external library, then imported the bundled city into that same library.', flush=True)
+    new_default = temp/'其他启动目录'/'cities'
+    saved_fixture(fixture,new_default,'未打开的同号城市')
+    os.environ['UC_DATA_DIR'] = str(new_default.parent)
+    with desktop_session(binary) as js:
+        path_is(js,new_default)
+        assert content(js,'.resume-label') == '打开「未打开的同号城市」'
+        close(js)
     for library, checksums in ((east,east_files),(west,west_files)):
         assert all(sha256((library/'city'/name).read_bytes()).digest()==digest for name,digest in checksums.items())
     print('Fresh native launches remembered both selected and default locations. Offline save and startup kept the directory absent. Reconnection, retry and per-library resume succeeded. Both original cities retained every file digest.', flush=True)

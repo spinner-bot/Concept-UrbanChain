@@ -219,16 +219,60 @@ export async function request(payload: Record<string, unknown>): Promise<Sidecar
   }
 }
 
-export async function listCities(): Promise<CitySummary[]> {
+export async function listCities(directory?: string): Promise<CitySummary[]> {
   if (!isDesktop()) return []
   const { invoke } = await import('@tauri-apps/api/core')
-  return invoke<CitySummary[]>('list_cities')
+  return invoke<CitySummary[]>('list_cities', { directory })
 }
 
-export async function cityRoot(): Promise<string> {
+interface LibraryLocation {
+  defaultPath: string
+  path: string
+}
+
+let currentLibrary: Promise<LibraryLocation> | undefined
+const preferenceKey = (defaultPath: string) => 'uc-selected-library:' + defaultPath
+
+async function readLibrary(): Promise<LibraryLocation> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  const defaultPath = await invoke<string>('city_root', { pathOnly: true })
+  let path = defaultPath
+  try {
+    path = localStorage.getItem(preferenceKey(defaultPath)) || defaultPath
+  } catch {
+    // A restricted profile can still switch libraries for the current window.
+  }
+  return { defaultPath, path }
+}
+
+export function activeLibrary(): Promise<LibraryLocation> {
+  currentLibrary ??= readLibrary().catch(error => {
+    currentLibrary = undefined
+    throw error
+  })
+  return currentLibrary
+}
+
+export function selectLibrary(location: LibraryLocation) {
+  currentLibrary = Promise.resolve(location)
+  try {
+    const key = preferenceKey(location.defaultPath)
+    if (location.path === location.defaultPath) localStorage.removeItem(key)
+    else localStorage.setItem(key, location.path)
+  } catch {
+    // Keep the window's selection when the profile disallows local storage.
+  }
+}
+
+export async function chooseLibraryDirectory(directory: string): Promise<string | null> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<string | null>('choose_library_directory', { title: t('选择城市库目录'), directory })
+}
+
+export async function cityRoot(directory?: string): Promise<string> {
   if (!isDesktop()) return ''
   const { invoke } = await import('@tauri-apps/api/core')
-  return invoke<string>('city_root')
+  return invoke<string>('city_root', { directory })
 }
 
 export async function restartSidecar(): Promise<void> {
@@ -301,16 +345,16 @@ export interface LegacyFile {
   linesPath: string
 }
 
-export async function listPackageFiles(): Promise<PackageFile[]> {
+export async function listPackageFiles(directory?: string): Promise<PackageFile[]> {
   if (!isDesktop()) return []
   const { invoke } = await import('@tauri-apps/api/core')
-  return invoke<PackageFile[]>('list_package_files')
+  return invoke<PackageFile[]>('list_package_files', { directory })
 }
 
-export async function listLegacyFiles(): Promise<LegacyFile[]> {
+export async function listLegacyFiles(directory?: string): Promise<LegacyFile[]> {
   if (!isDesktop()) return []
   const { invoke } = await import('@tauri-apps/api/core')
-  return invoke<LegacyFile[]>('list_legacy_files')
+  return invoke<LegacyFile[]>('list_legacy_files', { directory })
 }
 
 export async function choosePackagePath(mode: 'open' | 'save', title: string, suggestedName?: string): Promise<string | null> {

@@ -1,0 +1,15 @@
+127.0.0.1 - - [02/Dec/2026 05:25:35] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:35] "GET /assets/index-DXcmK_do.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:35] "GET /assets/index-CRXzwhma.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:35] "GET /assets/StudioView-DI3JV7n3.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:35] "GET /assets/StudioView-DpiZDLOP.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:35] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 05:25:35] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 05:25:36] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:36] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/025-按编号与线路区分导航车站/verify_ui.py", line 133, in <module>
+    check(browser,f'http://127.0.0.1:{server.server_port}',exe,Path(tmp),out)
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/025-按编号与线路区分导航车站/verify_ui.py", line 120, in check
+    assert now==state,(state,now)
+AssertionError: ({'meta': {'id': 'city', 'name': '同名车站验收', 'stationCount': 12, 'lineCount': 3, 'nearestX': 1, 'sourceMap': '', 'sourceLines': '', 'thumbnail': '', 'createdAt': ''}, 'nearestX': 1, 'dirty': False, 'canUndo': True, 'canRedo': False, 'stationCount': 12, 'lineCount': 3, 'edgeCount': 11, 'elementCount': 0}, {'meta': {'id': 'city', 'name': '同名车站验收', 'stationCount': 12, 'lineCount': 3, 'nearestX': 1, 'sourceMap': '', 'sourceLines': '', 'thumbnail': '', 'createdAt': ''}, 'nearestX': 1, 'dirty': False, 'canUndo': False, 'canRedo': False, 'stationCount': 12, 'lineCount': 3, 'edgeCount': 11, 'elementCount': 0})

@@ -1,0 +1,4 @@
+Concept-UrbanChain-5.20.0-linux-x86_64.zip: OK
+Concept-UrbanChain-5.20.0-windows-x86_64.zip: OK
+db8e79e4d5bec1bbbe558cc88ba9a397071f7170e5a1b6635f6db5e87fbfd8b0  Concept-UrbanChain-5.20.0-linux-x86_64.zip
+591e774e6cbaa75daf8f59f5b0a8418c0174137ec09cc166a3c979cea0d64e5b  Concept-UrbanChain-5.20.0-windows-x86_64.zip

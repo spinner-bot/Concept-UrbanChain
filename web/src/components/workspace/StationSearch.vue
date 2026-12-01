@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { StationMeta } from '@/api/desktop'
 import { t } from '@/i18n'
 
 const props = defineProps<{
   id: string
   label: string
+  placeholder: string
   station: StationMeta | null
   stations: StationMeta[]
+  stationLines: ReadonlyMap<string, string[]>
 }>()
 const emit = defineEmits<{ (event: 'select', id: string | null): void }>()
 
@@ -19,20 +21,43 @@ function normalized(value: string) {
   return value.trim().normalize('NFKC').toLocaleLowerCase()
 }
 
+const indexed = computed(() => props.stations.map(station => ({
+  station, name: normalized(station.name), id: normalized(station.id),
+})))
+const repeatedNames = computed(() => {
+  const seen = new Set<string>()
+  const repeated = new Set<string>()
+  for (const { name } of indexed.value) {
+    if (seen.has(name)) repeated.add(name)
+    seen.add(name)
+  }
+  return repeated
+})
+function stationDetail(station: StationMeta): string {
+  const lines = props.stationLines.get(station.id)
+  return station.id + ' · ' + (lines?.join(' · ') || t('无线路停靠'))
+}
+function needsDetail(station: StationMeta): boolean {
+  return repeatedNames.value.has(normalized(station.name)) ||
+    (!!query.value && normalized(station.id).startsWith(query.value))
+}
+const listbox = ref<HTMLElement>()
+
 const query = computed(() => normalized(draft.value))
 const matches = computed(() => {
   const value = query.value
   if (!value) return []
-  const exact: StationMeta[] = []
+  const ids: StationMeta[] = []
+  const names: StationMeta[] = []
   const prefix: StationMeta[] = []
   const other: StationMeta[] = []
-  for (const station of props.stations) {
-    const name = normalized(station.name)
-    if (name === value) exact.push(station)
-    else if (name.startsWith(value)) prefix.push(station)
+  for (const { station, name, id } of indexed.value) {
+    if (id === value) ids.push(station)
+    else if (name === value) names.push(station)
+    else if (name.startsWith(value) || id.startsWith(value)) prefix.push(station)
     else if (name.includes(value)) other.push(station)
   }
-  return [...exact, ...prefix, ...other].slice(0, 6)
+  return [...ids, ...names, ...prefix, ...other]
 })
 const showMatches = computed(() => open.value && !!query.value)
 const listId = computed(() => `${props.id}-results`)
@@ -57,7 +82,7 @@ function choose(station: StationMeta) {
   emit('select', station.id)
 }
 
-function onKeydown(event: KeyboardEvent) {
+async function onKeydown(event: KeyboardEvent) {
   if (event.isComposing || event.keyCode === 229 || !showMatches.value) return
   if (event.key === 'Escape') {
     event.stopPropagation()
@@ -67,6 +92,8 @@ function onKeydown(event: KeyboardEvent) {
     event.preventDefault()
     const delta = event.key === 'ArrowDown' ? 1 : -1
     active.value = (active.value + delta + matches.value.length) % matches.value.length
+    await nextTick()
+    listbox.value?.children[active.value]?.scrollIntoView({ block: 'nearest' })
   } else if (event.key === 'Enter' && matches.value[active.value]) {
     event.preventDefault()
     choose(matches.value[active.value])
@@ -74,8 +101,10 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onBlur() {
+  if (!open.value || !query.value) return
   open.value = false
-  const exact = matches.value.filter((station) => normalized(station.name) === query.value)
+  const exact = matches.value.filter(station =>
+    normalized(station.name) === query.value || normalized(station.id) === query.value)
   if (exact.length === 1) choose(exact[0])
 }
 </script>
@@ -88,7 +117,8 @@ function onBlur() {
       role="combobox"
       :value="station?.name ?? draft"
       :aria-label="label"
-      :placeholder="label"
+      :placeholder="placeholder"
+      :aria-describedby="station && repeatedNames.has(normalized(station.name)) ? id + '-detail' : undefined"
       aria-autocomplete="list"
       :aria-expanded="showMatches"
       :aria-controls="showMatches && matches.length ? listId : undefined"
@@ -99,8 +129,9 @@ function onBlur() {
       @blur="onBlur"
       @keydown="onKeydown"
     />
+    <p v-if="station && repeatedNames.has(normalized(station.name))" :id="id + '-detail'" class="selected-station-detail">{{ stationDetail(station) }}</p>
     <div v-if="showMatches" class="station-results">
-      <div v-if="matches.length" :id="listId" role="listbox" :aria-label="label">
+      <div v-if="matches.length" ref="listbox" :id="listId" role="listbox" :aria-label="label">
         <button
           v-for="(result, index) in matches"
           :id="`${listId}-${index}`"
@@ -112,7 +143,8 @@ function onBlur() {
           @pointerdown.prevent
           @click="choose(result)"
         >
-          {{ result.name }}
+          <span>{{ result.name }}</span>
+          <small v-if="needsDetail(result)">{{ stationDetail(result) }}</small>
         </button>
       </div>
       <p v-else role="status">{{ t('没有匹配的站点') }}</p>
@@ -127,7 +159,7 @@ function onBlur() {
   padding: 7px 8px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--surface-1);
+  background: var(--surface-solid);
   color: var(--text);
   font-size: 12px;
 }
@@ -139,9 +171,12 @@ function onBlur() {
   right: 0;
   left: 0;
   padding: 4px;
+  max-height: min(17rem, 36vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--surface-1);
+  background: var(--surface-solid);
   box-shadow: 0 8px 18px #0004;
 }
 .station-results button, .station-results p {
@@ -152,9 +187,18 @@ function onBlur() {
   font-size: 12px;
 }
 .station-results p { margin: 0; }
+.selected-station-detail, .station-results button small {
+  display: block;
+  margin: 3px 0 0;
+  color: var(--text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.selected-station-detail { padding-inline: 2px; }
 .station-results button:hover, .station-results button[aria-selected='true'] {
   border-radius: 5px;
-  color: var(--accent);
+  color: var(--text);
   background: var(--accent-soft);
+  box-shadow: inset 2px 0 var(--accent);
 }
 </style>

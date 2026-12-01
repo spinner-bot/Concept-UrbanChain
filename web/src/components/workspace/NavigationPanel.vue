@@ -79,6 +79,18 @@ const departure = computed(() => {
 
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+const stationLines = computed(() => {
+  const names = new Map<string, string[]>()
+  for (const line of lines.value) {
+    const stopIds = new Set(line.stops.map(stop => stop.id))
+    for (const id of stopIds) {
+      const previous = names.get(id)
+      if (previous) previous.push(line.name)
+      else names.set(id, [line.name])
+    }
+  }
+  return names
+})
 const scheduleLine = computed(() => lines.value.find(line => line.index === props.selectedLine))
 
 function selectServiceLine(event: Event) {
@@ -90,8 +102,8 @@ const to = computed(() => stations.value.find((station) => station.id === props.
 const sameStation = computed(() => from.value !== null && from.value.id === to.value?.id)
 const canSearch = computed(() => !!from.value && !!to.value && !sameStation.value && !!departTime.value && !props.busy)
 const endpointFields = [
-  { key: 'from', label: '搜索起点', mapLabel: '在地图上选起点' },
-  { key: 'to', label: '搜索终点', mapLabel: '在地图上选终点' },
+  { key: 'from', label: '搜索起点', placeholder: '起点站名或编号', mapLabel: '在地图上选起点' },
+  { key: 'to', label: '搜索终点', placeholder: '终点站名或编号', mapLabel: '在地图上选终点' },
 ] as const
 
 const preferences = [
@@ -294,8 +306,10 @@ function tagsFor(index: number): string[] {
           <StationSearch
             :id="`nav-${field.key}`"
             :label="t(field.label)"
+            :placeholder="t(field.placeholder)"
             :station="field.key === 'from' ? from : to"
             :stations="stations"
+            :station-lines="stationLines"
             @select="emit('setEndpoint', field.key, $event)"
           />
           <button

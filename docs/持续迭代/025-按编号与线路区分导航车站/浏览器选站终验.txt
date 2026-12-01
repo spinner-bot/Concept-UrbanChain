@@ -1,0 +1,10 @@
+127.0.0.1 - - [02/Dec/2026 05:25:49] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:50] "GET /assets/index-DXcmK_do.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:50] "GET /assets/index-CRXzwhma.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:50] "GET /assets/StudioView-DpiZDLOP.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:50] "GET /assets/StudioView-DI3JV7n3.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:50] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 05:25:50] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 05:25:50] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:25:50] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+All eight homonyms plus the prefix match appeared. Keyboard scroll, IME Enter, ambiguous blur, normalized exact ID, ID/name collision, Escape, unique blur, no service and empty matches passed. The real route was from index 7 to 9; pinned commute and reach used S8. Map reselection restored its two line names. Chinese and English layouts, unchanged city files and undo state verified.

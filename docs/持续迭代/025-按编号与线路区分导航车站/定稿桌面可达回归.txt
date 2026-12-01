@@ -1,0 +1,20 @@
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2261761 comm="/work/UrbanChain-station-search/unpacked-final/Con" label="unconfined")
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2261768 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2261774 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2261768 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2261789): WARNING **: 21:27:48.244: error: Could not connect: No such file or directory
+
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2261768): WARNING **: 21:27:48.260: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][00680.307053] pw.context   | [       context.c:  115 try_load_conf()] 0x562474527280: can't load config client.conf: No such file or directory
+[E][00680.307080] pw.context   | [       context.c:  282 pw_context_new()] 0x562474527280: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2261768): WARNING **: 21:27:48.270: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2261754]: [session uid=1000 pid=2261754] Successfully activated service 'org.freedesktop.portal.Desktop'
+command: search
+command: windowsize
+Extracted desktop: verified partial-minute cutoff, route drilldown and keyboard focus, source and time changes, closed/isolated origins, exact inclusion at 300 seconds and exclusion at 300.5 seconds after a planning edit. The preview retained the second-specific departure; undo refreshed it. Chinese dark and English light at 1000px captured. City bytes and read-only history checked.

@@ -1,0 +1,18 @@
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2249284 comm="/work/UrbanChain-reach/unpacked-final/Concept-Urba" label="unconfined")
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2249290 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2249297 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2249290 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2249312): WARNING **: 21:22:53.987: error: Could not connect: No such file or directory
+
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2249290): WARNING **: 21:22:54.004: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][00386.046956] pw.context   | [       context.c:  115 try_load_conf()] 0x562fc333e590: can't load config client.conf: No such file or directory
+[E][00386.046988] pw.context   | [       context.c:  282 pw_context_new()] 0x562fc333e590: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2249290): WARNING **: 21:22:54.014: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2249279]: [session uid=1000 pid=2249279] Successfully activated service 'org.freedesktop.portal.Desktop'
+5.19.0 packaged desktop: eight stations named 中央; only six identically labelled suggestions displayed, with no route or ID cues. Searching S8 returned no match. Starting at S8 versus S1 changed whether 西门 could be reached. Source bytes and undo state preserved.

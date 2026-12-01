@@ -626,8 +626,10 @@ bool Editor::setTransferTimes(const DynamicArray<TransferRecord>& records,
         if (record.fromLine == record.toLine) {
             return fail(error, "transfer lines must differ");
         }
-        if (record.seconds < 0.0) {
-            return fail(error, "transfer time cannot be negative");
+        if (!std::isfinite(record.seconds) || record.seconds < 0.0 ||
+            record.station >= kTransferIndexLimit || record.fromLine >= kTransferIndexLimit ||
+            record.toLine >= kTransferIndexLimit) {
+            return fail(error, "invalid transfer record");
         }
     }
     if (records.empty()) {

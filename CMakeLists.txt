@@ -141,6 +141,13 @@ add_executable(uc_plan_tests tests/plan_tests.cpp)
 target_link_libraries(uc_plan_tests PRIVATE uc_plan)
 add_test(NAME uc_plan_tests COMMAND uc_plan_tests)
 
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME uc_plan_session
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plan_session.py"
+                "$<TARGET_FILE:uc_sidecar>")
+endif()
+
 if(TARGET uc_ui_tests)
     add_test(NAME uc_ui_tests COMMAND uc_ui_tests)
 endif()

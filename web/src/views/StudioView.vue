@@ -52,7 +52,9 @@ import {
 import type { SceneHighlight } from '@/scene/renderer'
 import { locale, t, toggleLocale } from '@/i18n'
 import {
-  requestExitConfirmation,
+  beginEdit,
+  confirmLeave,
+  destroyCurrentWindow,
   useSessionGuard,
 } from '@/composables/useSessionGuard'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
@@ -65,7 +67,7 @@ const route = useRoute()
 const { theme, toggleTheme } = useTheme()
 const desktop = isDesktop()
 
-const { dirty, setDirty, registerSaveHandler } = useSessionGuard()
+const { dirty, pendingEdits, setDirty, registerSaveHandler } = useSessionGuard()
 const canvasRef = ref<InstanceType<typeof MapCanvas> | null>(null)
 const scene = ref<SceneSnapshot | null>(null)
 const document = ref<CityDocument | null>(null)
@@ -87,6 +89,8 @@ const planError = ref('')
 let planGeneration = 0
 const errorMessage = ref('')
 const statusText = ref('')
+let disposed = false
+let closeRequested = false
 let unlistenClose: (() => void) | null = null
 const cityPath = ref('')
 const cityId = ref('')
@@ -300,6 +304,7 @@ async function run(
   fields: Record<string, unknown> = {},
 ): Promise<SidecarResponse | null> {
   if (!desktop) return null
+  const finishEdit = beginEdit()
   try {
     const response = await sendCommand(name, fields)
     if (response.ok) metrics.value = null
@@ -309,6 +314,8 @@ async function run(
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
     return null
+  } finally {
+    finishEdit()
   }
 }
 
@@ -402,7 +409,7 @@ async function exportPackage() {
 }
 
 async function saveDocument() {
-  if (!desktop) return
+  if (!desktop) return false
   try {
     let path = cityPath.value
     if (!path) {
@@ -414,11 +421,13 @@ async function saveDocument() {
     if (applyResponse(response)) {
       cityPath.value = path
       statusText.value = `${t('已保存到')} ${path}`
+      return true
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
   }
+  return false
 }
 
 function setMode(next: Mode) {
@@ -823,6 +832,7 @@ async function acceptPlan() {
   const generation = planGeneration
   planRunning.value = true
   busy.value = true
+  const finishEdit = beginEdit()
   try {
     const response = await request({ type: 'applyPlan', proposalId: selected.id })
     if (generation !== planGeneration) return
@@ -837,6 +847,7 @@ async function acceptPlan() {
   } catch (error) {
     if (generation === planGeneration) planError.value = error instanceof Error ? error.message : String(error)
   } finally {
+    finishEdit()
     if (generation === planGeneration) {
       proposal.value = null
       planRunning.value = false
@@ -1068,7 +1079,7 @@ function onKeydown(event: KeyboardEvent) {
 watch(
   () => state.value?.dirty ?? false,
   (value) => setDirty(value),
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
 watch(previewMode, () => {
@@ -1076,13 +1087,10 @@ watch(previewMode, () => {
   if (mode.value === 'plan') scheduleStationPreview()
 })
 
-registerSaveHandler(async () => {
-  await saveDocument()
-  return !(state.value?.dirty ?? false)
-})
+registerSaveHandler(saveDocument)
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (!dirty.value) return
+  if (!dirty.value && !pendingEdits.value) return
   event.preventDefault()
   event.returnValue = ''
 }
@@ -1093,17 +1101,26 @@ onMounted(() => {
   if (desktop) {
     void (async () => {
       const { getCurrentWindow } = await import('@tauri-apps/api/window')
-      unlistenClose = await getCurrentWindow().onCloseRequested((event) => {
-        if (!dirty.value) return
+      const unlisten = await getCurrentWindow().onCloseRequested(async (event) => {
+        if (!dirty.value && !pendingEdits.value) return
         event.preventDefault()
-        requestExitConfirmation()
+        if (closeRequested) return
+        closeRequested = true
+        try {
+          if (await confirmLeave('close')) await destroyCurrentWindow()
+        } finally {
+          closeRequested = false
+        }
       })
+      if (disposed) unlisten()
+      else unlistenClose = unlisten
     })()
   }
   void bootstrap()
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   closePlanner()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
@@ -1311,7 +1328,7 @@ onBeforeUnmount(() => {
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
       <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.4.0</b>
+      <b>v5.4.1</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

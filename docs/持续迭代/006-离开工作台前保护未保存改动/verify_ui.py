@@ -47,6 +47,7 @@ def verify(page, url, call, root, baseline, output):
     page.expose_function("desktopInvoke", invoke)
     page.add_init_script("""
         let id = 0;
+        window.destroyCount = 0;
         const callbacks = new Map(), events = new Map();
         window.emitClose = () => {
           for (const [handler, event] of events) if (event === 'tauri://close-requested') {
@@ -60,6 +61,7 @@ def verify(page, url, call, root, baseline, output):
             if(cmd === 'plugin:event|listen') { events.set(args.handler,args.event); return args.handler }
             if(cmd === 'plugin:event|unlisten') { events.delete(args.eventId); return }
             const reply = await window.desktopInvoke(cmd,args);
+            if (cmd === "plugin:window|destroy") window.destroyCount++;
             if(cmd === 'uc_request' && window.delayEdit && JSON.parse(args.payload).command?.op === 'renameLine') {
               await new Promise(resolve => { window.releaseEdit = resolve });
             }
@@ -105,7 +107,7 @@ def verify(page, url, call, root, baseline, output):
 
     keep = dialog.get_by_role("button", name="继续编辑")
     expect(keep).to_be_focused()
-    dialog.screenshot(path=str(output / "离开确认.png"))
+    dialog.locator(".exit-card").screenshot(path=str(output / "离开确认.png"))
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     expect(dirty).to_be_visible()
@@ -156,6 +158,7 @@ def verify(page, url, call, root, baseline, output):
     dialog.get_by_role("button", name="保存并退出").click()
     expect(dialog).to_have_count(0)
     page.wait_for_function("document.querySelector('.dirty-dot') === null")
+    page.wait_for_function("window.destroyCount === 1")
     assert destroyed == [True] and line_name("left") == "退出前保存"
     page.locator(".locale-toggle").click()
     page.locator(".item-row .item-name").get_by_text("退出前保存", exact=True).click()
@@ -169,6 +172,7 @@ def verify(page, url, call, root, baseline, output):
     expect(close_dialog).to_contain_text("Save the current city before exiting?")
     close_dialog.get_by_role("button", name="Exit without saving").click()
     expect(close_dialog).to_have_count(0)
+    page.wait_for_function("window.destroyCount === 2")
     assert destroyed == [True, True] and line_name("left") == "退出前保存"
     assert not errors, errors
     print("Save, discard, Escape, history back, cross-city replacement, failed I/O retry, delayed edit and duplicate close passed.")

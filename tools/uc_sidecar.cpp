@@ -976,8 +976,7 @@ int main(int argc, char** argv) {
         }
         if (type == "saveCity") {
             const std::string path = stringField(request, "path", "");
-            const auto* newOnly = request.find("newOnly");
-            if (!session.saveDirectory(path, &error, newOnly && newOnly->boolOr(false))) {
+            if (!session.saveDirectory(path, &error, boolField(request, "newOnly", false))) {
                 responder.fail(error);
                 continue;
             }

@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/tests/station_reach.py", line 73, in <module>
+    check(sys.argv[1],Path(tmp))
+  File "/data/Users/sqs/urbanchain-iterations/tests/station_reach.py", line 67, in check
+    compare(call,changed,0,28800)
+  File "/data/Users/sqs/urbanchain-iterations/tests/station_reach.py", line 28, in compare
+    assert actual==expected,(station['name'],depart,actual,expected)
+AssertionError: ('起站', 28800, {'S2': (11, 0), 'S3': (22, 1), 'S4': (532, 2)}, {'S2': (11, 0), 'S3': (22, 1), 'S4': (53, 2)})

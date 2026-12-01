@@ -79,8 +79,10 @@ def check(page, port, process, output):
             expect(dialog).to_have_count(0)
             expect(undo).to_be_enabled()
             expect(page.locator(".dirty-dot")).to_be_visible()
+            expect(page.locator(".dirty-dot")).to_have_attribute("title", "有未保存修改")
             undo.click()
             expect(undo).to_be_disabled()
+            expect(page.locator(".inspector-panel").get_by_text("规划指标", exact=True)).to_have_count(0)
             restored = next(reply for kind, reply in reversed(history) if kind == "command")
             assert restored["document"] == initial
     assert not errors, errors

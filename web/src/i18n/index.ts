@@ -23,6 +23,8 @@ if (typeof document !== 'undefined') {
 
 // 以中文原文为键，英文为值；缺失时回退中文。
 const english: Record<string, string> = {
+  保存城市: 'Save city',
+  取消选择: 'Clear selection',
   "工作台查找": "Find in workspace",
   "查找": "Find",
   "搜索命令、站点或线路": "Search commands, stations or lines",

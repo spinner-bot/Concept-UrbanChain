@@ -933,6 +933,8 @@ int main(int argc, char** argv) {
             for (std::size_t i = 0; i < candidates.size(); ++i) {
                 const uc::RouteCandidate& candidate = candidates[i];
                 JsonValue route = JsonValue::makeObject();
+                route.set("departTime", JsonValue::makeNumber(candidate.journey.departTime));
+                route.set("arriveTime", JsonValue::makeNumber(candidate.journey.arriveTime));
                 route.set("totalSec", JsonValue::makeNumber(candidate.totalSec));
                 route.set("rideSec", JsonValue::makeNumber(candidate.rideSec));
                 route.set("walkSec", JsonValue::makeNumber(candidate.walkSec));

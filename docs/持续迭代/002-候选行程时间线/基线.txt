@@ -1,0 +1,14 @@
+hetin-landu 锦岚中心 → 鹤汀机场二号航站楼 at 28800: durations [2973, 3835, 3868]
+  duration=2973 arrival=31773 last alight=31773
+  duration=3835 arrival=32635 last alight=32635
+  duration=3868 arrival=32668 last alight=34219
+hetin-landu 锦岚中心 → 鹤汀机场二号航站楼 at 43200: durations [3078, 3977.5, 4020.5]
+  duration=3078 arrival=46278 last alight=46278
+  duration=3977.5 arrival=47177.5 last alight=47177.5
+  duration=4020.5 arrival=47220.5 last alight=48771.5
+hetin-landu 风梳镇 → 临川东站 at 28800: durations [3502, 3862, 3896.5]
+  duration=3502 arrival=32302 last alight=32302
+  duration=3862 arrival=32662 last alight=32662
+  duration=3896.5 arrival=32696.5 last alight=32696.5
+demo West → South at 86340: durations [450]
+  duration=450 arrival=86790 last alight=86790

@@ -79,6 +79,19 @@ void testCandidates() {
         CHECK(candidates[i].totalSec > 0.0);
         CHECK(candidates[i].rideSec > 0.0);
         CHECK(!candidates[i].journey.legs.empty());
+        const auto& route = candidates[i];
+        CHECK(route.journey.arriveTime == route.journey.departTime + route.totalSec);
+        double ride = 0.0;
+        double previous = route.journey.departTime;
+        for (std::size_t j = 0; j < route.journey.legs.size(); ++j) {
+            const auto& leg = route.journey.legs[j];
+            CHECK(leg.boardTime >= previous);
+            CHECK(leg.alightTime >= leg.boardTime);
+            ride += leg.alightTime - leg.boardTime;
+            previous = leg.alightTime;
+        }
+        CHECK(previous == route.journey.arriveTime);
+        CHECK(ride == route.rideSec);
     }
 
     // 起点等于终点时没有候选。

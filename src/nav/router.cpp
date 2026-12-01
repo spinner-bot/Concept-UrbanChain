@@ -258,6 +258,7 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
     if (!journey.found || journey.legs.empty()) {
         return false;
     }
+    out->journey = journey;
     const Map& map = network.map();
     double time = departTimeSec;
     double ride = 0.0;
@@ -265,7 +266,7 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
     double distance = 0.0;
     int previousLine = -1;
     for (std::size_t i = 0; i < journey.legs.size(); ++i) {
-        const JourneyLeg& leg = journey.legs[i];
+        JourneyLeg& leg = out->journey.legs[i];
         const Line* line = network.line(leg.line);
         if (line == nullptr) {
             return false;
@@ -281,6 +282,7 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
             return false;
         }
         time += headway * 0.5;
+        leg.boardTime = time;
 
         const int fromPosition = stationPosition(*line, leg.fromStation);
         const int toPosition = stationPosition(*line, leg.toStation);
@@ -305,9 +307,10 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
         }
         ride += legRide;
         time += legRide;
+        leg.alightTime = time;
         previousLine = leg.line;
     }
-    out->journey = journey;
+    out->journey.arriveTime = time;
     out->totalSec = time - departTimeSec;
     out->rideSec = ride;
     out->walkSec = walk;

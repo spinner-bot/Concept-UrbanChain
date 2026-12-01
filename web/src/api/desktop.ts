@@ -99,6 +99,19 @@ export interface PlanMetrics {
   score: number
 }
 
+export interface ComparedNetwork {
+  lineCount: number
+  coveredStations: number
+  buildCost: number
+  unreachablePairs: number
+  travelSec: number | null
+}
+
+export interface PlanComparison {
+  existing: ComparedNetwork
+  proposed: ComparedNetwork
+}
+
 export interface RouteLeg {
   line: number
   fromStation: number
@@ -130,6 +143,8 @@ export interface SidecarResponse {
   state?: WorkspaceState
   document?: CityDocument
   metrics?: PlanMetrics
+  proposalId?: string
+  comparison?: PlanComparison
   routes?: RouteOption[]
   preview?: boolean
 }

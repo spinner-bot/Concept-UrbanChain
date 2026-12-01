@@ -204,6 +204,37 @@ JsonValue lineToJson(const Network& network, int index) {
     return value;
 }
 
+uc::plan::PlanRequest planningRequest(const JsonValue& request, const char* defaultSpeed) {
+    uc::plan::PlanRequest planRequest;
+    planRequest.maxLines = intField(request, "maxLines", 12);
+    planRequest.clusters = intField(request, "clusters", 1);
+    planRequest.seed = intField(request, "seed", 1);
+    planRequest.speed = stringField(request, "speed", defaultSpeed);
+    planRequest.minLineStations = intField(request, "minLineStations", 2);
+    planRequest.localSearch = boolField(request, "localSearch", true);
+    planRequest.corridorCandidates = boolField(request, "corridorCandidates", true);
+    planRequest.minCoverage = numberField(request, "minCoverage", 0.8);
+    return planRequest;
+}
+
+JsonValue planningMetrics(const uc::plan::PlanOutcome& outcome) {
+    JsonValue metrics = JsonValue::makeObject();
+    metrics.set("lines", JsonValue::makeNumber(static_cast<double>(outcome.lines.size())));
+    metrics.set("coveredStations",
+                JsonValue::makeNumber(outcome.metrics.coveredStations));
+    metrics.set("r1", JsonValue::makeNumber(outcome.metrics.r1));
+    metrics.set("r2", JsonValue::makeNumber(outcome.metrics.r2));
+    metrics.set("r3", JsonValue::makeNumber(outcome.metrics.r3));
+    metrics.set("r4", JsonValue::makeNumber(outcome.metrics.r4));
+    metrics.set("r5", JsonValue::makeNumber(outcome.metrics.r5));
+    metrics.set("r6", JsonValue::makeNumber(outcome.metrics.r6));
+    metrics.set("elapsedMs", JsonValue::makeNumber(static_cast<double>(outcome.elapsedMs)));
+    metrics.set("steps", JsonValue::makeNumber(outcome.steps));
+    metrics.set("localMoves", JsonValue::makeNumber(outcome.localMoves));
+    metrics.set("score", JsonValue::makeNumber(outcome.score));
+    return metrics;
+}
+
 JsonValue documentJson(const CitySession& session) {
     const Network& network = session.network();
     JsonValue doc = JsonValue::makeObject();
@@ -803,15 +834,7 @@ int main(int argc, char** argv) {
             continue;
         }
         if (type == "planPreview") {
-            uc::plan::PlanRequest planRequest;
-            planRequest.maxLines = intField(request, "maxLines", 12);
-            planRequest.clusters = intField(request, "clusters", 1);
-            planRequest.seed = intField(request, "seed", 1);
-            planRequest.speed = stringField(request, "speed", "fast");
-            planRequest.minLineStations = intField(request, "minLineStations", 2);
-            planRequest.localSearch = boolField(request, "localSearch", true);
-            planRequest.corridorCandidates = boolField(request, "corridorCandidates", true);
-            planRequest.minCoverage = numberField(request, "minCoverage", 0.8);
+            const auto planRequest = planningRequest(request, "fast");
 
             uc::plan::PlanOutcome outcome;
             if (!uc::plan::runPlanning(session.network().map(), planRequest, &outcome,
@@ -826,21 +849,7 @@ int main(int argc, char** argv) {
             for (std::size_t i = 0; i < previewLines.size(); ++i) {
                 previewNetwork.addLine(previewLines[i]);
             }
-            JsonValue metrics = JsonValue::makeObject();
-            metrics.set("lines", JsonValue::makeNumber(static_cast<double>(previewLines.size())));
-            metrics.set("coveredStations",
-                        JsonValue::makeNumber(outcome.metrics.coveredStations));
-            metrics.set("r1", JsonValue::makeNumber(outcome.metrics.r1));
-            metrics.set("r2", JsonValue::makeNumber(outcome.metrics.r2));
-            metrics.set("r3", JsonValue::makeNumber(outcome.metrics.r3));
-            metrics.set("r4", JsonValue::makeNumber(outcome.metrics.r4));
-            metrics.set("r5", JsonValue::makeNumber(outcome.metrics.r5));
-            metrics.set("r6", JsonValue::makeNumber(outcome.metrics.r6));
-            metrics.set("elapsedMs",
-                        JsonValue::makeNumber(static_cast<double>(outcome.elapsedMs)));
-            metrics.set("steps", JsonValue::makeNumber(outcome.steps));
-            metrics.set("localMoves", JsonValue::makeNumber(outcome.localMoves));
-            metrics.set("score", JsonValue::makeNumber(outcome.score));
+            JsonValue metrics = planningMetrics(outcome);
 
             JsonValue root = JsonValue::makeObject();
             root.set("id", JsonValue::makeNumber(id));
@@ -868,15 +877,7 @@ int main(int argc, char** argv) {
             continue;
         }
         if (type == "plan") {
-            uc::plan::PlanRequest planRequest;
-            planRequest.maxLines = intField(request, "maxLines", 12);
-            planRequest.clusters = intField(request, "clusters", 1);
-            planRequest.seed = intField(request, "seed", 1);
-            planRequest.speed = stringField(request, "speed", "balanced");
-            planRequest.minLineStations = intField(request, "minLineStations", 2);
-            planRequest.localSearch = boolField(request, "localSearch", true);
-            planRequest.corridorCandidates = boolField(request, "corridorCandidates", true);
-            planRequest.minCoverage = numberField(request, "minCoverage", 0.8);
+            const auto planRequest = planningRequest(request, "balanced");
 
             uc::plan::PlanOutcome outcome;
             if (!uc::plan::runPlanning(session.network().map(), planRequest, &outcome,
@@ -884,26 +885,13 @@ int main(int argc, char** argv) {
                 responder.fail(error);
                 continue;
             }
-            const std::size_t plannedLines = outcome.lines.size();
+            JsonValue metrics = planningMetrics(outcome);
             if (!session.editor().setLines(static_cast<uc::DynamicArray<Line>&&>(outcome.lines),
                                            &error)) {
                 responder.fail(error);
                 continue;
             }
-            JsonValue metrics = JsonValue::makeObject();
-            metrics.set("lines", JsonValue::makeNumber(static_cast<double>(plannedLines)));
-            metrics.set("coveredStations",
-                        JsonValue::makeNumber(outcome.metrics.coveredStations));
-            metrics.set("r1", JsonValue::makeNumber(outcome.metrics.r1));
-            metrics.set("r2", JsonValue::makeNumber(outcome.metrics.r2));
-            metrics.set("r3", JsonValue::makeNumber(outcome.metrics.r3));
-            metrics.set("r4", JsonValue::makeNumber(outcome.metrics.r4));
-            metrics.set("r5", JsonValue::makeNumber(outcome.metrics.r5));
-            metrics.set("r6", JsonValue::makeNumber(outcome.metrics.r6));
-            metrics.set("elapsedMs", JsonValue::makeNumber(static_cast<double>(outcome.elapsedMs)));
-            metrics.set("steps", JsonValue::makeNumber(outcome.steps));
-            metrics.set("localMoves", JsonValue::makeNumber(outcome.localMoves));
-            metrics.set("score", JsonValue::makeNumber(outcome.score));
+
 
             JsonValue root = JsonValue::makeObject();
             root.set("id", JsonValue::makeNumber(id));

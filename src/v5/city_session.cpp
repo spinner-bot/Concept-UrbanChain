@@ -7,6 +7,26 @@
 
 namespace uc {
 namespace v5 {
+namespace {
+
+std::filesystem::path directoryPath(const std::filesystem::path& path) {
+    std::error_code ec;
+    auto absolute = std::filesystem::absolute(path, ec);
+    if (ec) absolute = path;
+    if (absolute.has_relative_path() && !absolute.has_filename()) absolute = absolute.parent_path();
+    return absolute;
+}
+
+bool refersToSource(const std::filesystem::path& target, const std::filesystem::path& source) {
+    if (source.empty()) return false;
+    if (target == source) return true;
+    std::error_code ec;
+    const bool same = std::filesystem::equivalent(target, source, ec);
+    // A removed source can no longer be compared by file identity.
+    return ec ? target.lexically_normal() == source.lexically_normal() : same;
+}
+
+}  // namespace
 
 bool CitySession::newCity(const std::string& id, const std::string& name) {
     sourceDirectory_.clear();
@@ -36,7 +56,7 @@ bool CitySession::loadDirectory(const std::string& directory, std::string* error
         return false;
     }
     adopt(std::move(network), meta, meta.nearestX);
-    sourceDirectory_ = std::filesystem::u8path(directory).lexically_normal();
+    sourceDirectory_ = directoryPath(std::filesystem::u8path(directory));
     sourceFiles_ = std::move(files);
     return true;
 }
@@ -46,10 +66,8 @@ bool CitySession::saveDirectory(const std::string& directory, std::string* error
     saved.stationCount = network().map().stationCount();
     saved.lineCount = static_cast<int>(network().lines().size());
     if (saved.id.empty()) saved.id = "city";
-    const auto path = std::filesystem::u8path(directory).lexically_normal();
-    std::error_code ec;
-    const bool original = !sourceDirectory_.empty() &&
-        (path == sourceDirectory_ || std::filesystem::equivalent(path, sourceDirectory_, ec));
+    const auto path = directoryPath(std::filesystem::u8path(directory));
+    const bool original = refersToSource(path, sourceDirectory_);
     if (!saveCity(directory, network(), saved, error, original ? &sourceFiles_ : nullptr,
                   &sourceFiles_, newOnly && !original)) return false;
     sourceDirectory_ = path;
@@ -141,7 +159,7 @@ bool CitySession::saveLibraryCopy(const std::string& library, std::string base, 
             fs::remove(directory, ec);
             return false;
         }
-        sourceDirectory_ = directory.lexically_normal();
+        sourceDirectory_ = directoryPath(directory);
         meta() = std::move(imported);
         meta().stationCount = network().map().stationCount();
         meta().lineCount = static_cast<int>(network().lines().size());

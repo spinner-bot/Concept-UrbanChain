@@ -57,6 +57,7 @@ def check(exe, root):
         assert two("saveCity",ok=False,path=copy)["error"] == CONFLICT and network.read_bytes() == after
         network.write_bytes(before)
         two("saveCity",path=copy)
+        two("loadCity",path=str(copy)+"/")
         # Loading a missing city must not change the base of the last successful load.
         two("loadCity",ok=False,path=root/"missing")
         moved = root/"moved"

@@ -2,6 +2,7 @@
 #include "v5/city_directory.h"
 
 #include <filesystem>
+#include <fstream>
 #include <utility>
 
 namespace uc {
@@ -75,7 +76,7 @@ bool CitySession::importLegacy(const std::string& mapPath, const std::string& li
 }
 
 bool CitySession::saveNewLibraryCopy(const std::string& library, const std::string& sourcePath,
-                                     std::string* error) {
+                                     std::string* error, const std::string& recoveryKey) {
     namespace fs = std::filesystem;
     const fs::path root = fs::u8path(library);
     std::error_code ec;
@@ -84,13 +85,23 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
         if (error) *error = "cannot open city library: " + ec.message();
         return false;
     }
+    if (recoveryKey.find_first_not_of("0123456789abcdef") != std::string::npos) {
+        if (error) *error = "invalid recovery key";
+        return false;
+    }
     std::string base = fs::u8path(sourcePath).stem().u8string();
     if (base.empty() || base == "." || base == "..") base = "city";
     for (unsigned long long copy = 1; ; ++copy) {
         const std::string id = copy == 1 ? base : base + " (" + std::to_string(copy) + ")";
         const fs::path directory = root / fs::u8path(id);
-        if (!fs::create_directory(directory, ec)) {
-            if (!ec || ec == std::errc::file_exists) continue;
+        const fs::path receipt = directory / (".uc-recovered-" + recoveryKey);
+        const bool created = fs::create_directory(directory, ec);
+        if (!created && (!ec || ec == std::errc::file_exists)) {
+            // An interrupted restore may already have published this independent copy.
+            if (recoveryKey.empty() || !fs::is_directory(fs::symlink_status(directory, ec)) ||
+                !fs::is_regular_file(fs::symlink_status(receipt, ec))) continue;
+            if (fs::exists(directory / "manifest.json", ec)) return loadDirectory(directory.u8string(), error);
+        } else if (!created) {
             if (ec == std::errc::filename_too_long && base != "city") {
                 base = "city";
                 continue;
@@ -98,12 +109,22 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
             if (error) *error = "cannot create imported city: " + ec.message();
             return false;
         }
+        if (created && !recoveryKey.empty()) {
+            std::ofstream marker(receipt, std::ios::binary);
+            marker.close();
+            if (!marker) {
+                if (error) *error = "cannot reserve recovered city";
+                fs::remove(directory, ec);
+                return false;
+            }
+        }
         CityMeta imported = meta_;
         imported.id = id;
         if (imported.name.empty()) imported.name = base;
         imported.nearestX = nearestX_;
         if (!saveCity(directory.u8string(), network(), imported, error)) {
             // The publisher owns rollback. Release our newly reserved empty library slot.
+            if (!recoveryKey.empty()) fs::remove(receipt, ec);
             fs::remove(directory / cityLockName, ec);
             fs::remove(directory, ec);
             return false;

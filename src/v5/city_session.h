@@ -33,7 +33,7 @@ public:
                       std::string* error);
     // 将已经读入的城市作为新副本保存；sourcePath 仅用于选取目录名。
     bool saveNewLibraryCopy(const std::string& library, const std::string& sourcePath,
-                            std::string* error);
+                            std::string* error, const std::string& recoveryKey = {});
 
     // 创建站点并按当前 nearestX 自动连边（单步撤销）。
     Index addStation(const std::string& name, double x, double y, std::string* error);

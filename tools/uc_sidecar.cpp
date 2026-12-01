@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <cstdio>
 #include <filesystem>
 #include <iostream>
@@ -174,6 +175,37 @@ JsonValue elementToJson(const uc::BackgroundFeature& element) {
     }
     value.set("points", points);
     return value;
+}
+
+JsonValue passengerConnectivity(const Network& network) {
+    struct Group {
+        JsonValue stations = JsonValue::makeArray();
+        JsonValue lines = JsonValue::makeArray();
+    };
+    const auto components = uc::passengerComponents(network);
+    std::map<Index, Group> groups;
+    JsonValue unserved = JsonValue::makeArray();
+    for (Index i = 0; i < network.map().stationCount(); ++i) {
+        auto& members = components[i] == uc::kInvalidIndex ? unserved : groups[components[i]].stations;
+        members.push(JsonValue::makeString(network.map().station(i).id));
+    }
+    for (std::size_t i = 0; i < network.lines().size(); ++i) {
+        const auto& line = network.lines()[i];
+        if (line.stationCount() >= 2) {
+            groups.at(components[line.stations().front()]).lines.push(JsonValue::makeNumber(i));
+        }
+    }
+    JsonValue rows = JsonValue::makeArray();
+    for (auto& entry : groups) {
+        JsonValue row = JsonValue::makeObject();
+        row.set("stations", std::move(entry.second.stations));
+        row.set("lines", std::move(entry.second.lines));
+        rows.push(std::move(row));
+    }
+    JsonValue report = JsonValue::makeObject();
+    report.set("groups", std::move(rows));
+    report.set("unserved", std::move(unserved));
+    return report;
 }
 
 JsonValue stationToJson(const Network& network, Index index) {
@@ -1331,6 +1363,14 @@ int main(int argc, char** argv) {
             root.set("state", stateJson(session));
             root.set("document", documentJson(session));
             std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
+        if (type == "passengerConnectivity") {
+            JsonValue reply = JsonValue::makeObject();
+            reply.set("id", JsonValue::makeNumber(id));
+            reply.set("ok", JsonValue::makeBool(true));
+            reply.set("connectivity", passengerConnectivity(session.network()));
+            std::cout << uc::v5::jsonToString(reply) << std::endl;
             continue;
         }
         if (type == "stationReach") {

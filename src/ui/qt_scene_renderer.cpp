@@ -3,6 +3,7 @@
 #include <QBrush>
 #include <QColor>
 #include <QFont>
+#include <QFontMetricsF>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
@@ -44,6 +45,7 @@ void QtSceneRenderer::paint(QPainter* painter, const scene::SceneSnapshot& snaps
     }
     const QTransform world = painter->worldTransform();
     const double scale = std::max(0.0001, std::sqrt(std::fabs(world.determinant())));
+    const QFont defaultFont = painter->font();
 
     // 主城市区域裁剪，供道路/河流/海岸使用。
     QPainterPath regionClip;
@@ -111,12 +113,26 @@ void QtSceneRenderer::paint(QPainter* painter, const scene::SceneSnapshot& snaps
             }
 
             if (primitive.kind == scene::PrimitiveKind::Text) {
-                QFont font = painter->font();
-                font.setPixelSize(std::max(1, static_cast<int>(std::lround(9.0 / scale))));
-                font.setBold(style.bold);
+                QFont font = defaultFont;
+                const bool station = primitive.semanticKind == scene::SemanticKind::Station;
+                const int size = primitive.font.sizePx > 0 ? primitive.font.sizePx : (station ? 14 : 9);
+                font.setPixelSize(std::max(1, static_cast<int>(std::lround(size / scale))));
+                if (!primitive.font.family.empty()) {
+                    font.setFamily(QString::fromStdString(primitive.font.family));
+                }
+                if (primitive.font.weight > 0) {
+                    font.setWeight(static_cast<QFont::Weight>(primitive.font.weight));
+                } else {
+                    font.setBold(style.bold || station);
+                }
                 painter->setFont(font);
                 painter->setPen(style.hasColor ? fromRgb(style.color) : QColor("#111827"));
-                painter->drawText(QPointF(primitive.textPosition.x, primitive.textPosition.y),
+                QPointF position(primitive.textPosition.x, primitive.textPosition.y);
+                if (station) {
+                    const QFontMetricsF metrics(font);
+                    position += QPointF(12.0 / scale, (metrics.ascent() - metrics.descent()) / 2);
+                }
+                painter->drawText(position,
                                   QString::fromUtf8(primitive.text.c_str()));
                 continue;
             }

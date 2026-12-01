@@ -153,6 +153,11 @@ std::string sceneToJson(const SceneSnapshot& snapshot) {
                 out << ',';
                 writeNumber(out, primitive.textPosition.y);
                 out << ']';
+                if (!primitive.font.empty()) {
+                    out << ",\"font\":{\"family\":\"" << escapeJson(primitive.font.family)
+                        << "\",\"sizePx\":" << primitive.font.sizePx
+                        << ",\"weight\":" << primitive.font.weight << '}';
+                }
             }
             if (primitive.screenSpace) {
                 out << ",\"screenSpace\":true";

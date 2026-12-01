@@ -985,11 +985,6 @@ int main(int argc, char** argv) {
         }
         if (type == "saveConflictCopy") {
             const auto library = stringField(request, "library", "");
-            std::error_code fsError;
-            if (library.empty() || !std::filesystem::is_directory(std::filesystem::u8path(library), fsError)) {
-                responder.fail("city library unavailable");
-                continue;
-            }
             if (!session.saveConflictCopy(library, stringField(request, "suffix", " (Copy)"), &error)) {
                 responder.fail(error);
                 continue;

@@ -74,6 +74,12 @@ bool CitySession::importLegacy(const std::string& mapPath, const std::string& li
 
 bool CitySession::saveNewLibraryCopy(const std::string& library, const std::string& sourcePath,
                                      std::string* error, const std::string& recoveryKey) {
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(library), ec);
+    if (ec) {
+        if (error) *error = "cannot open city library: " + ec.message();
+        return false;
+    }
     return saveLibraryCopy(library, std::filesystem::u8path(sourcePath).stem().u8string(),
                            meta().name, error, recoveryKey);
 }
@@ -89,9 +95,8 @@ bool CitySession::saveLibraryCopy(const std::string& library, std::string base, 
     namespace fs = std::filesystem;
     const fs::path root = fs::u8path(library);
     std::error_code ec;
-    fs::create_directories(root, ec);
-    if (ec) {
-        if (error) *error = "cannot open city library: " + ec.message();
+    if (!fs::is_directory(root, ec)) {
+        if (error) *error = "city library unavailable";
         return false;
     }
     if (recoveryKey.find_first_not_of("0123456789abcdef") != std::string::npos) {

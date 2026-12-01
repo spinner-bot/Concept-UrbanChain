@@ -85,12 +85,9 @@ def race(exe, root):
             call("loadCity",path=city)
             call("command",command=dict(op="renameLine",line=0,value=name))
             barrier.wait(timeout=30)
-            # This request has a nondeterministic expected result.
-            try:
-                call("saveCity",path=city)
-            except AssertionError as error:
-                assert error.args == (("saveCity",CONFLICT),), error
-                assert call("document")["state"]["dirty"]
+            reply = call("saveCity",ok=None,path=city)
+            if not reply["ok"]:
+                assert reply["error"] == CONFLICT and reply["state"]["dirty"]
                 return None
             return name
     with ThreadPoolExecutor(2) as pool:

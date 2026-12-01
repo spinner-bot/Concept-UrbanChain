@@ -1,0 +1,2 @@
+96-byte write limit: response ok = False original intact = True bytes after export = 515
+First export, replacement, retry, directory preservation, concurrent publication and staging cleanup passed.

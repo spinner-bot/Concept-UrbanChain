@@ -1,9 +1,30 @@
 {
   "schemaVersion": 1,
-  "current": "5.17.0",
+  "current": "5.18.0",
   "updatedAt": "2026-12-02",
   "historyStart": "5.0.0",
   "versions": [
+    {
+      "version": "5.18.0",
+      "date": "2026-12-02",
+      "channel": "stable",
+      "title": "调整既有线路站序并保留区间时间",
+      "user": {
+        "summary": "在规划面板修改既有线路的停站顺序，应用前核对每段时间与连通情况。",
+        "highlights": [
+          "移动或移出停靠站、插入已有车站，或一键反转整条线路。",
+          "保留仍相邻站对的双向运行时间，在预览内查看新段的默认秒数和缺少的连边。",
+          "一次撤销整组改线，重做后可保存并重开。"
+        ]
+      },
+      "developer": {
+        "summary": "站序预览与提交共用区间匹配规则，基于站点身份与原线路校验过期的编辑。",
+        "highlights": [
+          "sectionTimesForStops 同时供 Editor、Qt 线路表和预览协议使用，同序提交保留重做。",
+          "previewLineStops 只读，applyLineStops 在最终写入前复核原线路、站点创建标识及相邻连边。"
+        ]
+      }
+    },
     {
       "version": "5.17.0",
       "date": "2026-12-02",

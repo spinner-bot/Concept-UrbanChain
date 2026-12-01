@@ -1,0 +1,19 @@
+Published 5.17.0: [90, 240] s became [120, 120] s after reversal, changing both directions from 360 to 270 s aboard. Resubmitting the original station order also reset both times and dirtied the document. Source city hashes stayed unchanged.
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2180471 comm="/work/UrbanChain-running-times/unpacked-final/Conc" label="unconfined")
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2180479 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2180484 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2180479 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2180499): WARNING **: 20:58:48.236: error: Could not connect: No such file or directory
+
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2180479): WARNING **: 20:58:48.254: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][98940.275901] pw.context   | [       context.c:  115 try_load_conf()] 0x561b5514b970: can't load config client.conf: No such file or directory
+[E][98940.275922] pw.context   | [       context.c:  282 pw_context_new()] 0x561b5514b970: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2180479): WARNING **: 20:58:48.263: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2180466]: [session uid=1000 pid=2180466] Successfully activated service 'org.freedesktop.portal.Desktop'
+Existing line in the real desktop: ['1. 山门', '2. 书院', '3. 西渡'] Available controls: ['编辑运行时间', '编辑时段', '删除线路']

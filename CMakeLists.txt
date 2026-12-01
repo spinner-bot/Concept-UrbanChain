@@ -146,6 +146,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME uc_plan_session
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plan_session.py"
                 "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_package_export
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_export.py"
+                "$<TARGET_FILE:uc_sidecar>")
     add_test(NAME uc_library_import
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/library_import.py"
                 "$<TARGET_FILE:uc_sidecar>")

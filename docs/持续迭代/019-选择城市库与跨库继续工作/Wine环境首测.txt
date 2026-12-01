@@ -1,0 +1,17 @@
+wine: '/tmp' is not owned by you, refusing to create a configuration directory there
+Traceback (most recent call last):
+  File "/work/UrbanChain-libraries/tests/savepoint_history.py", line 127, in <module>
+    check(sys.argv[1],Path(temp))
+  File "/work/UrbanChain-libraries/tests/savepoint_history.py", line 28, in check_history
+    with session(exe,drafts) as (_,call):
+  File "/usr/lib/python3.10/contextlib.py", line 135, in __enter__
+    return next(self.gen)
+  File "/work/UrbanChain-libraries/tests/recovery_drafts.py", line 29, in session
+    assert json.loads(process.stdout.readline())["ready"]
+  File "/usr/lib/python3.10/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+  File "/usr/lib/python3.10/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+  File "/usr/lib/python3.10/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

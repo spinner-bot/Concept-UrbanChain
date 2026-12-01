@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "plan/demand.h"
+#include "plan/evaluator.h"
 #include "plan/search.h"
 #include "plan/weights.h"
 
@@ -57,7 +58,7 @@ std::uint32_t lineColor(int index) {
 }  // namespace
 
 bool runPlanning(const Map& map, const PlanRequest& request, PlanOutcome* outcome,
-                 std::string* error) {
+                 std::string* error, const DynamicArray<Line>* existingLines) {
     if (outcome == nullptr) {
         if (error != nullptr) {
             *error = "null outcome";
@@ -132,6 +133,17 @@ bool runPlanning(const Map& map, const PlanRequest& request, PlanOutcome* outcom
         outcome->lines.push_back(static_cast<Line&&>(line));
     }
     outcome->metrics = plan.metrics;
+    outcome->comparison.reset();
+    if (existingLines) {
+        // 对照面板分别报告不可达站对与可达行程的用时；空网也能参与对照。
+        EvalParams comparisonParams = evalParams;
+        comparisonParams.connectivity = ConnectivityRequirement::None;
+        comparisonParams.unreachable = UnreachablePolicy::Exclude;
+        outcome->comparison = PlanComparison{
+            evaluate(map, *existingLines, weights, demand, comparisonParams),
+            evaluate(map, outcome->lines, weights, demand, comparisonParams),
+        };
+    }
     outcome->steps = plan.steps;
     outcome->localMoves = plan.localMoves;
     outcome->elapsedMs = static_cast<long long>(plan.elapsedMs);

@@ -36,12 +36,13 @@ import {
   listCities,
   loadCity,
   newCity,
-  runPlan,
+  request,
   saveCity,
   sendCommand,
   type CityDocument,
   type ElementMeta,
   type PlanMetrics,
+  type PlanComparison,
   type RouteEndpoint,
   type RouteOption,
   type SidecarResponse,
@@ -80,6 +81,9 @@ const loading = ref(true)
 const busy = ref(false)
 const planOpen = ref(false)
 const planRunning = ref(false)
+const proposal = ref<{ id: string; comparison: PlanComparison; metrics: PlanMetrics } | null>(null)
+const planError = ref('')
+let planGeneration = 0
 const errorMessage = ref('')
 const statusText = ref('')
 let unlistenClose: (() => void) | null = null
@@ -297,6 +301,7 @@ async function run(
   if (!desktop) return null
   try {
     const response = await sendCommand(name, fields)
+    if (response.ok) metrics.value = null
     applyResponse(response)
     return response
   } catch (error) {
@@ -307,6 +312,8 @@ async function run(
 }
 
 async function bootstrap() {
+  closePlanner()
+  metrics.value = null
   loading.value = true
   errorMessage.value = ''
   resetRouteResults()
@@ -758,33 +765,77 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
   }
 }
 
+function closePlanner() {
+  ++planGeneration
+  if (proposal.value) {
+    void request({ type: 'discardPlan', proposalId: proposal.value.id }).catch(() => {})
+    statusText.value = t('已保留现有线网')
+  }
+  proposal.value = null
+  planError.value = ''
+  planOpen.value = false
+  planRunning.value = false
+  busy.value = false
+}
+
 async function runPlanner(options: PlanOptions) {
+  const generation = ++planGeneration
+  planError.value = ''
   clearLinePreview()
   planRunning.value = true
   busy.value = true
   statusText.value = t('自动规划中')
   try {
-    const response = await runPlan({
-      speed: options.speed,
-      maxLines: options.maxLines,
-      clusters: options.clusters,
-      minCoverage: options.minCoverage,
-    })
-    if (applyResponse(response)) {
-      selection.value = null
-      navRoutes.value = []
-      navActive.value = -1
-      statusText.value = response.metrics
-        ? `${t('规划完成')} · ${response.metrics.lines} · ${Math.round(response.metrics.elapsedMs)} ms`
-        : t('规划完成')
+    const response = await request({ type: 'preparePlan', ...options })
+    if (generation !== planGeneration) return
+    if (!response.ok || !response.proposalId || !response.comparison || !response.metrics) {
+      const message = response.error === 'no feasible plan proposal'
+        ? t('未生成可用线网，请调整规划参数。')
+        : response.error?.includes('unknown request type')
+          ? t('请更新桌面核心以比较规划方案。')
+          : response.error ?? t('规划失败')
+      throw new Error(message)
     }
+    proposal.value = { id: response.proposalId, comparison: response.comparison, metrics: response.metrics }
+    statusText.value = t('候选线网已就绪')
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-    statusText.value = errorMessage.value
+    if (generation === planGeneration) {
+      planError.value = error instanceof Error ? error.message : String(error)
+      statusText.value = planError.value
+    }
   } finally {
-    planRunning.value = false
-    busy.value = false
+    if (generation === planGeneration) {
+      planRunning.value = false
+      busy.value = false
+    }
+  }
+}
+
+async function acceptPlan() {
+  const selected = proposal.value
+  if (!selected || planRunning.value) return
+  const generation = planGeneration
+  planRunning.value = true
+  busy.value = true
+  try {
+    const response = await request({ type: 'applyPlan', proposalId: selected.id })
+    if (generation !== planGeneration) return
+    if (!response.ok) throw new Error(response.error === 'stale plan proposal'
+      ? t('城市已变化，请重新计算候选。') : response.error)
+    applyResponse(response)
+    metrics.value = selected.metrics
+    selection.value = null
+    resetRouteResults()
+    statusText.value = t('已采用候选线网')
     planOpen.value = false
+  } catch (error) {
+    if (generation === planGeneration) planError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    if (generation === planGeneration) {
+      proposal.value = null
+      planRunning.value = false
+      busy.value = false
+    }
   }
 }
 
@@ -937,7 +988,7 @@ function runAction(action: { run: () => void }) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (settingsOpen.value) return
+  if (settingsOpen.value || planOpen.value) return
   const target = event.target as HTMLElement | null
   const editing =
     target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT'
@@ -1049,6 +1100,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  closePlanner()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
   if (unlistenClose) unlistenClose()
@@ -1071,7 +1123,8 @@ onBeforeUnmount(() => {
         <RouterLink to="/">{{ t('城市库') }}</RouterLink>
         <span>/</span>
         <b>{{ cityName }}</b>
-        <span v-if="state?.dirty" class="dirty-dot" ":title="t('有未保存修改')" />
+        <span v-if="state?.dirty" class="dirty-dot" role="img"
+          :title="t('有未保存修改')" :aria-label="t('有未保存修改')" />
       </div>
       <div class="mode-tabs">
         <button
@@ -1251,7 +1304,7 @@ onBeforeUnmount(() => {
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
       <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.2.0</b>
+      <b>v5.3.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
@@ -1259,10 +1312,13 @@ onBeforeUnmount(() => {
     <PlanDialog
       :open="planOpen"
       :busy="planRunning"
+      :comparison="proposal?.comparison ?? null"
+      :error="planError"
       :station-count="document?.stations.length ?? 0"
       :nearest-x="state?.nearestX ?? 0"
       :advanced="advanced"
-      @close="planOpen = false"
+      @close="closePlanner"
+      @accept="acceptPlan"
       @run="runPlanner"
     />
 

@@ -132,7 +132,19 @@ def verify(binary, temp, output):
         assert js("""return Array.from(document.querySelectorAll('.line-times input,.time-actions button')).every(e=>{
            const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && e.scrollWidth<=e.clientWidth+2})""")
         capture.screenshot(output/'英文窄窗区间调时.png')
+        fill(js,2,'131')
+        # A queued edit has reached the core; the form still shows the previous document.
+        source = core(js,type='document')['document']['lines'][0]
+        peer = core(js,type='command',command=dict(op='setLineTimes',line=0,expectedLine=source,
+                        dwellSec=source['dwellSec'],segmentRunSec=[0,200.5]))
+        assert peer['ok']
+        click(js,'.time-actions .apply')
+        wait_for(lambda: 'line has changed' in read(js,'.line-times [role=status]'),'Stale form did not refresh')
+        assert form(js)==['7.25','0','200.5']
         click(js,'.time-actions button[type=button]')
+        click(js,'button[title*="Ctrl+Z"]')
+        wait_for(lambda: not js("return !!document.querySelector('.dirty-dot')"),'Stale edit added an undo step')
+        assert core(js,type='document')['document']==expected
         close(js)
     print('Two real desktop launches: saw both named original sections, cancelled, applied zero and fractional seconds, preserved selection on undo/redo, confirmed seven to four minutes in navigation and a 171-second gain against the pinned baseline. Saved and reopened exact durations, checked keyboard return and English at the 1000px desktop minimum.',flush=True)
 

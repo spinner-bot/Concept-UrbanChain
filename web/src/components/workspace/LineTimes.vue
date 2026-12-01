@@ -56,6 +56,9 @@ async function apply() {
       line: props.line.index, expectedLine: draft.value.source, ...parsed.value,
     })) {
       await close()
+    } else if (draft.value && JSON.stringify(draft.value.source) !== JSON.stringify(original.value)) {
+      feedback.value = '线路数据已变化，请重新打开运行时间编辑。'
+      await close()
     } else {
       feedback.value = '无法应用运行时间，请检查线路后重试。'
     }

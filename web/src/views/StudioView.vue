@@ -846,6 +846,15 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
   if (!canEdit.value) return false
   clearLinePreview()
   const response = await run(name, fields)
+  if (name === 'setLineTimes' && response && !response.ok && !sessionLost.value) {
+    // A queued edit can change this line between opening the form and applying it.
+    try {
+      const current = await request({ type: 'document' })
+      if (applyResponse(current)) ++documentRevision.value
+    } catch (error) {
+      statusText.value = error instanceof Error ? error.message : String(error)
+    }
+  }
   if (response?.ok) {
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
       selection.value = null

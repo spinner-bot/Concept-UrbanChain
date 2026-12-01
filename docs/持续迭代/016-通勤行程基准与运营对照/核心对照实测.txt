@@ -1,0 +1,3 @@
+Timed batch matches single-route metrics, half-second waits and service diagnostics; document and undo state are unchanged.
+Station rename, delete, same-name/same-number replacement, undo, directory/package round trip and legacy identifiers passed.
+Directed transfer changes: -74.5 and +120 seconds; walking excluded from waiting in both directions.

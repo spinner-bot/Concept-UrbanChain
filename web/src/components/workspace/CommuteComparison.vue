@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 import { ListChecks, Plus, X } from 'lucide-vue-next'
 import { changeBaseline, clockTime, commuteKey, listBaselines, measureCommutes,
   type Baseline, type Measurement, type NamedCommute } from '@/api/commutes'
@@ -72,7 +72,7 @@ async function edit(row: Baseline, replace: boolean) {
   if (replace && (!measurement || measurement.status === 'stationMissing')) return
   saving.value = true
   try {
-    const next = replace ? { ...row, ...names(row), recordedAt: Math.max(Date.now(), row.recordedAt + 1), measurement } : null
+    const next = replace ? { ...row, ...names(row), recordedAt: Math.max(Date.now(), row.recordedAt + 1), measurement: toRaw(measurement) } : null
     await changeBaseline(row, next)
     if (!alive || row.scope !== props.scope) return
     await refresh()

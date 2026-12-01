@@ -157,10 +157,10 @@ watch(() => JSON.stringify(lineEditSource(props.line)), () => {
           </div>
           <label for="insert-station">{{ t('在选中站之后插入') }}</label>
           <div class="insert">
-            <select id="insert-station" v-model="addition" :disabled="saving || !available.length">
+            <span class="station-picker"><select id="insert-station" v-model="addition" :disabled="saving || !available.length">
               <option value="">{{ t(available.length ? '选择已有车站' : '所有车站均已在线路中') }}</option>
               <option v-for="stop in available" :key="stop.id" :value="stop.id">{{ label(stop) }}</option>
-            </select>
+            </select></span>
             <button type="button" :disabled="saving || !addition" @click="insert">{{ t('插入') }}</button>
           </div>
         </div>
@@ -192,6 +192,8 @@ watch(() => JSON.stringify(lineEditSource(props.line)), () => {
 .edit-stops { justify-self: start; font-size: 12px; }
 button:disabled, select:disabled { opacity: .48; cursor: default; }
 .order-dialog { width: min(600px, 92vw); max-height: 88vh; overflow: auto; padding: 0; color: var(--text); background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 12px; font-size: 13px; }
+.order-dialog { color-scheme: dark; }
+:global(html[data-theme="light"]) .order-dialog { color-scheme: light; }
 .order-dialog::backdrop { background: rgb(0 0 0 / .62); }
 header, footer { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
 header { border-bottom: 1px solid var(--border); flex-wrap: wrap; }
@@ -202,10 +204,12 @@ h3, label { font-size: 13px; font-weight: 600; }
 .controls, .review { min-width: 0; }
 .controls { display: grid; align-content: start; gap: 8px; }
 .buttons, .insert { display: flex; flex-wrap: wrap; gap: 5px; }
-.insert select { min-width: 0; flex: 1; }
+.station-picker { position: relative; display: grid; min-width: 0; flex: 1; }
+.station-picker select { appearance: none; padding-inline-end: 21px; }
+.station-picker::after { content: ""; position: absolute; right: 9px; top: 43%; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
 select { width: 100%; padding: 4px; }
 option { background: var(--surface-2); color: var(--text); padding: 4px; }
-option:checked { background: var(--accent-soft); }
+option:checked { background: var(--accent); color: #071e20; -webkit-text-fill-color: #071e20; }
 .review ol { list-style: none; padding: 0; max-height: 40vh; overflow-y: auto; }
 .review p { margin-top: 10px; line-height: 1.5; }
 .review li { border-bottom: 1px solid var(--border); padding: 8px 0; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; }

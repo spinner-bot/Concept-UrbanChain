@@ -63,9 +63,18 @@ def check(exe, root):
         for t in (-1,0.5,86400,True,'08:00'):
             call('stationReach',ok=False,originId=start['id'],departSec=t)
         assert hashes(city)==saved and call('document')['state']==opened['state']
+        edit=call('command',command=dict(op='setLineTimes',line=0,expectedLine=doc['lines'][0],
+                                         dwellSec=0,segmentRunSec=[239.5,0.5]))
+        boundary=compare(call,edit['document'],0,28800)
+        assert boundary['S2']==(300,0) and boundary['S3']==(300.5,0)
+        assert call('document')['state']==edit['state'] and hashes(city)==saved
         changed=change_of_service(call)
-        compare(call,changed,0,28800)
-        print('All-pairs check, fractional waiting, origin excluded, transfer, out-of-service and isolated stations, stale identity, read-only state and a transfer across a headway change passed.')
+        assert compare(call,changed,0,28800)['S4']==(53,2)
+        for depart in (0,86399):
+            cross=compare(call,changed,0,depart)
+            assert cross['S2'][0]>1
+        assert 86399 + cross['S2'][0] > 86400
+        print('All-pairs check, fractional waiting, origin excluded, transfer, out-of-service and isolated stations, stale identity, read-only state exact 300/300.5s, unsaved edits, midnight, and a 53s two-transfer route across a headway change passed.')
 
 
 if __name__=='__main__':

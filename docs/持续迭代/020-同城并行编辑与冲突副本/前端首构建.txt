@@ -1,0 +1,1 @@
+src/i18n/index.ts(429,3): error TS1117: An object literal cannot have multiple properties with the same name.

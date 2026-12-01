@@ -1,0 +1,69 @@
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.2' (uid=1000 pid=2119644 comm="/work/UrbanChain-conflicts/unpacked/Concept-UrbanC" label="unconfined")
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Activating service name='org.freedesktop.portal.Documents' requested by ':1.3' (uid=1000 pid=2119667 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.4' (uid=1000 pid=2119679 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.3' (uid=1000 pid=2119667 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2119701): WARNING **: 20:31:14.400: error: Could not connect: No such file or directory
+
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2119667): WARNING **: 20:31:14.415: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][97286.414749] pw.context   | [       context.c:  115 try_load_conf()] 0x559dc27a0b70: can't load config client.conf: No such file or directory
+[E][97286.414771] pw.context   | [       context.c:  282 pw_context_new()] 0x559dc27a0b70: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2119667): WARNING **: 20:31:14.425: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Successfully activated service 'org.freedesktop.portal.Desktop'
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Activating service name='ca.desrt.dconf' requested by ':1.6' (uid=1000 pid=2119701 comm="/usr/libexec/xdg-desktop-portal-gtk " label="unconfined")
+dbus-daemon[2119623]: [session uid=1000 pid=2119623] Successfully activated service 'ca.desrt.dconf'
+command: windowfocus
+command: key
+command: windowfocus
+command: key
+command: mousemove
+command: click
+command: getwindowgeometry
+command: mousemove
+command: click
+command: windowfocus
+command: key
+command: mousemove
+command: click
+command: getwindowgeometry
+command: mousemove
+command: click
+Native folder dialog cancelled without changes, rejected a city, selected a Unicode/quoted path. Identical IDs stayed separate. Bundled and external packages were found. Another open window saved its new city into the original library.
+command: windowfocus
+command: key
+command: mousemove
+command: click
+command: getwindowgeometry
+command: mousemove
+command: click
+command: windowfocus
+command: key
+command: mousemove
+command: click
+command: getwindowgeometry
+command: mousemove
+command: click
+command: search
+command: getwindowpid
+command: windowfocus
+command: key
+command: mousemove
+command: click
+command: getwindowgeometry
+command: mousemove
+command: click
+Recovered an unsaved edit from the default library into a separate city in the displayed external library, then imported the bundled city into that same library.
+command: windowfocus
+command: key
+command: mousemove
+command: click
+command: getwindowgeometry
+command: mousemove
+command: click
+An inaccessible default library still allowed selection and restart into another library. A failed return to default kept the current catalog and original file.
+Fresh native launches remembered both selected and default locations. Offline save and startup kept the directory absent. Reconnection, retry and per-library resume succeeded. Both original cities retained every file digest.

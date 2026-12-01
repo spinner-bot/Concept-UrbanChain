@@ -1,0 +1,22 @@
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2119642 comm="/work/UrbanChain-conflicts/unpacked/Concept-UrbanC" label="unconfined")
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2119656 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2119665 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2119656 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2119691): WARNING **: 20:31:14.390: error: Could not connect: No such file or directory
+
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2119656): WARNING **: 20:31:14.407: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][97286.407768] pw.context   | [       context.c:  115 try_load_conf()] 0x565073f938b0: can't load config client.conf: No such file or directory
+[E][97286.407789] pw.context   | [       context.c:  282 pw_context_new()] 0x565073f938b0: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2119656): WARNING **: 20:31:14.418: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2119626]: [session uid=1000 pid=2119626] Successfully activated service 'org.freedesktop.portal.Desktop'
+command: key
+command: key
+command: key
+command: key
+Real Tauri release: empty-history shortcut, invalid counts, cancel/confirm and focus, +1 link, save, undo requiring a close guard, redo to savepoint closing without a prompt, second launch, decrease with +0 links, redo preserved on unchanged Apply, English and read-only preview passed.

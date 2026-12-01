@@ -1,0 +1,19 @@
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.1' (uid=1000 pid=2127317 comm="/work/UrbanChain-conflicts/unpacked/Concept-UrbanC" label="unconfined")
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2127331 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2127336 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2127331 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2127352): WARNING **: 20:32:42.363: error: Could not connect: No such file or directory
+
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2127331): WARNING **: 20:32:42.380: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][97374.381644] pw.context   | [       context.c:  115 try_load_conf()] 0x560a6cbfa190: can't load config client.conf: No such file or directory
+[E][97374.381669] pw.context   | [       context.c:  282 pw_context_new()] 0x560a6cbfa190: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2127331): WARNING **: 20:32:42.391: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2127287]: [session uid=1000 pid=2127287] Successfully activated service 'org.freedesktop.portal.Desktop'
+Two packaged windows preserved both line names. Conflict path, cancel focus, undo/redo, leave-and-save, copy failure and retry, occupied folder, copy route and subsequent save verified on disk.
+Fresh launch opened the saved copy and original. Removing a loaded directory raised an English conflict, left the path absent and preserved the normal unsaved close guard.

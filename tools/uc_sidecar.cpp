@@ -1,7 +1,10 @@
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <iostream>
+#include <optional>
 #include <string>
+#include <utility>
 
 #include "core/network.h"
 #include "nav/router.h"
@@ -234,6 +237,22 @@ JsonValue planningMetrics(const uc::plan::PlanOutcome& outcome) {
     metrics.set("score", JsonValue::makeNumber(outcome.score));
     return metrics;
 }
+
+JsonValue comparisonMetrics(const uc::plan::Metrics& metrics) {
+    JsonValue value = JsonValue::makeObject();
+    value.set("lineCount", JsonValue::makeNumber(metrics.lineCount));
+    value.set("coveredStations", JsonValue::makeNumber(metrics.coveredStations));
+    value.set("buildCost", JsonValue::makeNumber(metrics.r2));
+    value.set("unreachablePairs", JsonValue::makeNumber(metrics.unreachablePairs));
+    value.set("travelSec", metrics.reachablePairs > 0 ? JsonValue::makeNumber(metrics.r3)
+                                                      : JsonValue::null());
+    return value;
+}
+
+struct PreparedPlan {
+    std::string token;
+    uc::plan::PlanOutcome outcome;
+};
 
 JsonValue documentJson(const CitySession& session) {
     const Network& network = session.network();
@@ -645,6 +664,9 @@ int main(int argc, char** argv) {
     CitySession session;
     uc::DynamicArray<Line> previewLines;
     bool hasPreview = false;
+    std::optional<PreparedPlan> prepared;
+    const auto sessionId = std::chrono::steady_clock::now().time_since_epoch().count();
+    unsigned long long proposalCount = 0;
     std::string cityPath;
     std::string legacyMap;
     std::string legacyLines;
@@ -696,6 +718,13 @@ int main(int argc, char** argv) {
         const int id = intField(request, "id", 0);
         const std::string type = stringField(request, "type", "");
         Responder responder(id, session);
+
+        // 编辑、替换文档或重算后，旧候选中的站点索引与运营数据可能过期。
+        if (type == "command" || type == "loadCity" || type == "loadSnapshot" ||
+            type == "newCity" || type == "importCuc5" || type == "importLegacy" ||
+            type == "plan" || type == "applyPreview" || type == "preparePlan") {
+            prepared.reset();
+        }
 
         if (type == "quit") {
             break;
@@ -876,13 +905,49 @@ int main(int argc, char** argv) {
             responder.ok("preview applied", true);
             continue;
         }
-        if (type == "plan") {
+        if (type == "applyPlan" || type == "discardPlan") {
+            if (!prepared || prepared->token != stringField(request, "proposalId", "")) {
+                responder.fail("stale plan proposal");
+                continue;
+            }
+            if (type == "applyPlan" &&
+                !session.editor().setLines(std::move(prepared->outcome.lines), &error)) {
+                prepared.reset();
+                responder.fail(error);
+                continue;
+            }
+            prepared.reset();
+            responder.ok(type == "applyPlan" ? "plan applied" : "plan discarded", true);
+            continue;
+        }
+        if (type == "plan" || type == "preparePlan") {
             const auto planRequest = planningRequest(request, "balanced");
 
             uc::plan::PlanOutcome outcome;
+            const bool compare = type == "preparePlan";
             if (!uc::plan::runPlanning(session.network().map(), planRequest, &outcome,
-                                       &error)) {
+                                       &error, compare ? &session.network().lines() : nullptr)) {
                 responder.fail(error);
+                continue;
+            }
+            if (compare) {
+                if (outcome.lines.empty() || !outcome.metrics.feasible) {
+                    responder.fail("no feasible plan proposal");
+                    continue;
+                }
+                const std::string token = std::to_string(sessionId) + "-" +
+                                          std::to_string(++proposalCount);
+                JsonValue comparison = JsonValue::makeObject();
+                comparison.set("existing", comparisonMetrics(outcome.comparison->existing));
+                comparison.set("proposed", comparisonMetrics(outcome.comparison->proposed));
+                JsonValue root = JsonValue::makeObject();
+                root.set("id", JsonValue::makeNumber(id));
+                root.set("ok", JsonValue::makeBool(true));
+                root.set("proposalId", JsonValue::makeString(token));
+                root.set("comparison", std::move(comparison));
+                root.set("metrics", planningMetrics(outcome));
+                prepared = PreparedPlan{token, std::move(outcome)};
+                std::cout << uc::v5::jsonToString(root) << std::endl;
                 continue;
             }
             JsonValue metrics = planningMetrics(outcome);

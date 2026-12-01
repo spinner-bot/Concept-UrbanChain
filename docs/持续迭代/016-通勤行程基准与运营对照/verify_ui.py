@@ -106,6 +106,10 @@ def verify(context, url, exe, root, output):
         inspector.click()
         expect(dialog.locator(".change-counts")).to_contain_text("不再可达 1")
         # Two independent workspaces opened the same stored baseline.
+        peak.locator(".trip-details").click()
+        peak.get_by_role("button", name="移除", exact=True).click()
+        stale_confirm = peak.get_by_role("button", name="确认", exact=True)
+        expect(stale_confirm).to_be_visible()
         other = context.new_page()
         bridge(other, stack.enter_context(client(exe)), root, errors)
         other.goto(url + "/#/studio?city=city")
@@ -115,12 +119,15 @@ def verify(context, url, exe, root, output):
         other_peak.get_by_role("button", name="更新此基准").click()
         other_peak.get_by_role("button", name="确认", exact=True).click()
         expect(other_peak.locator(".trip-delta")).to_have_text("耗时相同")
-        # A stale window may refresh on focus or detect a conflict when writing.
-        peak.locator(".trip-details").click()
-        peak.get_by_role("button", name="移除", exact=True).click()
-        peak.get_by_role("button", name="取消", exact=True).click()
+        # Dispatch the pending action without refocusing; this forces compare-and-set
+        # against the old timestamp even on window managers that refresh on activation.
+        stale_confirm.evaluate("button => button.click()")
+        expect(dialog.get_by_role("alert")).to_have_text("基准已在其他窗口更改，请刷新。")
         dialog.get_by_role("button", name="重新计算").click()
         expect(peak.locator(".trip-delta")).to_have_text("耗时相同")
+        peak.get_by_role("button", name="移除", exact=True).click()
+        peak.get_by_role("button", name="取消", exact=True).click()
+        expect(dialog.locator("tbody")).to_have_count(3)
         peak.get_by_role("button", name="移除", exact=True).click()
         peak.get_by_role("button", name="确认", exact=True).click()
         expect(dialog.locator("tbody")).to_have_count(2)
@@ -143,7 +150,7 @@ def verify(context, url, exe, root, output):
         expect(english).to_contain_text("Choose stations")
         expect(english.locator("tbody")).to_have_count(0)
         assert not errors, errors
-        print("Actual schedule edit, faster/lost/newly reachable trips, exact time drill-down, unchanged baseline after reopen, two windows, reset/removal, late reply, city isolation and 1000px English dialog passed.")
+        print("Actual schedule edit, faster/lost/newly reachable trips, exact time drill-down, unchanged baseline after reopen, two windows, stale delete rejected after peer update, reset/removal, late reply, city isolation and 1000px English dialog passed.")
 
 
 if __name__ == "__main__":

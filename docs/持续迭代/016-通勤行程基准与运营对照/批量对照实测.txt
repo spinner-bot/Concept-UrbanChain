@@ -1,0 +1,4 @@
+223 stations, 30 lines, 12 ordered trips, all metrics agree.
+Normalized UTF-8 JSON bytes: 1482699 (single responses) / 1442 (batch response).
+single round-trip milliseconds [312.15, 244.06, 333.22, 253.13] median 282.64
+batch round-trip milliseconds [8.91, 14.46, 17.68, 18.56] median 16.07

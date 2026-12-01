@@ -141,6 +141,9 @@ const english: Record<string, string> = {
   保存: 'Save',
   命令: 'Commands',
   城市库: 'City library',
+  '城市库读取失败': 'Could not read the city library',
+  '城市库为空，可新建城市或导入城市包。': 'Your library is empty. Create a city or import a city package.',
+  '找不到桌面核心，请从同一版本的发行包恢复文件：{path}': 'The desktop core is missing. Restore the file from the matching release package: {path}',
   '按城市名或编号查找': 'Find by city name or ID',
   '匹配 {matches} / {total} 个城市': '{matches} of {total} cities match',
   '没有匹配的城市': 'No matching cities',
@@ -468,7 +471,7 @@ const chinese: Record<string, string> = {
   开始创作副标题:
     '从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，让规划算法沿着真实需求生长出一张可解释的线网。',
   城市库副标题: '本机城市包会出现在这里，点击卡片进入工作台。',
-  导入城市包说明: '从计算机选择城市包，或从下方打开工程里的城市包和旧地图。每次导入都会创建独立副本。',
+  导入城市包说明: '从计算机选择城市包，或从下方打开本机的城市包和旧地图。每次导入都会创建独立副本。',
   规划计算说明: '规划在 C++ 核心中异步执行，界面保持响应。Deep 档位可能需要数秒。',
   预览线网: '预览线网',
   线网预览: '线网预览',

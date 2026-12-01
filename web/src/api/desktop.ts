@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import type { Measurement } from './commutes'
 import type { LabelFont, SceneSnapshot } from '@/scene/types'
 
@@ -207,6 +208,12 @@ export async function request(payload: Record<string, unknown>): Promise<Sidecar
     return JSON.parse(raw) as SidecarResponse
   } catch (error) {
     if (String(error).includes('workspace session ended:')) return { ok: false, error: 'workspace session ended' }
+    const message = String(error)
+    if (message.startsWith('missing desktop core: ')) {
+      throw new Error(t('找不到桌面核心，请从同一版本的发行包恢复文件：{path}', {
+        path: message.slice('missing desktop core: '.length),
+      }))
+    }
     throw error
   }
 }

@@ -36,6 +36,8 @@ const { theme, toggleTheme } = useTheme()
 const router = useRouter()
 const cities = ref<CityInfo[]>([])
 const scanning = ref(true)
+const libraryPath = ref('')
+const libraryError = ref('')
 const importOpen = ref(false)
 const importDialog = ref<HTMLDialogElement | null>(null)
 const importing = ref('')
@@ -72,7 +74,7 @@ const lastCityId = lastOpenedCity()
 const recentCity = computed(() => cities.value.find(city => city.id === lastCityId))
 const recentHasNamesake = computed(() => recentCity.value &&
   cities.value.some(city => city.id !== recentCity.value?.id && city.name === recentCity.value?.name))
-const featuredCity = computed(() => cities.value[0]?.id ?? 'city60')
+const featuredCity = computed(() => recentCity.value ?? cities.value[0])
 const totals = computed(() => {
   let stations = 0
   let lines = 0
@@ -97,17 +99,20 @@ function mergeCatalog(remote: Awaited<ReturnType<typeof listDesktopCities>>): Ci
 }
 
 async function refreshCities() {
+  scanning.value = true
+  libraryError.value = ''
   try {
     if (isDesktop()) {
-      const remote = await listDesktopCities()
-      if (remote.length > 0) {
-        cities.value = mergeCatalog(remote)
-        return
-      }
+      cities.value = mergeCatalog(await listDesktopCities())
+      libraryPath.value = await cityRoot().catch(() => '')
+    } else {
+      cities.value = await listCities()
     }
-    cities.value = await listCities()
-  } catch {
+  } catch (error) {
     cities.value = []
+    libraryError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    scanning.value = false
   }
 }
 
@@ -179,27 +184,7 @@ async function runImport(file: ImportSource) {
   }
 }
 
-onMounted(async () => {
-  try {
-    if (isDesktop()) {
-      const remote = await listDesktopCities()
-      if (remote.length > 0) {
-        cities.value = mergeCatalog(remote)
-        scanning.value = false
-        return
-      }
-    }
-    cities.value = await listCities()
-  } catch {
-    try {
-      cities.value = await listCities()
-    } catch {
-      cities.value = []
-    }
-  } finally {
-    scanning.value = false
-  }
-})
+onMounted(refreshCities)
 </script>
 
 <template>
@@ -243,7 +228,7 @@ onMounted(async () => {
               <Plus :size="16" />
               {{ t('开始创作') }}
             </RouterLink>
-            <RouterLink class="secondary-action" :to="studioLocation(recentCity?.id ?? featuredCity)">
+            <RouterLink v-if="featuredCity" class="secondary-action" :to="studioLocation(featuredCity.id)">
               <FolderOpen :size="16" />
               <span class="resume-label">{{ recentCity ? t('继续打开「{name}」', { name: recentCity.name }) : t('打开示例城市') }}</span>
               <small v-if="recentHasNamesake" class="resume-id">{{ recentCity?.id }}</small>
@@ -306,6 +291,7 @@ onMounted(async () => {
                 ? t('匹配 {matches} / {total} 个城市', { matches: visibleCities.length, total: cities.length })
                 : `${t('城市库副标题')} · ${cities.length} ${t('城市包')}` }}
             </p>
+            <small v-if="libraryPath" class="library-path">{{ libraryPath }}</small>
           </div>
           <div class="library-actions">
             <div class="library-search">
@@ -324,7 +310,12 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div v-if="!scanning && terms.length && !visibleCities.length" class="library-no-results">
+        <div v-if="libraryError" class="library-no-results" role="alert">
+          <p>{{ t('城市库读取失败') }} · {{ libraryError }}</p>
+          <button type="button" class="ghost-action" @click="refreshCities">{{ t('重试') }}</button>
+        </div>
+        <p v-else-if="!scanning && !cities.length && !terms.length" class="library-no-results">{{ t('城市库为空，可新建城市或导入城市包。') }}</p>
+        <div v-else-if="!scanning && terms.length && !visibleCities.length" class="library-no-results">
           <p>{{ t('没有匹配的城市') }}</p>
           <button type="button" class="ghost-action" @click="clearSearch">{{ t('显示全部城市') }}</button>
         </div>
@@ -746,6 +737,7 @@ onMounted(async () => {
   font-size: 12px;
 }
 
+.library-path { display: block; color: var(--text-2); overflow-wrap: anywhere; user-select: text; }
 .library-actions, .library-search { display: flex; align-items: center; gap: 8px; }
 .library-actions { flex-wrap: wrap; }
 .library-search {

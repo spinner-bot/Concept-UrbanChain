@@ -452,9 +452,7 @@ bool readNonNegativeInt(const JsonValue& row, const char* key, int& result) {
     return true;
 }
 
-bool setLineTimes(CitySession& session, const JsonValue& command, std::string& error) {
-    const auto& network = session.network();
-    int index = -1;
+bool checkLineSource(const Network& network, const JsonValue& command, int& index, std::string& error) {
     if (!readNonNegativeInt(command, "line", index) ||
         index >= static_cast<int>(network.lines().size())) {
         error = "invalid line";
@@ -465,7 +463,7 @@ bool setLineTimes(CitySession& session, const JsonValue& command, std::string& e
     if (!expectedLine || !expectedLine->isObject() ||
         stringField(*expectedLine, "name", "") != line.name() ||
         numberField(*expectedLine, "dwellSec", -1) != line.ops().dwellSec) {
-        error = "line changed since timing editor opened";
+        error = "line changed since editor opened";
         return false;
     }
     const JsonValue* oldRuns = expectedLine->find("segmentRunSec");
@@ -493,6 +491,38 @@ bool setLineTimes(CitySession& session, const JsonValue& command, std::string& e
             return false;
         }
     }
+    return true;
+}
+
+bool resolveLineStops(const Network& network, const JsonValue& request, int& line,
+                      uc::DynamicArray<Index>& stops, std::string& error) {
+    if (!checkLineSource(network, request, line, error)) return false;
+    const auto* refs = request.find("stops");
+    if (!refs || !refs->isArray() || refs->array.size() < 2) {
+        error = "line needs at least two stations";
+        return false;
+    }
+    uc::HashMap<Index, bool, uc::IntHash> seen;
+    for (std::size_t i = 0; i < refs->array.size(); ++i) {
+        const auto& ref = *refs->array[i];
+        const Index station = network.map().findStation(stringField(ref, "id", ""));
+        if (station == uc::kInvalidIndex ||
+            network.map().station(station).creationId != stringField(ref, "creationId", "")) {
+            error = "a station in the new stop order has changed";
+            return false;
+        }
+        if (!seen.insert(station, true)) {
+            error = "line repeats a station";
+            return false;
+        }
+        stops.push_back(station);
+    }
+    return true;
+}
+
+bool setLineTimes(CitySession& session, const JsonValue& command, std::string& error) {
+    int index = -1;
+    if (!checkLineSource(session.network(), command, index, error)) return false;
     const JsonValue* runs = command.find("segmentRunSec");
     if (!runs || !runs->isArray()) {
         error = "expected section running times";
@@ -719,6 +749,12 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
     }
     if (name == "removeLine") {
         return editor.removeLine(intField(command, "line", -1), &commandError);
+    }
+    if (name == "applyLineStops") {
+        int index = -1;
+        uc::DynamicArray<Index> stops;
+        return resolveLineStops(session.network(), command, index, stops, commandError) &&
+               editor.setLineStations(index, stops, &commandError);
     }
     if (name == "setLineStops") {
         const JsonValue* stops = command.find("stops");
@@ -962,6 +998,31 @@ int main(int argc, char** argv) {
         if (!documentReady && type != "loadCity" && type != "newCity" && type != "loadSnapshot" &&
             type != "importToLibrary" && type != "importCuc5" && type != "importLegacy") {
             responder.fail("workspace session ended");
+            continue;
+        }
+        if (type == "previewLineStops") {
+            const auto& network = session.network();
+            int index = -1;
+            uc::DynamicArray<Index> stops;
+            if (!resolveLineStops(network, request, index, stops, error)) {
+                responder.fail(error);
+                continue;
+            }
+            const Line& source = network.lines()[static_cast<std::size_t>(index)];
+            const auto times = uc::sectionTimesForStops(source.stations(), source.ops().segmentRunSec, stops);
+            JsonValue sections = JsonValue::makeArray();
+            for (std::size_t i = 0; i < times.size(); ++i) {
+                JsonValue row = JsonValue::makeObject();
+                row.set("seconds", JsonValue::makeNumber(times[i].seconds));
+                row.set("retained", JsonValue::makeBool(times[i].retained));
+                row.set("connected", JsonValue::makeBool(network.map().hasEdge(stops[i], stops[i + 1])));
+                sections.push(std::move(row));
+            }
+            JsonValue reply = JsonValue::makeObject();
+            reply.set("id", JsonValue::makeNumber(id));
+            reply.set("ok", JsonValue::makeBool(true));
+            reply.set("sections", std::move(sections));
+            std::cout << uc::v5::jsonToString(reply) << std::endl;
             continue;
         }
         if (type == "scene") {

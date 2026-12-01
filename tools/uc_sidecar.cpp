@@ -452,6 +452,42 @@ bool readNonNegativeInt(const JsonValue& row, const char* key, int& result) {
     return true;
 }
 
+bool setLineTimes(CitySession& session, const JsonValue& command, std::string& error) {
+    const auto& network = session.network();
+    int index = -1;
+    if (!readNonNegativeInt(command, "line", index) ||
+        index >= static_cast<int>(network.lines().size())) {
+        error = "invalid line";
+        return false;
+    }
+    const Line& line = network.lines()[static_cast<std::size_t>(index)];
+    const JsonValue* stops = command.find("expectedStops");
+    if (!stops || !stops->isArray() || stops->array.size() != line.stations().size()) {
+        error = "line stops changed";
+        return false;
+    }
+    for (std::size_t i = 0; i < stops->array.size(); ++i) {
+        const auto& station = network.map().station(line.stations()[i]);
+        const JsonValue& expected = *stops->array[i];
+        if (stringField(expected, "id", "") != station.id ||
+            stringField(expected, "creationId", "") != station.creationId) {
+            error = "line stops changed";
+            return false;
+        }
+    }
+    const JsonValue* runs = command.find("segmentRunSec");
+    if (!runs || !runs->isArray()) {
+        error = "expected section running times";
+        return false;
+    }
+    uc::DynamicArray<double> seconds(runs->array.size());
+    for (std::size_t i = 0; i < runs->array.size(); ++i) {
+        seconds.push_back(runs->array[i]->numberOr(-1));
+    }
+    return session.editor().setLineTimes(index, numberField(command, "dwellSec", -1),
+                                         std::move(seconds), &error);
+}
+
 bool applyCommand(CitySession& session, const JsonValue& command, std::string* message,
                   std::optional<int>& addedEdges, std::string& commandError) {
     const std::string name = stringField(command, "op", stringField(command, "name", ""));
@@ -757,6 +793,7 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
         }
         return editor.replaceLine(line, std::move(updated), &commandError);
     }
+    if (name == "setLineTimes") return setLineTimes(session, command, commandError);
     if (name == "setLineOps") {
         const int line = intField(command, "line", -1);
         if (line < 0 || line >= static_cast<int>(session.network().lines().size())) {

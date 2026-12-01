@@ -1,0 +1,5 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+2.50.4
+   Compiling concept-urbanchain-desktop v5.8.0 (/work/UrbanChain-58/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 6.27s

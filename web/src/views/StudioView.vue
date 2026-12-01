@@ -26,7 +26,7 @@ import type { PlanOptions } from '@/tools/plan'
 import ToolRail from '@/components/workspace/ToolRail.vue'
 import type { DraftShape } from '@/components/MapCanvas.vue'
 import { useTheme } from '@/composables/useTheme'
-import { findCity } from '@/api/cities'
+import { findCity, rememberOpenedCity } from '@/api/cities'
 import {
   cityRoot,
   exportCuc5,
@@ -339,6 +339,7 @@ async function bootstrap() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const { state: staticState, document: staticDocument, ...snapshot } =
         (await response.json()) as StaticCityScene
+      if (city && !disposed) rememberOpenedCity(city.id)
       scene.value = snapshot
       state.value = staticState ?? null
       document.value = staticDocument ?? null
@@ -377,7 +378,8 @@ async function bootstrap() {
     cityId.value = found.id
     cityName.value = found.name
     const response = await loadCity(found.path)
-    applyResponse(response, true)
+    if (!applyResponse(response, true)) return
+    if (!disposed) rememberOpenedCity(found.id)
     const requestedMode = route.query.mode
     mode.value =
       requestedMode === 'create' || requestedMode === 'plan' ? requestedMode : 'preview'
@@ -422,6 +424,7 @@ async function saveDocument() {
     const response = await saveCity(path)
     if (applyResponse(response)) {
       cityPath.value = path
+      if (!disposed) rememberOpenedCity(response.state?.meta.id || cityId.value)
       statusText.value = `${t('已保存到')} ${path}`
       return true
     }
@@ -1343,7 +1346,7 @@ onBeforeUnmount(() => {
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
       <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.7.1</b>
+      <b>v5.8.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

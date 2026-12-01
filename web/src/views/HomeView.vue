@@ -7,12 +7,14 @@ import {
   Globe2,
   Moon,
   Plus,
+  Search,
+  X,
   Settings,
   Sun,
   Upload,
 } from 'lucide-vue-next'
 import { useTheme } from '@/composables/useTheme'
-import { listCities, type CityInfo } from '@/api/cities'
+import { lastOpenedCity, listCities, type CityInfo } from '@/api/cities'
 import {
   cityRoot,
   importToLibrary,
@@ -38,6 +40,29 @@ const legacyFiles = ref<LegacyFile[]>([])
 const importError = ref('')
 const settingsOpen = ref(false)
 
+const search = ref('')
+const searchInput = ref<HTMLInputElement | null>(null)
+function normalize(text: string) {
+  return text.normalize('NFKC').toLocaleLowerCase().trim()
+}
+const terms = computed(() => normalize(search.value).split(/\s+/).filter(Boolean))
+const visibleCities = computed(() => {
+  if (!terms.value.length) return cities.value
+  return cities.value.filter(city => {
+    const name = normalize(city.name)
+    const id = normalize(city.id)
+    return terms.value.every(term => name.includes(term) || id.includes(term))
+  })
+})
+function clearSearch() {
+  search.value = ''
+  searchInput.value?.focus()
+}
+
+const lastCityId = lastOpenedCity()
+const recentCity = computed(() => cities.value.find(city => city.id === lastCityId))
+const recentHasNamesake = computed(() => recentCity.value &&
+  cities.value.some(city => city.id !== recentCity.value?.id && city.name === recentCity.value?.name))
 const featuredCity = computed(() => cities.value[0]?.id ?? 'city60')
 const totals = computed(() => {
   let stations = 0
@@ -154,7 +179,7 @@ onMounted(async () => {
         </div>
       </div>
       <div class="home-nav-actions">
-        <span class="version-pill">v5.7.1 · preview build</span>
+        <span class="version-pill">v5.8.0 · preview build</span>
         <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
         </button>
@@ -182,9 +207,10 @@ onMounted(async () => {
               <Plus :size="16" />
               {{ t('开始创作') }}
             </RouterLink>
-            <RouterLink class="secondary-action" :to="studioLocation(featuredCity)">
+            <RouterLink class="secondary-action" :to="studioLocation(recentCity?.id ?? featuredCity)">
               <FolderOpen :size="16" />
-              {{ t('打开示例城市') }}
+              <span class="resume-label">{{ recentCity ? t('继续打开「{name}」', { name: recentCity.name }) : t('打开示例城市') }}</span>
+              <small v-if="recentHasNamesake" class="resume-id">{{ recentCity?.id }}</small>
               <ArrowRight :size="14" />
             </RouterLink>
           </div>
@@ -239,19 +265,36 @@ onMounted(async () => {
           <div>
             <div class="eyebrow small"><span /> CITY LIBRARY</div>
             <h2>{{ t('城市库') }}</h2>
-            <p>
-              {{ scanning ? t('扫描中') : `${t('城市库副标题')} · ${cities.length} ${t('城市包')}` }}
+            <p role="status">
+              {{ scanning ? t('扫描中') : terms.length
+                ? t('匹配 {matches} / {total} 个城市', { matches: visibleCities.length, total: cities.length })
+                : `${t('城市库副标题')} · ${cities.length} ${t('城市包')}` }}
             </p>
           </div>
-          <button class="ghost-action" type="button" @click="openImport">
-            <Upload :size="15" />
-            {{ t('导入城市包') }}
-          </button>
+          <div class="library-actions">
+            <div class="library-search">
+              <Search :size="15" aria-hidden="true" />
+              <input ref="searchInput" v-model="search" type="search"
+                :aria-label="t('按城市名或编号查找')" :placeholder="t('按城市名或编号查找')"
+                @keydown.esc="clearSearch" />
+              <button v-if="search" type="button" :aria-label="t('清除查找')" @click="clearSearch">
+                <X :size="14" />
+              </button>
+            </div>
+            <button class="ghost-action" type="button" @click="openImport">
+              <Upload :size="15" />
+              {{ t('导入城市包') }}
+            </button>
+          </div>
         </div>
 
+        <div v-if="!scanning && terms.length && !visibleCities.length" class="library-no-results">
+          <p>{{ t('没有匹配的城市') }}</p>
+          <button type="button" class="ghost-action" @click="clearSearch">{{ t('显示全部城市') }}</button>
+        </div>
         <div class="city-grid">
           <RouterLink
-            v-for="(city, index) in cities"
+            v-for="(city, index) in visibleCities"
             :key="city.id"
             class="city-card"
             :to="studioLocation(city.id)"
@@ -281,6 +324,7 @@ onMounted(async () => {
           </RouterLink>
 
           <RouterLink
+            v-if="!terms.length"
             class="city-card empty"
             :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'"
           >
@@ -631,6 +675,10 @@ onMounted(async () => {
   pointer-events: none;
 }
 
+.secondary-action { min-width: 0; max-width: 100%; }
+.resume-id { min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.resume-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .library {
   margin-top: 42px;
   padding-top: 28px;
@@ -656,6 +704,25 @@ onMounted(async () => {
   color: var(--text-3);
   font-size: 12px;
 }
+
+.library-actions, .library-search { display: flex; align-items: center; gap: 8px; }
+.library-actions { flex-wrap: wrap; }
+.library-search {
+  padding: 0 10px; height: 36px; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text-2); background: var(--surface);
+}
+.library-search:focus-within { border-color: var(--accent); }
+.library-search input {
+  width: 10.5rem; min-width: 0; padding: 3px; color: var(--text);
+  font: inherit; font-size: 12px; background: transparent; border: 0;
+}
+.library-search input::-webkit-search-cancel-button { display: none; }
+.library-search button { display: grid; place-items: center; color: var(--text-2); }
+.library-no-results {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px;
+  border: 1px dashed var(--border); border-radius: 10px; color: var(--text-2);
+}
+.library-no-results p { margin: 0; }
 
 .city-grid {
   display: grid;
@@ -969,6 +1036,9 @@ onMounted(async () => {
 }
 
 @media (max-width: 620px) {
+  .library-head { align-items: stretch; flex-direction: column; }
+  .library-search { flex: 1 1 10rem; }
+  .library-search input { width: 0; flex: 1; }
   .city-card { grid-template-columns: 1fr; }
   .city-thumb { min-height: 110px; }
   .home-footer { flex-direction: column; }

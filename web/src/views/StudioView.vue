@@ -788,6 +788,7 @@ function cancelDraft() {
 
 async function onInspectorCommand(name: string, fields: Record<string, unknown>) {
   if (!canEdit.value) return false
+  const previousEdges = state.value?.edgeCount ?? 0
   clearLinePreview()
   const response = await run(name, fields)
   if (response?.ok) {
@@ -802,7 +803,9 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
     ) {
       scheduleStationPreview()
     }
-    statusText.value = t('已更新')
+    statusText.value = name === 'setNearestX' && response.state
+      ? t('近邻数已设为 {n}，新增 {edges} 个区间', { n: response.state.nearestX, edges: response.state.edgeCount - previousEdges })
+      : t('已更新')
   }
   return Boolean(response?.ok)
 }

@@ -61,6 +61,8 @@ function clearSearch() {
 
 const lastCityId = lastOpenedCity()
 const recentCity = computed(() => cities.value.find(city => city.id === lastCityId))
+const recentHasNamesake = computed(() => recentCity.value &&
+  cities.value.some(city => city.id !== recentCity.value?.id && city.name === recentCity.value?.name))
 const featuredCity = computed(() => cities.value[0]?.id ?? 'city60')
 const totals = computed(() => {
   let stations = 0
@@ -208,6 +210,7 @@ onMounted(async () => {
             <RouterLink class="secondary-action" :to="studioLocation(recentCity?.id ?? featuredCity)">
               <FolderOpen :size="16" />
               <span class="resume-label">{{ recentCity ? t('继续打开「{name}」', { name: recentCity.name }) : t('打开示例城市') }}</span>
+              <small v-if="recentHasNamesake" class="resume-id">{{ recentCity?.id }}</small>
               <ArrowRight :size="14" />
             </RouterLink>
           </div>
@@ -673,6 +676,7 @@ onMounted(async () => {
 }
 
 .secondary-action { min-width: 0; max-width: 100%; }
+.resume-id { min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
 .resume-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .library {

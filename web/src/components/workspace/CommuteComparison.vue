@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
-import { ListChecks, Plus, X } from 'lucide-vue-next'
+import { Download, ListChecks, Plus, X } from 'lucide-vue-next'
 import { changeBaseline, clockTime, commuteKey, listBaselines, measureCommutes,
   type Baseline, type Measurement, type NamedCommute } from '@/api/commutes'
-import type { StationMeta } from '@/api/desktop'
+import { chooseCommuteReportPath, request, type StationMeta } from '@/api/desktop'
+import { commuteReport, measurementStatus, type ReportCity } from '@/api/commuteReport'
 import { locale, t } from '@/i18n'
 
-const props = defineProps<{ scope: string; revision: number; selected: NamedCommute | null; disabled: boolean; stations: StationMeta[] }>()
+const props = defineProps<{ city?: ReportCity; scope: string; revision: number; selected: NamedCommute | null; disabled: boolean; stations: StationMeta[] }>()
 const emit = defineEmits<{ inspect: [row: Baseline]; lost: [] }>()
 const rows = ref<Baseline[]>([])
 const current = ref<Record<string, Measurement>>({})
@@ -16,6 +17,10 @@ const open = ref(false)
 const reading = ref(false)
 const saving = ref(false)
 const error = ref('')
+const exporting = ref(false)
+const reportButton = ref<HTMLButtonElement>()
+const exportedPath = ref('')
+const exportError = ref('')
 const detail = ref('')
 const confirm = ref<'remove' | 'replace' | ''>('')
 let generation = 0
@@ -84,6 +89,8 @@ async function edit(row: Baseline, replace: boolean) {
 
 async function show() {
   open.value = true
+  exportedPath.value = ''
+  exportError.value = ''
   detail.value = ''
   dialog.value?.showModal()
   await refresh()
@@ -106,14 +113,9 @@ function timeSpan(seconds: number) {
   if (!m) return t('{n} 秒', { n: s })
   return s ? t('{m} 分 {s} 秒', { m, s }) : t('{n} 分钟', { n: m })
 }
-const statuses = {
-  sameStation: '起终点相同', bothUnserved: '两端无线路', originUnserved: '起点无线路',
-  destinationUnserved: '终点无线路', disconnected: '线网不连通', originClosed: '起点未运营',
-  noTimedJourney: '此时刻不可达', unknown: '不可达', stationMissing: '原车站已移除',
-} as const
 function valueOf(m?: Measurement) {
   if (!m) return '—'
-  return m.status === 'available' ? timeSpan(m.totalSec) : t(statuses[m.status])
+  return m.status === 'available' ? timeSpan(m.totalSec) : measurementStatus(m)
 }
 function delta(row: Baseline) {
   const a = row.measurement, b = current.value[row.key]
@@ -137,10 +139,14 @@ const selectedExists = computed(() => {
   const key = props.selected && commuteKey(props.selected)
   return rows.value.some(row => row.key === key)
 })
-function names(row: Baseline) {
+function currentNames(row: Baseline) {
   const station = (id: string, created: string) => props.stations.find(s => s.id === id && (s.creationId ?? '') === created)
-  return { fromName: station(row.fromId, row.fromCreationId)?.name ?? row.fromName,
-    toName: station(row.toId, row.toCreationId)?.name ?? row.toName }
+  return { fromName: station(row.fromId, row.fromCreationId)?.name,
+    toName: station(row.toId, row.toCreationId)?.name }
+}
+function names(row: Baseline) {
+  const current = currentNames(row)
+  return { fromName: current.fromName ?? row.fromName, toName: current.toName ?? row.toName }
 }
 const changes = computed(() => {
   let faster = 0, slower = 0, gained = 0, lost = 0, missing = 0
@@ -161,6 +167,38 @@ const changes = computed(() => {
 const reachableBefore = computed(() => rows.value.filter(row => row.measurement.status === 'available').length)
 const reachableNow = computed(() => Object.values(current.value).filter(row => row.status === 'available').length)
 const hasCurrent = computed(() => rows.value.length > 0 && Object.keys(current.value).length === rows.value.length)
+const canExport = computed(() => hasCurrent.value && !!props.city && !props.disabled && !reading.value &&
+  !saving.value && !exporting.value && !error.value)
+
+async function exportReport() {
+  if (!canExport.value || !props.city) return
+  const scope = props.scope
+  exporting.value = true
+  exportError.value = ''
+  exportedPath.value = ''
+  try {
+    // Capture the displayed results before handing focus to the system picker.
+    const csv = commuteReport(props.city, sorted.value.map(baseline => ({
+      baseline, current: current.value[baseline.key], ...currentNames(baseline), change: delta(baseline),
+    })))
+    const path = await chooseCommuteReportPath()
+    if (!path || !alive || !open.value || props.scope !== scope) return
+    const reply = await request({ type: 'exportCommuteCsv', path, csv })
+    if (!reply.ok) {
+      if (reply.error === 'workspace session ended') { showError(reply.error); return }
+      throw new Error(reply.error?.startsWith('unknown request type')
+        ? t('请更新桌面核心后再导出对照表。') : reply.error || t('操作失败'))
+    }
+    exportedPath.value = path
+  } catch (reason) {
+    exportError.value = reason instanceof Error ? reason.message : String(reason)
+  } finally {
+    exporting.value = false
+    await nextTick()
+    if (alive && open.value) reportButton.value?.focus()
+  }
+}
+
 function recordedTime(row: Baseline) {
   return new Date(row.recordedAt).toLocaleString(locale.value === 'zh' ? 'zh-CN' : 'en')
 }
@@ -181,18 +219,23 @@ onBeforeUnmount(() => { alive = false; ++generation; window.removeEventListener(
     </button>
   </div>
   <p v-if="error && !open" class="compare-error" role="alert">{{ error }}</p>
-  <dialog ref="dialog" class="commute-dialog" aria-labelledby="commute-title" @close="closed">
+  <dialog ref="dialog" class="commute-dialog" aria-labelledby="commute-title" @close="closed" @cancel.prevent="!exporting && close()">
     <header>
       <div><h2 id="commute-title">{{ t('通勤行程对照') }}</h2><p>{{ t('按各出发时刻下总用时最短的候选行程比较。') }}</p></div>
-      <button type="button" class="close-comparison" :aria-label="t('关闭')" autofocus @click="close"><X :size="18" /></button>
+      <button type="button" class="close-comparison" :disabled="exporting" :aria-label="t('关闭')" autofocus @click="close"><X :size="18" /></button>
     </header>
     <div class="comparison-body">
       <p v-if="error" class="compare-error" role="alert">{{ error }}</p>
       <div class="comparison-summary" role="status">
         <strong v-if="hasCurrent">{{ t('可达行程 {before} → {after} / {n}', { before: reachableBefore, after: reachableNow, n: rows.length }) }}</strong>
         <span v-else>{{ reading ? t('计算中…') : rows.length ? t('等待重新计算') : t('选好起终点和时刻，再加入通勤对照。') }}</span>
+        <button ref="reportButton" class="export-report" type="button" :disabled="!canExport" @click="exportReport">
+          <Download :size="14" aria-hidden="true" />{{ t('导出 CSV…') }}
+        </button>
         <button v-if="rows.length || error" type="button" :disabled="reading || saving" @click="refresh">{{ t('重新计算') }}</button>
       </div>
+      <p v-if="exportError" class="compare-error report-message" role="alert">{{ exportError }}</p>
+      <p v-else-if="exportedPath" class="report-message" role="status">{{ t('已导出至 {path}', { path: exportedPath }) }}</p>
       <p v-if="hasCurrent && changes.length" class="change-counts">
         <span v-for="[label, count] in changes" :key="label">{{ t(String(label)) }} {{ count }}</span>
       </p>
@@ -235,6 +278,8 @@ onBeforeUnmount(() => { alive = false; ++generation; window.removeEventListener(
 
 <style scoped>
 .commute-actions, .detail-actions, .comparison-summary, header { display: flex; align-items: center; gap: 8px; }
+.report-message { overflow-wrap: anywhere; user-select: text; font-size: 12px; }
+.comparison-summary { flex-wrap: wrap; }
 .commute-actions { justify-content: space-between; flex-wrap: wrap; margin: 9px 0; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text-2); padding: 6px 9px; font-size: 12px; }
 button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }

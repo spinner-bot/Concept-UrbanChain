@@ -362,6 +362,13 @@ export async function choosePackagePath(mode: 'open' | 'save', title: string, su
   return invoke<string | null>('choose_package_path', { mode, title, suggestedName })
 }
 
+export async function chooseCommuteReportPath(): Promise<string | null> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<string | null>('choose_commute_report_path', {
+    title: t('导出通勤对照表'), suggestedName: t('通勤对照.csv'),
+  })
+}
+
 export type ImportSource = Pick<PackageFile, 'path'> | LegacyFile
 
 export async function importToLibrary(file: ImportSource, library: string): Promise<SidecarResponse> {

@@ -1392,6 +1392,7 @@ onBeforeUnmount(() => {
       class="studio-inspector"
       :document="document"
       :comparison-scope="comparisonScope"
+      :city="state?.meta"
       :revision="documentRevision"
       :lost-session="sessionLost"
       @lost="applyResponse({ ok: false, error: 'workspace session ended' })"

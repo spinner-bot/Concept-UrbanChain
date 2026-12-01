@@ -4,7 +4,8 @@ import { History } from 'lucide-vue-next'
 import { cityRoot, request, type RecoveryDraft } from '@/api/desktop'
 import { locale, t } from '@/i18n'
 
-const emit = defineEmits<{ recovered: [cityId: string] }>()
+const props = defineProps<{ library: string, canRestore: boolean }>()
+const emit = defineEmits<{ recovered: [cityId: string], busy: [active: boolean] }>()
 const drafts = ref<RecoveryDraft[]>([])
 const error = ref('')
 const busy = ref('')
@@ -27,13 +28,14 @@ async function refresh() {
 }
 
 async function act(item: RecoveryDraft, restore: boolean) {
-  if (busy.value) return
+  if (busy.value || (restore && !props.canRestore)) return
   ++generation
   busy.value = item.key
+  emit('busy', true)
   error.value = ''
   try {
     const result = restore
-      ? await request({ type: 'recoverDraft', key: item.key, library: await cityRoot(), suffix: t('恢复副本后缀') })
+      ? await request({ type: 'recoverDraft', key: item.key, library: await cityRoot(props.library), suffix: t('恢复副本后缀') })
       : await request({ type: 'discardDraft', key: item.key })
     if (!result.ok || (restore && !result.cityId)) throw new Error(result.error || t('操作失败'))
     drafts.value = drafts.value.filter(draft => draft.key !== item.key)
@@ -43,6 +45,7 @@ async function act(item: RecoveryDraft, restore: boolean) {
     error.value = String(reason)
   } finally {
     busy.value = ''
+    emit('busy', false)
   }
 }
 
@@ -72,7 +75,7 @@ onBeforeUnmount(() => {
 <template>
   <section v-if="drafts.length || error" ref="panel" class="recovery-panel" aria-labelledby="recovery-title">
     <header><History :size="21" aria-hidden="true" /><h2 id="recovery-title">{{ t('可恢复的编辑草稿') }}</h2></header>
-    <p v-if="drafts.length">{{ t('恢复会在城市库中创建独立副本。') }}</p>
+    <p v-if="drafts.length">{{ t('恢复会在城市库中创建独立副本。') }} <span class="draft-library">{{ library }}</span></p>
     <div v-if="error" class="draft-error" role="alert">
       <span>{{ error }}</span><button type="button" :disabled="!!busy" @click="refresh">{{ t('重试') }}</button>
     </div>
@@ -91,7 +94,7 @@ onBeforeUnmount(() => {
         </div>
         <div v-else class="draft-actions">
           <button class="draft-discard" type="button" :disabled="!!busy" @click="confirm(item.key, true)">{{ t('丢弃草稿') }}</button>
-          <button class="draft-restore" type="button" :disabled="!!busy || !item.readable" @click="act(item, true)">{{ t('恢复为副本') }}</button>
+          <button class="draft-restore" type="button" :disabled="!!busy || !item.readable || !canRestore" @click="act(item, true)">{{ t('恢复为副本') }}</button>
         </div>
       </li>
     </ul>
@@ -99,6 +102,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.draft-library { overflow-wrap: anywhere; user-select: text; }
 .recovery-panel { border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 20px 24px; background: var(--surface); }
 header, li, .draft-actions, .draft-error, small { display: flex; align-items: center; gap: 10px; }
 header { color: var(--accent); }

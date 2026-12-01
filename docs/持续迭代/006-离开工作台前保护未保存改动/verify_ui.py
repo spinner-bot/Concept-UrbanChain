@@ -109,6 +109,10 @@ def verify(page, url, call, root, baseline, output):
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     expect(dirty).to_be_visible()
+    page.locator(".mode-tab").filter(has_text="预览").click()
+    expect(dirty).to_be_visible()
+    expect(dialog).to_have_count(0)
+    page.locator(".mode-tab").filter(has_text="规划").click()
     page.evaluate("history.back()")
     expect(keep).to_be_focused()
     keep.click()
@@ -153,6 +157,19 @@ def verify(page, url, call, root, baseline, output):
     expect(dialog).to_have_count(0)
     page.wait_for_function("document.querySelector('.dirty-dot') === null")
     assert destroyed == [True] and line_name("left") == "退出前保存"
+    page.locator(".locale-toggle").click()
+    page.locator(".item-row .item-name").get_by_text("退出前保存", exact=True).click()
+    rename_input = page.get_by_label("Name", exact=True)
+    rename_input.fill("discard on close")
+    rename_input.press("Tab")
+    expect(dirty).to_be_visible()
+    page.evaluate("window.emitClose()")
+    close_dialog = page.get_by_role("dialog", name="Unsaved changes")
+    expect(close_dialog.get_by_role("button", name="Keep editing")).to_be_focused()
+    expect(close_dialog).to_contain_text("Save the current city before exiting?")
+    close_dialog.get_by_role("button", name="Exit without saving").click()
+    expect(close_dialog).to_have_count(0)
+    assert destroyed == [True, True] and line_name("left") == "退出前保存"
     assert not errors, errors
     print("Save, discard, Escape, history back, cross-city replacement, failed I/O retry, delayed edit and duplicate close passed.")
 

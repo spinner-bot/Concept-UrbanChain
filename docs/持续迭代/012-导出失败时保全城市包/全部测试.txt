@@ -1,0 +1,29 @@
+Test project /data/Users/sqs/urbanchain-iterations-build
+      Start  1: uc_tests
+ 1/12 Test  #1: uc_tests .........................   Passed    0.01 sec
+      Start  2: uc_scene_tests
+ 2/12 Test  #2: uc_scene_tests ...................   Passed    0.00 sec
+      Start  3: uc_v5_tests
+ 3/12 Test  #3: uc_v5_tests ......................   Passed    0.01 sec
+      Start  4: uc_nav_tests
+ 4/12 Test  #4: uc_nav_tests .....................   Passed    0.00 sec
+      Start  5: uc_plan_tests
+ 5/12 Test  #5: uc_plan_tests ....................   Passed    0.03 sec
+      Start  6: uc_plan_session
+ 6/12 Test  #6: uc_plan_session ..................   Passed    0.10 sec
+      Start  7: uc_package_export
+ 7/12 Test  #7: uc_package_export ................   Passed    0.18 sec
+      Start  8: uc_library_import
+ 8/12 Test  #8: uc_library_import ................   Passed    1.34 sec
+      Start  9: uc_service_periods
+ 9/12 Test  #9: uc_service_periods ...............   Passed    0.23 sec
+      Start 10: uc_route_diagnostics
+10/12 Test #10: uc_route_diagnostics .............   Passed    0.08 sec
+      Start 11: uc_transfer_pair
+11/12 Test #11: uc_transfer_pair .................   Passed    0.10 sec
+      Start 12: uc_ui_tests
+12/12 Test #12: uc_ui_tests ......................   Passed    1.75 sec
+
+100% tests passed out of 12
+
+Total Test time (real) =   3.84 sec

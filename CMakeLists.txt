@@ -46,7 +46,11 @@ add_library(uc_v5 STATIC
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)
 if(WIN32)
-    target_link_libraries(uc_v5 PRIVATE Cabinet)
+    target_link_libraries(uc_v5 PRIVATE cabinet)
+    if(MINGW)
+        # The compression API declarations require the Windows 8 SDK level.
+        target_compile_definitions(uc_v5 PRIVATE _WIN32_WINNT=0x0602)
+    endif()
 endif()
 
 add_library(uc_scene STATIC
@@ -145,6 +149,9 @@ find_package(Python3 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     add_test(NAME uc_plan_session
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plan_session.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_package_export
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_export.py"
                 "$<TARGET_FILE:uc_sidecar>")
     add_test(NAME uc_library_import
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/library_import.py"

@@ -1,0 +1,1 @@
+96-byte write limit: response ok = True original intact = False bytes after export = 96

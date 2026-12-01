@@ -1,0 +1,1 @@
+Linux Tauri, real C++ core: first export succeeded, read-only target showed an error with original bytes intact, and retry after restoring permissions replaced the package.

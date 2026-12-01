@@ -1,0 +1,2 @@
+Win32 open handle denied replacement; original package intact.
+After unlock, replacement and readback passed on a Unicode filename.

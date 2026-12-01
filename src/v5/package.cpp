@@ -61,7 +61,7 @@ std::uint32_t readU32(const std::vector<std::uint8_t>& data, std::size_t offset)
 }
 
 #ifdef _WIN32
-bool compressMszip(const std::vector<std::uint8_t>& input,
+bool compressMszip(std::vector<std::uint8_t>& input,
                    std::vector<std::uint8_t>* output, std::string* error) {
     COMPRESSOR_HANDLE compressor = nullptr;
     if (!CreateCompressor(COMPRESS_ALGORITHM_MSZIP, nullptr, &compressor)) {
@@ -94,7 +94,7 @@ bool compressMszip(const std::vector<std::uint8_t>& input,
     return true;
 }
 
-bool decompressMszip(const std::vector<std::uint8_t>& input,
+bool decompressMszip(std::vector<std::uint8_t>& input,
                      std::vector<std::uint8_t>* output, std::string* error) {
     DECOMPRESSOR_HANDLE decompressor = nullptr;
     if (!CreateDecompressor(COMPRESS_ALGORITHM_MSZIP, nullptr, &decompressor)) {
@@ -127,7 +127,7 @@ bool decompressMszip(const std::vector<std::uint8_t>& input,
     return true;
 }
 #else
-bool compressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
+bool compressMszip(std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
                    std::string* error) {
     if (error != nullptr) {
         *error = "compression is unavailable on this platform";
@@ -135,7 +135,7 @@ bool compressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
     return false;
 }
 
-bool decompressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
+bool decompressMszip(std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
                      std::string* error) {
     if (error != nullptr) {
         *error = "compression is unavailable on this platform";
@@ -170,18 +170,64 @@ bool readFile(const std::string& path, std::vector<std::uint8_t>* data, std::str
 
 bool writeFile(const std::string& path, const std::vector<std::uint8_t>& data,
                std::string* error) {
-    std::ofstream output(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
-    if (!output) {
-        if (error != nullptr) {
-            *error = "cannot write " + path;
-        }
+    namespace fs = std::filesystem;
+    const auto fail = [&](const std::string& reason) {
+        if (error != nullptr) *error = "cannot export " + path + ": " + reason;
         return false;
+    };
+    fs::path target = fs::u8path(path);
+    std::error_code ec;
+    fs::file_status status = fs::symlink_status(target, ec);
+    // Follow the user's link, as opening the destination directly used to do.
+    for (int depth = 0; fs::is_symlink(status); ++depth) {
+        if (depth >= 40) return fail("too many symbolic links");
+        const auto next = fs::read_symlink(target, ec);
+        if (ec) return fail(ec.message());
+        target = target.parent_path() / next;
+        status = fs::symlink_status(target, ec);
     }
-    if (!data.empty()) {
+    if (ec && ec != std::errc::no_such_file_or_directory) return fail(ec.message());
+    const bool replacing = fs::exists(status);
+    if (replacing) {
+        if (!fs::is_regular_file(status)) return fail("destination is not a file");
+        const auto writable = fs::perms::owner_write | fs::perms::group_write | fs::perms::others_write;
+        if ((status.permissions() & writable) == fs::perms::none) return fail("destination is read-only");
+    }
+
+    // Reserving a directory is exclusive even when several processes export simultaneously.
+    std::random_device random;
+    fs::path staging;
+    for (unsigned attempt = 0; ; ++attempt) {
+        staging = target.parent_path() /
+                  (".uc-export-" + std::to_string(random()) + "-" + std::to_string(attempt));
+        if (fs::create_directory(staging, ec)) break;
+        if (ec && ec != std::errc::file_exists) return fail(ec.message());
+    }
+    const auto temporary = staging / "payload";
+    const auto publish = [&]() {
+#ifndef _WIN32
+        fs::permissions(staging, fs::perms::owner_all, ec);
+        if (ec) return fail(ec.message());
+#endif
+        std::ofstream output(temporary, std::ios::binary);
+        if (!output) return fail("cannot open temporary file");
         output.write(reinterpret_cast<const char*>(data.data()),
                      static_cast<std::streamsize>(data.size()));
-    }
-    return true;
+        output.close();
+        if (!output) return fail("cannot finish writing temporary file");
+        if (replacing) {
+            fs::permissions(temporary, status.permissions(), ec);
+            if (ec) return fail(ec.message());
+        }
+        // Both paths share the destination filesystem. No reader observes a partial package.
+        fs::rename(temporary, target, ec);
+        if (ec) return fail(ec.message());
+        return true;
+    };
+    const bool written = publish();
+    fs::remove(temporary, ec);
+    fs::remove(staging, ec);
+    return written;
 }
 
 void fillRandom(std::uint8_t* buffer, std::size_t size) {
@@ -211,7 +257,7 @@ bool writeCuc5File(const std::string& filePath, const Network& network, const Ci
                                  network.map(), resolved.nearestX)));
     payload.set("network", JsonValue::makeString(networkToJson(network)));
     const std::string payloadText = jsonToString(payload);
-    const std::vector<std::uint8_t> raw(payloadText.begin(), payloadText.end());
+    std::vector<std::uint8_t> raw(payloadText.begin(), payloadText.end());
 
     std::vector<std::uint8_t> stored = raw;
     bool compressed = false;

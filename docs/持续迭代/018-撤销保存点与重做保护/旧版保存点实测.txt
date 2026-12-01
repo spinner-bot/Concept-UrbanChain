@@ -1,0 +1,3 @@
+Undo after rename: document equals the saved one, disk hashes unchanged, dirty=true and canRedo=true.
+Reapplying unchanged nearest-count=1: document unchanged, previous redo is lost.
+Two already connected stations: changing nearest-count from 1 to 3 modifies the city but exposes no undo step.

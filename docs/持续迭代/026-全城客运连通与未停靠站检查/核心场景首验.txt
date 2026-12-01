@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/tests/passenger_connectivity.py", line 68, in <module>
+    check(sys.argv[1],Path(tmp))
+  File "/data/Users/sqs/urbanchain-iterations/tests/passenger_connectivity.py", line 52, in check
+    edit('removeStation', index=1)
+  File "/data/Users/sqs/urbanchain-iterations/tests/passenger_connectivity.py", line 15, in edit
+    return call('command', command={'op': op, **fields})
+  File "/data/Users/sqs/urbanchain-iterations/tests/recovery_drafts.py", line 38, in call
+    assert reply["ok"] == ok, (kind, reply.get("error"))
+AssertionError: ('command', 'station is used by line 干线; remove it from the line first')

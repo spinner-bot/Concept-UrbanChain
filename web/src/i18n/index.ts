@@ -177,6 +177,7 @@ const english: Record<string, string> = {
   '无法计算可达车站。': 'Could not calculate reachable stations.',
   '起点没有线路停靠。': 'No line serves the origin.',
   '起点车站已变更，请重新选择。': 'The origin has changed. Choose a station again.',
+  '{n} 分钟内可达 1 站': '1 station within {n} min',
   '{n} 分钟内可达 {count} 站': '{count} stations within {n} min',
   '此时限内没有其他车站可达。': 'No other station is reachable within this limit.',
   '换乘 1 次': '1 transfer',

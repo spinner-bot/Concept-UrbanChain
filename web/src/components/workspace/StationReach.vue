@@ -42,6 +42,12 @@ const duplicateNames = computed(() => {
   return duplicates
 })
 
+function transferLabel(count: number) {
+  if (!count) return t('直达')
+  if (count === 1) return t('换乘 1 次')
+  return t('换乘 {n} 次', { n: count })
+}
+
 async function calculate() {
   const generation = ++sequence
   result.value = null
@@ -80,13 +86,13 @@ onBeforeUnmount(() => { ++sequence; emit('highlight', []) })
     <p v-else-if="result?.status === 'originUnserved'" role="status">{{ t('起点没有线路停靠。') }}</p>
     <p v-else-if="result?.status === 'stationMissing'" role="status">{{ t('起点车站已变更，请重新选择。') }}</p>
     <template v-else-if="result">
-      <h3 role="status">{{ t('{n} 分钟内可达 {count} 站', {n: Number(minutes), count: visible.length}) }}</h3>
+      <h3 role="status">{{ t(visible.length === 1 ? '{n} 分钟内可达 1 站' : '{n} 分钟内可达 {count} 站', {n: Number(minutes), count: visible.length}) }}</h3>
       <p v-if="!visible.length">{{ t('此时限内没有其他车站可达。') }}</p>
       <ol v-else>
         <li v-for="row in visible" :key="row.id">
           <button type="button" @click="emit('inspect', row.station)">
             <span class="station"><b>{{ row.station.name }}</b><small v-if="duplicateNames.has(row.station.name)">{{ row.id }}</small>
-              <small>{{ row.transfers === 1 ? t('换乘 1 次') : row.transfers ? t('换乘 {n} 次', {n: row.transfers}) : t('直达') }}</small></span>
+              <small>{{ transferLabel(row.transfers) }}</small></span>
             <span class="journey-time">{{ timeSpan(row.seconds) }}</span><ChevronRight :size="13" aria-hidden="true" />
           </button>
         </li>

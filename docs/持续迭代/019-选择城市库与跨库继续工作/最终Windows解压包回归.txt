@@ -1,0 +1,3 @@
+History restored the saved version in both directions. Branch at identical depth stayed dirty; failed save preserved the actual savepoint and disk files.
+Nearest-count and new edges undo in one step; a metadata-only change also undoes. Failed edge edit preserved redo. Snapshot, manifest, station file and reopened city agree.
+Forced core exit at the savepoint left no recovery entry. Away from the savepoint it recovered the undone setting independently, retaining the saved source.

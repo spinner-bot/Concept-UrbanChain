@@ -179,6 +179,7 @@ JsonValue stationToJson(const Network& network, Index index) {
     JsonValue value = JsonValue::makeObject();
     value.set("index", JsonValue::makeNumber(index));
     value.set("id", JsonValue::makeString(station.id));
+    if (!station.creationId.empty()) value.set("creationId", JsonValue::makeString(station.creationId));
     value.set("name", JsonValue::makeString(station.name));
     value.set("x", JsonValue::makeNumber(station.position.x));
     value.set("y", JsonValue::makeNumber(station.position.y));

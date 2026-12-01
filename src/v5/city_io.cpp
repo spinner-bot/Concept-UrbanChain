@@ -122,6 +122,7 @@ std::string stationsToJsonImpl(const Map& map, int nearestX) {
         const Station& station = map.station(i);
         JsonValue item = JsonValue::makeObject();
         item.set("id", JsonValue::makeString(station.id));
+        if (!station.creationId.empty()) item.set("creationId", JsonValue::makeString(station.creationId));
         item.set("name", JsonValue::makeString(station.name));
         item.set("x", JsonValue::makeNumber(station.position.x));
         item.set("y", JsonValue::makeNumber(station.position.y));
@@ -439,6 +440,7 @@ bool stationsFromJson(const std::string& text, Map& map, int* nearestX, std::str
         }
         Station station;
         station.labelFont = readLabelFont(item);
+        if (const auto* created = item.find("creationId")) station.creationId = created->stringOr("");
         const JsonValue* id = item.find("id");
         station.id = id != nullptr ? id->stringOr("") : "";
         if (station.id.empty()) {

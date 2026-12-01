@@ -42,6 +42,7 @@ export interface ElementMeta {
 }
 
 export interface StationMeta {
+  creationId?: string
   index: number
   id: string
   name: string

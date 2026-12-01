@@ -1,0 +1,20 @@
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2001051 comm="/work/portable-cases/????????????/Concept-UrbanCha" label="unconfined")
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2001057 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2001064 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2001057 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2001079): WARNING **: 19:47:31.345: error: Could not connect: No such file or directory
+
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2001057): WARNING **: 19:47:31.367: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][94663.331105] pw.context   | [       context.c:  115 try_load_conf()] 0x55e7a6c80d60: can't load config client.conf: No such file or directory
+[E][94663.331131] pw.context   | [       context.c:  282 pw_context_new()] 0x55e7a6c80d60: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2001057): WARNING **: 19:47:31.377: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2001047]: [session uid=1000 pid=2001047] Successfully activated service 'org.freedesktop.portal.Desktop'
+Read-only archives: empty personal library, actual edit/save, separate planning process, relocated desktop resumes the same two-station city. Bundled example imports as an editable 223-station city; both install trees are byte-identical.
+An absent core is reported with its real expected path. No-example distribution works. Explicit existing data library opens the old city and discovers its legacy inputs alongside the sample.
+Unavailable storage produced a visible library error. Retrying after clearing the obstruction created the empty library without restarting.

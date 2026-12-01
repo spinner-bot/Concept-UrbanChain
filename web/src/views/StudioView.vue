@@ -916,22 +916,20 @@ function onRouteClear() {
   statusText.value = t('已清除路线')
 }
 
-async function undo() {
+async function changeHistory(action: 'undo' | 'redo') {
   if (!desktop) return
-  const response = await run('undo')
-  if (response?.ok) {
-    selection.value = null
-    statusText.value = t('已撤销')
-  }
-}
-
-async function redo() {
-  if (!desktop) return
-  const response = await run('redo')
-  if (response?.ok) {
-    selection.value = null
-    statusText.value = t('已重做')
-  }
+  const selected = selection.value
+  const before = selected?.kind === 'line' ? document.value?.lines[selected.index] : null
+  const response = await run(action)
+  if (!response?.ok) return
+  const after = before && response.document?.lines[before.index]
+  const sameService = before && after && before.id === after.id && before.name === after.name &&
+    before.stops.length === after.stops.length &&
+    before.stops.every((stop, i) => stop.id === after.stops[i].id) &&
+    JSON.stringify(before.headway) !== JSON.stringify(after.headway)
+  if (selection.value === selected && !sameService) selection.value = null
+  resetRouteResults()
+  statusText.value = t(action === 'undo' ? '已撤销' : '已重做')
 }
 
 function onCamera(value: { zoom: number }) {
@@ -953,8 +951,8 @@ const paletteActions = computed(() => {
     { id: 'theme', label: '切换主题', hint: 'T', run: toggleTheme },
     { id: 'save', label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
     { id: 'export', label: '导出 .cuc5 城市包', hint: 'E', run: () => void exportPackage() },
-    { id: 'undo', label: '撤销', hint: 'Ctrl Z', run: () => void undo() },
-    { id: 'redo', label: '重做', hint: 'Ctrl ⇧ Z', run: () => void redo() },
+    { id: 'undo', label: '撤销', hint: 'Ctrl Z', run: () => void changeHistory('undo') },
+    { id: 'redo', label: '重做', hint: 'Ctrl ⇧ Z', run: () => void changeHistory('redo') },
     {
       id: 'plan',
       label: '自动规划',
@@ -1007,13 +1005,13 @@ function onKeydown(event: KeyboardEvent) {
   const modifier = event.ctrlKey || event.metaKey
   if (modifier && event.key.toLowerCase() === 'z') {
     event.preventDefault()
-    if (event.shiftKey) void redo()
-    else void undo()
+    if (event.shiftKey) void changeHistory('redo')
+    else void changeHistory('undo')
     return
   }
   if (modifier && event.key.toLowerCase() === 'y') {
     event.preventDefault()
-    void redo()
+    void changeHistory('redo')
     return
   }
   if (modifier && event.key.toLowerCase() === 's') {
@@ -1154,10 +1152,10 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="topbar-actions">
-        <button class="icon-button" type="button" :title="t('撤销') + ' (Ctrl+Z)'" :disabled="!state?.canUndo" @click="undo">
+        <button class="icon-button" type="button" :title="t('撤销') + ' (Ctrl+Z)'" :disabled="!state?.canUndo" @click="changeHistory('undo')">
           <Undo2 :size="15" />
         </button>
-        <button class="icon-button" type="button" :title="t('重做') + ' (Ctrl+Shift+Z)'" :disabled="!state?.canRedo" @click="redo">
+        <button class="icon-button" type="button" :title="t('重做') + ' (Ctrl+Shift+Z)'" :disabled="!state?.canRedo" @click="changeHistory('redo')">
           <Redo2 :size="15" />
         </button>
         <button class="save-button" type="button" :disabled="!desktop" @click="saveDocument">

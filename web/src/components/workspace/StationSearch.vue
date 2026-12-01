@@ -6,6 +6,7 @@ import { t } from '@/i18n'
 const props = defineProps<{
   id: string
   label: string
+  placeholder: string
   station: StationMeta | null
   stations: StationMeta[]
   stationLines: ReadonlyMap<string, string[]>
@@ -116,7 +117,7 @@ function onBlur() {
       role="combobox"
       :value="station?.name ?? draft"
       :aria-label="label"
-      :placeholder="t('站名或编号')"
+      :placeholder="placeholder"
       :aria-describedby="station && repeatedNames.has(normalized(station.name)) ? id + '-detail' : undefined"
       aria-autocomplete="list"
       :aria-expanded="showMatches"

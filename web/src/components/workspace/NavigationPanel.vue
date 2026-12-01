@@ -13,10 +13,15 @@ import {
 } from 'lucide-vue-next'
 import type { CityDocument, RouteDiagnosis, RouteEndpoint, RouteOption } from '@/api/desktop'
 import { t } from '@/i18n'
+import CommuteComparison from './CommuteComparison.vue'
+import { clockTime, type Baseline, type NamedCommute } from '@/api/commutes'
 import StationSearch from './StationSearch.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
 
 const props = defineProps<{
+  comparisonScope: string
+  revision: number
+  lostSession: boolean
   document: CityDocument | null
   routes: RouteOption[]
   diagnosis: RouteDiagnosis | null
@@ -36,6 +41,7 @@ const emit = defineEmits<{
   (event: 'selectRoute', value: number): void
   (event: 'selectLine', value: number | null): void
   (event: 'clear'): void
+  (event: 'lost'): void
   (event: 'toggleMap'): void
   (event: 'setEndpoint', endpoint: RouteEndpoint, id: string | null): void
   (event: 'pickOnMap', endpoint: RouteEndpoint): void
@@ -194,11 +200,29 @@ function retryAtOpening() {
   search()
 }
 
-function search() {
-  if (!from.value || !to.value || !canSearch.value) return
+const selectedCommute = computed<NamedCommute | null>(() => {
+  if (!from.value || !to.value || sameStation.value || !departTime.value) return null
   const [hours, minutes, seconds = 0] = departTime.value.split(':').map(Number)
   const departSec = hours * 3600 + minutes * 60 + seconds
-  emit('search', { from: from.value.index, to: to.value.index, departSec })
+  if (!Number.isInteger(departSec) || departSec < 0 || departSec >= 86400) return null
+  return { fromId: from.value.id, fromCreationId: from.value.creationId ?? '', fromName: from.value.name,
+    toId: to.value.id, toCreationId: to.value.creationId ?? '', toName: to.value.name, departSec }
+})
+
+function search() {
+  if (!from.value || !to.value || !canSearch.value || !selectedCommute.value) return
+  emit('search', { from: from.value.index, to: to.value.index, departSec: selectedCommute.value.departSec })
+}
+
+function inspectCommute(row: Baseline) {
+  const origin = stations.value.find(s => s.id === row.fromId && (s.creationId ?? '') === row.fromCreationId)
+  const destination = stations.value.find(s => s.id === row.toId && (s.creationId ?? '') === row.toCreationId)
+  if (!origin || !destination) return
+  departTime.value = clockTime(row.departSec)
+  emit('setEndpoint', 'from', origin.id)
+  emit('setEndpoint', 'to', destination.id)
+  emit('preference', 'time')
+  emit('search', { from: origin.index, to: destination.index, departSec: row.departSec })
 }
 
 function tagsFor(index: number): string[] {
@@ -261,6 +285,9 @@ function tagsFor(index: number): string[] {
           </button>
         </div>
       </form>
+
+      <CommuteComparison :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
+        :disabled="lostSession" @inspect="inspectCommute" @lost="emit('lost')" />
 
       <button type="button" class="map-toggle" :class="{ off: !mapVisible }" @click="emit('toggleMap')">
         <component :is="mapVisible ? Eye : EyeOff" :size="14" />

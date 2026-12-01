@@ -4,15 +4,17 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import sys
+import subprocess
 from tempfile import TemporaryDirectory
 from time import sleep
 
 sys.dont_write_bytecode = True
 for sibling in ('010-桌面窗口退出可靠性', '013-从系统选择城市包与导出位置', '015-异常退出后的草稿恢复'):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / sibling))
-from verify_native import screenshot
-from verify_native_picker import choose, find_dialog, focus_dialog, press
+from verify_native import core_pid, edit, host_pid, screenshot
+from verify_native_picker import find_dialog, focus_dialog, press
 from verify_webkit import desktop_session, wait_for, window_visible
 
 TITLE = '选择城市库目录'
@@ -35,10 +37,19 @@ def path_is(js, path):
 
 def pick(js, path):
     click(js, '.select-library')
-    choose(TITLE, path)
-    sleep(.45)
-    if find_dialog(TITLE):
-        press('Return')
+    window = focus_dialog(TITLE)
+    # GTK's Select Folder dialog requires selecting a row. Use real bookmarks
+    # in the isolated desktop session to reach each fixture's parent.
+    parents = Path(os.environ['XDG_CONFIG_HOME'], 'gtk-3.0/bookmarks').read_text().splitlines()
+    slot = [line.split()[0] for line in parents].index(path.parent.as_uri()) + 1
+    press('alt+' + str(slot))
+    sleep(.6)
+    xdo = ['xdotool', 'mousemove', '--window', window]
+    subprocess.run(xdo + ['255','83','click','1'], check=True)
+    size = subprocess.check_output(['xdotool','getwindowgeometry','--shell',window], text=True)
+    dimensions = dict(line.split('=',1) for line in size.splitlines() if '=' in line)
+    screenshot(Path(os.environ['UC_PICKER_CAPTURE'])/'系统目录选择.png')
+    subprocess.run(xdo + [str(int(dimensions['WIDTH'])-52),str(int(dimensions['HEIGHT'])-23),'click','1'], check=True)
     wait_for(lambda: not find_dialog(TITLE), 'Folder dialog stayed open')
 
 
@@ -63,14 +74,19 @@ def saved_fixture(fixture, library, name):
 
 
 def verify(binary, fixture, output, temp):
+    os.environ['UC_PICKER_CAPTURE'] = str(output)
     for key in ('DATA', 'CONFIG', 'CACHE'):
         path = temp/key
         path.mkdir()
         os.environ['XDG_'+key+'_HOME'] = str(path)
     east = temp/'默认 工作区'/'cities'
-    west = temp/'西岸 "二期" 城市库'
-    empty = temp/'空白工作库'
-    empty.mkdir()
+    west = temp/'外部目录'/'西岸 "二期" 城市库'
+    empty = temp/'新库位置'/'空白工作库'
+    empty.mkdir(parents=True)
+    bookmarks = Path(os.environ['XDG_CONFIG_HOME'], 'gtk-3.0/bookmarks')
+    bookmarks.parent.mkdir(parents=True)
+    bookmarks.write_text(''.join(p.as_uri()+' Test'+str(i)+'\n' for i,p in enumerate((west.parent, west, empty.parent),1)))
+    subprocess.run(['dbus-update-activation-environment', 'XDG_CONFIG_HOME'], check=True)
     os.environ['UC_DATA_DIR'] = str(east.parent)
     east_files = saved_fixture(fixture, east, '东岸草案')
     west_files = saved_fixture(fixture, west, '西岸运营')
@@ -150,7 +166,33 @@ def verify(binary, fixture, output, temp):
     with desktop_session(binary) as js:
         path_is(js, east)
         assert content(js,'.resume-label') == '继续打开「新建城市」'
+        js("location.hash='/studio?city=city'")
+        wait_for(lambda: '城市已载入' in content(js,'.stage-badge'), 'Original city did not load')
+        edit(js, '东西线', '草稿中的线路')
+        os.kill(core_pid(host_pid(binary), binary.parent/'uc_sidecar'), signal.SIGKILL)
+        click(js,'.save-button')
+        wait_for(lambda: js("return !!document.querySelector('.recover-home')"), 'No lost-session action')
+        click(js,'.recover-home')
+        path_is(js,east)
+        wait_for(lambda: js("return !!document.querySelector('.draft-restore')"), 'Draft missing')
+        pick(js,west)
+        path_is(js,west)
+        assert content(js,'.draft-library') == str(west)
+        click(js,'.draft-restore')
+        wait_for(lambda: '城市已载入' in content(js,'.stage-badge'), 'Restored workspace did not open')
+        added = [p.parent for p in west.glob('*/manifest.json') if p.parent.name != 'city']
+        assert len(added) == 1 and not (east/added[0].name).exists()
+        assert json.loads((added[0]/'network.cuc5n').read_bytes())['lines'][0]['name'] == '草稿中的线路'
+        home(js)
+        before_import = set(west.glob('*/manifest.json'))
+        click(js,'.library-head .ghost-action')
+        wait_for(lambda: '鹤汀兰都' in content(js,'dialog[open] .import-list'), 'Bundled source missing')
+        js("Array.from(document.querySelectorAll('.import-row')).find(b=>b.textContent.includes('鹤汀兰都')).click()")
+        wait_for(lambda: '城市已载入' in content(js,'.stage-badge'), 'New import did not open')
+        imported = set(west.glob('*/manifest.json')) - before_import
+        assert len(imported) == 1 and not (east/imported.pop().parent.name).exists()
         close(js)
+    print('Recovered an unsaved edit from the default library into a separate city in the displayed external library, then imported the bundled city into that same library.', flush=True)
     for library, checksums in ((east,east_files),(west,west_files)):
         assert all(sha256((library/'city'/name).read_bytes()).digest()==digest for name,digest in checksums.items())
     print('Fresh native launches remembered both selected and default locations. Offline save and startup kept the directory absent. Reconnection, retry and per-library resume succeeded. Both original cities retained every file digest.', flush=True)

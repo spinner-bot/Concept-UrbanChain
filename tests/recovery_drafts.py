@@ -14,13 +14,23 @@ sys.dont_write_bytecode = True
 from service_periods import make_line
 
 
+WINE_RUNNER = os.environ.get("UC_TEST_WINE")
+
+
+def filesystem_path(path):
+    return "Z:" + str(path) if WINE_RUNNER else str(path)
+
+
 @contextmanager
 def session(exe, drafts):
-    with subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8",
-                          env=dict(os.environ, UC_DRAFT_DIRECTORY=str(drafts))) as process:
+    with subprocess.Popen([WINE_RUNNER, exe] if WINE_RUNNER else [exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8",
+                          env=dict(os.environ, UC_DRAFT_DIRECTORY=filesystem_path(drafts))) as process:
         try:
             assert json.loads(process.stdout.readline())["ready"]
             def call(kind, ok=True, **fields):
+                for field in ("path", "library"):
+                    if field in fields:
+                        fields[field] = filesystem_path(fields[field])
                 process.stdin.write(json.dumps(dict(type=kind, **fields), ensure_ascii=False) + "\n")
                 process.stdin.flush()
                 reply = json.loads(process.stdout.readline())

@@ -197,8 +197,13 @@ export async function request(payload: Record<string, unknown>): Promise<Sidecar
   const body = { id: ++requestCounter, ...payload }
   // A transport failure leaves the outcome unknown. Replaying an edit or save
   // on a freshly started core could apply it to a different document.
-  const raw = await invoke<string>('uc_request', { payload: JSON.stringify(body) })
-  return JSON.parse(raw) as SidecarResponse
+  try {
+    const raw = await invoke<string>('uc_request', { payload: JSON.stringify(body) })
+    return JSON.parse(raw) as SidecarResponse
+  } catch (error) {
+    if (String(error).includes('workspace session ended:')) return { ok: false, error: 'workspace session ended' }
+    throw error
+  }
 }
 
 export async function listCities(): Promise<CitySummary[]> {

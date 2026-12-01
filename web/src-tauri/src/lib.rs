@@ -136,11 +136,13 @@ fn send_payload(state: &AppState, payload: &str) -> Result<String, String> {
         *guard = Some(spawn_sidecar(false, Some(&state.draft_directory))?);
     }
     let sidecar = guard.as_mut().ok_or("sidecar unavailable")?;
-    let result = exchange(sidecar, payload);
-    if result.is_err() {
-        *guard = None;
+    match exchange(sidecar, payload) {
+        Ok(line) => Ok(line),
+        Err(reason) => {
+            *guard = None;
+            Err(format!("workspace session ended: {reason}"))
+        }
     }
-    result
 }
 
 #[tauri::command]

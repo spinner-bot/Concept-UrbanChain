@@ -1,6 +1,6 @@
 [package]
 name = "concept-urbanchain-desktop"
-version = "5.13.0"
+version = "5.14.0"
 description = "Concept UrbanChain Transit Studio"
 authors = ["Concept UrbanChain"]
 edition = "2021"

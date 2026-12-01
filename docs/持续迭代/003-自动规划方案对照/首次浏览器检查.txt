@@ -1,0 +1,15 @@
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET /assets/index-DwnZon8V.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET /assets/index-CVxMhRg7.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET /assets/StudioView-DmjGEWNJ.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET /assets/StudioView-CHp1Wy-Q.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:21:41] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:21:41] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/003-自动规划方案对照/verify_ui.py", line 98, in <module>
+    check(browser.new_page(viewport={"width": 1440, "height": 960}), server.server_port, process, output)
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/003-自动规划方案对照/verify_ui.py", line 48, in check
+    initial = next(reply["document"] for kind, reply in history if kind == "loadCity")
+StopIteration

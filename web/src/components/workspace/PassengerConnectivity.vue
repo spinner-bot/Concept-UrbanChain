@@ -70,7 +70,7 @@ function locate(station: StationMeta) {
             <summary>{{ t('未停靠站（{n}）', { n: report.unserved.length }) }}</summary>
             <ul>
               <li v-for="station in report.unserved" :key="station.id">
-                <button type="button" @click="locate(station)">
+                <button type="button" :title="t('定位车站并打开属性')" @click="locate(station)">
                   <span>{{ station.name }}</span><small>{{ station.id }}</small><LocateFixed :size="13" aria-hidden="true" />
                 </button>
               </li>
@@ -83,7 +83,7 @@ function locate(station: StationMeta) {
             </summary>
             <ul>
               <li v-for="station in group.stations" :key="station.id">
-                <button type="button" @click="locate(station)">
+                <button type="button" :title="t('定位车站并打开属性')" @click="locate(station)">
                   <span>{{ station.name }}</span><small>{{ station.id }}</small><LocateFixed :size="13" aria-hidden="true" />
                 </button>
               </li>

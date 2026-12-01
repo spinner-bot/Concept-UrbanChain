@@ -221,9 +221,10 @@ const nextPeriod = computed(() => {
   return { clock: hh + ':' + mm + ss, sameDay: seconds < 86400 }
 })
 
-function retryAtOpening() {
+async function retryAtOpening() {
   if (!nextPeriod.value?.sameDay) return
   departTime.value = nextPeriod.value.clock
+  await nextTick()
   search()
 }
 

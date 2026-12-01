@@ -1,0 +1,18 @@
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.1' (uid=1000 pid=2010539 comm="/work/portable-cases/dev-desktop " label="unconfined")
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2010549 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2010561 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2010549 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2010578): WARNING **: 19:49:56.121: error: Could not connect: No such file or directory
+
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2010549): WARNING **: 19:49:56.138: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][94808.104777] pw.context   | [       context.c:  115 try_load_conf()] 0x562d4e19d090: can't load config client.conf: No such file or directory
+[E][94808.104812] pw.context   | [       context.c:  282 pw_context_new()] 0x562d4e19d090: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2010549): WARNING **: 19:49:56.149: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2010475]: [session uid=1000 pid=2010475] Successfully activated service 'org.freedesktop.portal.Desktop'
+The normal development host (not co-located with uc_sidecar) loaded the Vite dev URL, opened data/cities from the checkout and ran the checkout build/uc_sidecar.

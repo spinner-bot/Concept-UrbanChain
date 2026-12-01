@@ -14,12 +14,14 @@ import {
 import type { CityDocument, RouteEndpoint, RouteOption } from '@/api/desktop'
 import { t } from '@/i18n'
 import StationSearch from './StationSearch.vue'
+import ServiceSchedule from './ServiceSchedule.vue'
 
 const props = defineProps<{
   document: CityDocument | null
   routes: RouteOption[]
   busy: boolean
   preference: string
+  selectedLine: number | null
   activeIndex: number
   mapVisible: boolean
   endpoints: Record<RouteEndpoint, string | null>
@@ -30,6 +32,7 @@ const emit = defineEmits<{
   (event: 'search', value: { from: number; to: number; departSec: number }): void
   (event: 'preference', value: string): void
   (event: 'selectRoute', value: number): void
+  (event: 'selectLine', value: number | null): void
   (event: 'clear'): void
   (event: 'toggleMap'): void
   (event: 'setEndpoint', endpoint: RouteEndpoint, id: string | null): void
@@ -41,6 +44,12 @@ const departTime = ref('08:00')
 
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+const scheduleLine = computed(() => lines.value.find(line => line.index === props.selectedLine))
+
+function selectServiceLine(event: Event) {
+  const id = (event.target as HTMLSelectElement).value
+  emit('selectLine', id === '' ? null : Number(id))
+}
 const from = computed(() => stations.value.find((station) => station.id === props.endpoints.from) ?? null)
 const to = computed(() => stations.value.find((station) => station.id === props.endpoints.to) ?? null)
 const sameStation = computed(() => from.value !== null && from.value.id === to.value?.id)
@@ -303,12 +312,23 @@ function tagsFor(index: number): string[] {
       <div class="detail-card">
         <div class="detail-row"><span>{{ t('线路') }}</span><b>{{ lines.length }}</b></div>
         <div class="detail-row"><span>{{ t('站点') }}</span><b>{{ stations.length }}</b></div>
+        <label v-if="lines.length" class="service-select">
+          {{ t('查看线路班次') }}
+          <select :value="selectedLine ?? ''" @change="selectServiceLine">
+            <option value="">{{ t('选择线路') }}</option>
+            <option v-for="line in lines" :key="line.index" :value="line.index">{{ line.name }}</option>
+          </select>
+        </label>
+        <ServiceSchedule v-if="scheduleLine" :line="scheduleLine" />
       </div>
     </div>
   </aside>
 </template>
 
 <style scoped>
+.service-select { display: grid; gap: 4px; color: var(--text-2); font-size: 12px; }
+.service-select select { width: 100%; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 5px; }
+
 .nav-panel {
   display: flex;
   flex-direction: column;

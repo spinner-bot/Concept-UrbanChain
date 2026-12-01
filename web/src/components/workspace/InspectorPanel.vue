@@ -13,6 +13,7 @@ import {
 } from 'lucide-vue-next'
 import type {
   CityDocument,
+  ServicePeriod,
   ElementMeta,
   LineMeta,
   PlanMetrics,
@@ -22,6 +23,7 @@ import type {
 import type { HitResult } from '@/scene/types'
 import { useStationLabels } from '@/composables/useStationLabels'
 import LabelFontFields from './LabelFontFields.vue'
+import ServiceSchedule from './ServiceSchedule.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -32,6 +34,7 @@ const props = defineProps<{
   advanced: boolean
   metrics: PlanMetrics | null
   busy: boolean
+  saveServicePeriods: (line: number, rows: ServicePeriod[]) => Promise<boolean>
   previewMode: 'off' | 'turbo' | 'fast' | 'balanced'
 }>()
 
@@ -478,7 +481,7 @@ function renameElement(element: ElementMeta, event: Event) {
               <input type="color" :value="selectedLine.color" @change="onLineColor(selectedLine, $event)" />
             </label>
             <div class="detail-row"><span>{{ t('停站') }}</span><b>{{ selectedLine.dwellSec }} s</b></div>
-            <div class="detail-row"><span>{{ t('发车间隔') }}</span><b>{{ selectedLine.headwaySec ?? 300 }} s</b></div>
+            <ServiceSchedule :key="selectedLine.index" :line="selectedLine" :save="saveServicePeriods" />
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">
                 {{ index + 1 }}. {{ stop.name }}
@@ -530,6 +533,7 @@ function renameElement(element: ElementMeta, event: Event) {
         <template v-if="selectedLine">
           <div class="section-label">{{ t('线路详情') }}</div>
           <div class="detail-card">
+            <ServiceSchedule :line="selectedLine" />
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">
                 {{ index + 1 }}. {{ stop.name }}

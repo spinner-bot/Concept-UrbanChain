@@ -46,6 +46,7 @@ import {
   type RouteEndpoint,
   type RouteOption,
   type SidecarResponse,
+  type ServicePeriod,
   type WorkspaceState,
 } from '@/api/desktop'
 import type { SceneHighlight } from '@/scene/renderer'
@@ -746,7 +747,7 @@ function cancelDraft() {
 }
 
 async function onInspectorCommand(name: string, fields: Record<string, unknown>) {
-  if (!canEdit.value) return
+  if (!canEdit.value) return false
   clearLinePreview()
   const response = await run(name, fields)
   if (response?.ok) {
@@ -763,6 +764,11 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
     }
     statusText.value = t('已更新')
   }
+  return Boolean(response?.ok)
+}
+
+function saveServicePeriods(line: number, headway: ServicePeriod[]) {
+  return onInspectorCommand('setServicePeriods', { line, headway })
 }
 
 function closePlanner() {
@@ -1266,6 +1272,8 @@ onBeforeUnmount(() => {
       :busy="navBusy"
       :preference="navPreference"
       :active-index="navActive"
+      :selected-line="selection?.kind === 'line' ? selection.index : null"
+      @select-line="(index) => onSelect(index === null ? null : { kind: 'line', index })"
       :map-visible="!hideMap"
       :endpoints="navEndpoints"
       :map-pick="navPick"
@@ -1289,6 +1297,7 @@ onBeforeUnmount(() => {
       :metrics="metrics"
       :busy="busy"
       :preview-mode="previewMode"
+      :save-service-periods="saveServicePeriods"
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"

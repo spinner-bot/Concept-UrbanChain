@@ -583,3 +583,10 @@ export function setLocale(value: Locale) {
 export function toggleLocale() {
   setLocale(locale.value === 'zh' ? 'en' : 'zh')
 }
+
+export function timeSpan(seconds: number) {
+  const tenths = Math.round(Math.abs(seconds) * 10)
+  const m = Math.floor(tenths / 600), s = (tenths % 600) / 10
+  if (!m) return t('{n} 秒', { n: s })
+  return s ? t('{m} 分 {s} 秒', { m, s }) : t('{n} 分钟', { n: m })
+}

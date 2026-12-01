@@ -44,6 +44,7 @@ def check(process):
     assert applied["state"]["lineCount"] == current["comparison"]["proposed"]["lineCount"]
     assert_stale(current["proposalId"])
     assert not call("applyPreview", ok=False)["ok"]
+    assert prepare()["comparison"]["existing"] == current["comparison"]["proposed"]
     undo = call("command", command={"op": "undo"})
     assert undo["document"] == original["document"] and not undo["state"]["canUndo"]
     assert call("command", command={"op": "redo"})["document"] == applied["document"]

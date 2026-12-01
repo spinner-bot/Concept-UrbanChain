@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import {
-  Command,
   Download,
   Globe2,
   Maximize2,
@@ -20,6 +19,7 @@ import MapCanvas from '@/components/MapCanvas.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import WindowControls from '@/components/WindowControls.vue'
 import InspectorPanel from '@/components/workspace/InspectorPanel.vue'
+import WorkspaceFinder from '@/components/workspace/WorkspaceFinder.vue'
 import NavigationPanel from '@/components/workspace/NavigationPanel.vue'
 import PlanDialog from '@/components/workspace/PlanDialog.vue'
 import type { PlanOptions } from '@/tools/plan'
@@ -67,7 +67,7 @@ const route = useRoute()
 const { theme, toggleTheme } = useTheme()
 const desktop = isDesktop()
 
-const { dirty, pendingEdits, setDirty, registerSaveHandler } = useSessionGuard()
+const { dirty, pendingEdits, leaveReason, setDirty, registerSaveHandler } = useSessionGuard()
 const canvasRef = ref<InstanceType<typeof MapCanvas> | null>(null)
 const scene = ref<SceneSnapshot | null>(null)
 const document = ref<CityDocument | null>(null)
@@ -100,7 +100,6 @@ const pointer = ref({ x: 0, y: 0 })
 const fps = ref(0)
 const paletteOpen = ref(false)
 const settingsOpen = ref(false)
-const paletteQuery = ref('')
 const navRoutes = ref<RouteOption[]>([])
 const navBusy = ref(false)
 const navPreference = ref('recommended')
@@ -956,60 +955,61 @@ function onFps(value: number) {
 }
 
 const paletteActions = computed(() => {
-  const query = paletteQuery.value.trim().toLowerCase()
   const actions = [
-    { id: 'fit', label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
-    { id: 'theme', label: '切换主题', hint: 'T', run: toggleTheme },
-    { id: 'save', label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
-    { id: 'export', label: '导出 .cuc5 城市包', hint: 'E', run: () => void exportPackage() },
-    { id: 'undo', label: '撤销', hint: 'Ctrl Z', run: () => void changeHistory('undo') },
-    { id: 'redo', label: '重做', hint: 'Ctrl ⇧ Z', run: () => void changeHistory('redo') },
+    { id: 'fit', available: Boolean(scene.value), label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
+    { id: 'theme', label: '切换主题', hint: '', run: toggleTheme },
+    { id: 'save', available: desktop, label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
+    { id: 'export', available: desktop, label: '导出 .cuc5 城市包', hint: '', run: () => void exportPackage() },
+    { id: 'undo', available: desktop && state.value?.canUndo === true, label: '撤销', hint: 'Ctrl Z', run: () => void changeHistory('undo') },
+    { id: 'redo', available: desktop && state.value?.canRedo === true, label: '重做', hint: 'Ctrl ⇧ Z', run: () => void changeHistory('redo') },
     {
-      id: 'plan',
+      id: 'plan', available: desktop,
       label: '自动规划',
-      hint: 'P',
+      hint: '',
       run: () => {
         if (mode.value !== 'plan') setMode('plan')
         planOpen.value = true
       },
     },
     {
-      id: 'create-mode',
+      id: 'create-mode', available: desktop && mode.value !== 'create',
       label: '切换到创作模式',
-      hint: '1',
+      hint: '',
       run: () => setMode('create'),
     },
     {
-      id: 'preview-mode',
+      id: 'preview-mode', available: mode.value !== 'preview',
       label: '切换到预览模式',
-      hint: '3',
+      hint: '',
       run: () => setMode('preview'),
     },
-    { id: 'deselect', label: '取消选择', hint: 'Esc', run: () => (selection.value = null) },
-    { id: 'clear-draft', label: '取消当前绘制', hint: 'Esc', run: cancelDraft },
+    { id: 'deselect', available: Boolean(selection.value), label: '取消选择', hint: 'Esc', run: () => (selection.value = null) },
+    { id: 'clear-draft', available: Boolean(draft.value), label: '取消当前绘制', hint: 'Esc', run: cancelDraft },
   ]
-  if (!query) return actions
-  return actions.filter((action) => action.label.toLowerCase().includes(query))
+  return actions.filter(action => action.available !== false)
 })
 
-function openPalette() {
-  paletteQuery.value = ''
-  paletteOpen.value = true
-}
-
-function runAction(action: { run: () => void }) {
-  paletteOpen.value = false
-  action.run()
+async function locateObject(target: HitResult) {
+  if (target.kind === 'line' && previewScene.value) {
+    clearLinePreview()
+    await nextTick()
+  }
+  if (!canvasRef.value?.focusObject(target)) return
+  selection.value = target
+  const object = target.kind === 'line'
+    ? document.value?.lines.find(line => line.index === target.index)
+    : document.value?.stations.find(station => station.index === target.index)
+  statusText.value = object?.name ?? t('已定位')
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (settingsOpen.value || planOpen.value) return
+  if (settingsOpen.value || planOpen.value || paletteOpen.value || leaveReason.value) return
   const target = event.target as HTMLElement | null
   const editing =
     target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT'
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
-    openPalette()
+    paletteOpen.value = true
     return
   }
   if (editing) return
@@ -1031,8 +1031,7 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   if (event.key === 'Escape') {
-    if (paletteOpen.value) paletteOpen.value = false
-    else if (navPick.value) navPick.value = null
+    if (navPick.value) navPick.value = null
     else if (draft.value) cancelDraft()
     else selection.value = null
     return
@@ -1182,9 +1181,9 @@ onBeforeUnmount(() => {
         <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!desktop" @click="exportPackage">
           <Download :size="15" />
         </button>
-        <button class="command-button" type="button" @click="openPalette">
+        <button class="command-button" type="button" :title="t('工作台查找')" @click="paletteOpen = true">
           <Search :size="14" />
-          <span>{{ t('命令') }}</span>
+          <span>{{ t('查找') }}</span>
           <kbd>Ctrl K</kbd>
         </button>
         <button class="icon-button" type="button" :aria-label="t('设置')" :title="t('设置')" @click="settingsOpen = true">
@@ -1346,21 +1345,8 @@ onBeforeUnmount(() => {
       @run="runPlanner"
     />
 
-    <div v-if="paletteOpen" class="palette-backdrop" @click.self="paletteOpen = false">
-      <div class="palette">
-        <div class="palette-input">
-          <Command :size="15" />
-          <input v-model="paletteQuery" autofocus :placeholder="t('输入命令，例如 保存、自动规划…')" />
-          <kbd>Esc</kbd>
-        </div>
-        <div class="palette-list">
-          <button v-for="action in paletteActions" :key="action.id" @click="runAction(action)">
-            <span>{{ t(action.label) }}</span>
-            <kbd>{{ action.hint }}</kbd>
-          </button>
-        </div>
-      </div>
-    </div>
+    <WorkspaceFinder v-if="paletteOpen" :commands="paletteActions" :city="document" :scene="scene"
+      :include-network="mode !== 'create'" @close="paletteOpen = false" @locate="locateObject" />
   </div>
 </template>
 
@@ -1557,77 +1543,6 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: var(--accent);
   animation: pulse 1.4s ease-in-out infinite;
-}
-
-.palette-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: start center;
-  padding-top: 18vh;
-  background: rgba(3, 6, 12, 0.58);
-  backdrop-filter: blur(6px);
-}
-
-.palette {
-  width: min(520px, calc(100vw - 32px));
-  border: 1px solid var(--border-strong);
-  border-radius: 14px;
-  background: var(--surface-solid);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85);
-  overflow: hidden;
-}
-
-.palette-input {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 14px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-2);
-}
-
-.palette-input input {
-  flex: 1;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-}
-
-.palette-input kbd,
-.palette-list kbd {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  color: var(--text-3);
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--surface-3);
-}
-
-.palette-list {
-  display: grid;
-  padding: 6px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.palette-list button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 10px;
-  border-radius: 7px;
-  color: var(--text-2);
-  font-size: 12px;
-  text-align: left;
-}
-
-.palette-list button:hover {
-  color: var(--text);
-  background: var(--accent-soft);
 }
 
 @keyframes spin {

@@ -23,6 +23,16 @@ if (typeof document !== 'undefined') {
 
 // 以中文原文为键，英文为值；缺失时回退中文。
 const english: Record<string, string> = {
+  "工作台查找": "Find in workspace",
+  "查找": "Find",
+  "搜索命令、站点或线路": "Search commands, stations or lines",
+  "搜索命令": "Search commands",
+  "查找结果": "Search results",
+  "没有匹配的结果": "No matching results",
+  "已定位": "Located",
+  "线路 {n}": "Line {n}",
+  "站点 {n}": "Station {n}",
+  "导出 .cuc5 城市包": "Export .cuc5 city package",
   "分时发车": "Service frequency",
   "编辑时段": "Edit periods",
   "运营时段": "Service period",

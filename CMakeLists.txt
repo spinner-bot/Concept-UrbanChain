@@ -172,6 +172,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME uc_service_periods
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/service_periods.py"
                 "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_commute_comparison
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/commute_comparison.py"
+                "$<TARGET_FILE:uc_sidecar>")
     add_test(NAME uc_route_diagnostics
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/route_diagnostics.py"
                 "$<TARGET_FILE:uc_sidecar>")

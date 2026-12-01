@@ -1,4 +1,6 @@
 #include <chrono>
+#include <cmath>
+#include <limits>
 #include <cstdio>
 #include <filesystem>
 #include <iostream>
@@ -201,6 +203,7 @@ JsonValue lineToJson(const Network& network, int index) {
     }
     value.set("stops", stops);
     value.set("dwellSec", JsonValue::makeNumber(line.ops().dwellSec));
+    value.set("headway", uc::v5::headwayToJson(line.ops().headway));
     if (!line.ops().headway.empty()) {
         value.set("headwaySec", JsonValue::makeNumber(line.ops().headway[0].headwaySec));
     }
@@ -377,6 +380,16 @@ bool requireField(const JsonValue& command, const char* key, const JsonValue** o
         return false;
     }
     *out = value;
+    return true;
+}
+
+bool readSeconds(const JsonValue& row, const char* key, int& seconds) {
+    const JsonValue* value = row.find(key);
+    const double n = value ? value->numberOr(-1) : -1;
+    if (!std::isfinite(n) || n < 0 || n > std::numeric_limits<int>::max() || n != std::floor(n)) {
+        return false;
+    }
+    seconds = static_cast<int>(n);
     return true;
 }
 
@@ -624,6 +637,27 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
         parseColor(stringField(command, "value", ""), &color);
         updated.setColor(color);
         return editor.replaceLine(line, static_cast<Line&&>(updated), &commandError);
+    }
+    if (name == "setServicePeriods") {
+        const int line = intField(command, "line", -1);
+        const JsonValue* rows = command.find("headway");
+        if (line < 0 || line >= static_cast<int>(session.network().lines().size()) ||
+            rows == nullptr || !rows->isArray() || rows->array.empty()) {
+            commandError = "expected a line and non-empty service periods";
+            return false;
+        }
+        Line updated = session.network().lines()[static_cast<std::size_t>(line)];
+        updated.ops().headway.clear();
+        for (const auto* row : rows->array) {
+            uc::HeadwayPeriod period{};
+            if (!readSeconds(*row, "start", period.startSec) || !readSeconds(*row, "end", period.endSec) ||
+                !readSeconds(*row, "headway", period.headwaySec)) {
+                commandError = "service periods require non-negative integer seconds";
+                return false;
+            }
+            updated.ops().headway.push_back(period);
+        }
+        return editor.replaceLine(line, std::move(updated), &commandError);
     }
     if (name == "setLineOps") {
         const int line = intField(command, "line", -1);

@@ -56,6 +56,12 @@ export interface LineStop {
   name: string
 }
 
+export interface ServicePeriod {
+  start: number
+  end: number
+  headway: number
+}
+
 export interface LineMeta {
   index: number
   id: number
@@ -63,6 +69,7 @@ export interface LineMeta {
   color: string
   stops: LineStop[]
   dwellSec: number
+  headway?: ServicePeriod[]
   headwaySec?: number
 }
 

@@ -1,0 +1,3 @@
+Concept-UrbanChain-5.13.0-linux-x86_64.zip 4092986 bytes, SHA-256 e8ff01187de9cb73d87c4be9359445ad448c2645664b4f2bf02ba32c1ec9ffca
+Concept-UrbanChain-5.13.0-windows-x86_64.zip 7474759 bytes, SHA-256 f9f8660351f682541b411ecbbc87899b7bc76542602a96f46c185bba7f7aee24
+Exact member hashes and executable modes, omission of examples, lost source mode, cross-platform mismatch and missing loader all passed. On rejection the existing archive retained its original hash.

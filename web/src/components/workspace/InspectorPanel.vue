@@ -25,6 +25,7 @@ import { useStationLabels } from '@/composables/useStationLabels'
 import LabelFontFields from './LabelFontFields.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
 import TransferTimes from './TransferTimes.vue'
+import NearestConnections from './NearestConnections.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -372,10 +373,8 @@ function renameElement(element: ElementMeta, event: Event) {
       </template>
 
       <template v-else-if="mode === 'plan'">
-        <div class="section-label">
-          <span>{{ t('站点') }} · {{ stations.length }}</span>
-          <span class="param-chip">{{ t('最近 {n} 站连边', { n: state?.nearestX ?? 0 }) }}</span>
-        </div>
+        <NearestConnections v-if="state" :key="state.meta.id" :count="state.nearestX" :stations="stations.length"
+          :disabled="busy" :save="saveCommand" />
         <div class="preview-control">
           <span>{{ t('实时预览') }}</span>
           <select
@@ -703,17 +702,6 @@ function renameElement(element: ElementMeta, event: Event) {
   color: var(--text-2);
   font-size: 10px;
   font-family: var(--font-mono);
-}
-
-.param-chip {
-  font-family: var(--font-mono);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 9px;
 }
 
 .element-groups {

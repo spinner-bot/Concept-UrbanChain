@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/work/UrbanChain-savepoint/docs/持续迭代/018-撤销保存点与重做保护/verify_desktop.py", line 15, in <module>
+    from verify_native import screenshot
+ImportError: cannot import name 'screenshot' from 'verify_native' (/work/verify_native.py)

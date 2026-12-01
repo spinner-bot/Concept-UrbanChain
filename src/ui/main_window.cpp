@@ -117,6 +117,7 @@ void MainWindow::createActions() {
     });
 
     redoAction_ = new QAction(L("&Redo"), this);
+    redoAction_->setObjectName("redoAction");
     redoAction_->setShortcut(QKeySequence::Redo);
     connect(redoAction_, &QAction::triggered, this, [this] {
         if (editor_.redo()) {

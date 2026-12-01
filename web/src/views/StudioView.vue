@@ -802,7 +802,9 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
     ) {
       scheduleStationPreview()
     }
-    statusText.value = t('已更新')
+    statusText.value = name === 'setNearestX' && response.state && response.addedEdges !== undefined
+      ? t('近邻数已设为 {n}，新增 {edges} 个区间', { n: response.state.nearestX, edges: response.addedEdges })
+      : t('已更新')
   }
   return Boolean(response?.ok)
 }
@@ -965,7 +967,7 @@ function onRouteClear() {
 }
 
 async function changeHistory(action: 'undo' | 'redo') {
-  if (!desktop) return
+  if (!desktop || sessionLost.value || !(action === 'undo' ? state.value?.canUndo : state.value?.canRedo)) return
   const selected = selection.value
   const previous = document.value
   const before = selected?.kind === 'line' ? previous?.lines[selected.index] : null
@@ -1365,7 +1367,7 @@ onBeforeUnmount(() => {
       :selection="selection"
       :advanced="advanced"
       :metrics="metrics"
-      :busy="busy"
+      :busy="busy || sessionLost || loading"
       :preview-mode="previewMode"
       :save-service-periods="saveServicePeriods"
       :save-command="onInspectorCommand"
@@ -1387,7 +1389,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.12.0</b>
+      <b>v5.13.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

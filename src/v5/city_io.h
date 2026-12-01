@@ -3,24 +3,14 @@
 #include <cstdint>
 #include <string>
 
+#include "core/city_meta.h"
 #include "core/network.h"
 #include "v5/json.h"
 
 namespace uc {
 namespace v5 {
 
-// v5 城市元数据：manifest.json 的运行时视图。
-struct CityMeta {
-    std::string id;
-    std::string name;
-    std::string sourceMap;
-    std::string sourceLines;
-    std::string thumbnail;
-    std::string createdAt;
-    int stationCount = 0;
-    int lineCount = 0;
-    int nearestX = 0;
-};
+using ::uc::CityMeta;
 
 // 默认邻边数：1 + 站点数 / 10。
 int defaultNearestX(int stationCount);

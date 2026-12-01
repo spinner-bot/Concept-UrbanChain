@@ -170,6 +170,7 @@ export interface RecoveryDraft {
 }
 
 export interface SidecarResponse {
+  addedEdges?: number
   measurements?: Measurement[]
   drafts?: RecoveryDraft[]
   cityId?: string

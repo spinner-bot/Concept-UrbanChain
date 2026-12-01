@@ -17,16 +17,16 @@ public:
     const Editor& editor() const { return editor_; }
     const Network& network() const { return editor_.network(); }
 
-    const CityMeta& meta() const { return meta_; }
-    CityMeta& meta() { return meta_; }
-    int nearestX() const { return nearestX_; }
-    void setNearestX(int value) { nearestX_ = value > 0 ? value : 1; }
+    const CityMeta& meta() const { return editor_.metadata(); }
+    CityMeta& meta() { return editor_.metadata(); }
+    int nearestX() const { return meta().nearestX; }
+    void setNearestX(int value) { editor_.setNearestX(value); }
 
     bool isDirty() const { return editor_.isDirty(); }
 
     bool newCity(const std::string& id, const std::string& name);
     // 接管外部网络（cuc5 包导入等）。
-    void adopt(Network network, const CityMeta& meta, int nearestX);
+    void adopt(Network network, CityMeta meta, int nearestX);
     bool loadDirectory(const std::string& directory, std::string* error);
     bool saveDirectory(const std::string& directory, std::string* error);
     bool importLegacy(const std::string& mapPath, const std::string& linePath,
@@ -42,8 +42,6 @@ public:
 
 private:
     Editor editor_;
-    CityMeta meta_;
-    int nearestX_ = 1;
 };
 
 }  // namespace v5

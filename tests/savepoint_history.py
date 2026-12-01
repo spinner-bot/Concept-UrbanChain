@@ -34,6 +34,9 @@ def check_history(exe, root):
         for op,fields in [("setNearestX",dict(value=1)),("renameStation",dict(index=0,value="东站")),
                           ("moveStation",dict(index=0,x=0,y=0))]:
             assert check_state(edit(op,**fields),False,False,True)["document"] == original
+        for bad in (0, -1, 1.5, 2**31, "2", None):
+            edit("setNearestX",ok=False,value=bad)
+            check_state(call("document"),False,False,True)
         assert hashes(city) == before
         assert check_state(edit("redo"),True,True,False)["document"] == changed
         check_state(call("saveCity",path=city),False,True,False)
@@ -66,6 +69,7 @@ def check_metadata(exe, root):
         old = check_state(call("loadCity",path=city),False,False,False)
         assert old["state"]["edgeCount"] == 2
         added = check_state(edit("setNearestX",value=2),True,True,False)
+        assert added["addedEdges"] == 1
         assert (added["state"]["edgeCount"],added["state"]["nearestX"]) == (3,2)
         assert check_state(edit("undo"),False,False,True)["document"] == old["document"]
         # addEdge fails inside Map::addEdge after a tentative undo snapshot.
@@ -74,6 +78,7 @@ def check_metadata(exe, root):
         assert check_state(edit("redo"),True,True,False)["document"] == added["document"]
         call("saveCity",path=city)
         meta_only = check_state(edit("setNearestX",value=8),True,True,False)
+        assert meta_only["addedEdges"] == 0
         assert meta_only["document"] == added["document"] and meta_only["state"]["nearestX"] == 8
         assert check_state(edit("undo"),False,True,True)["state"]["nearestX"] == 2
         assert check_state(edit("undo"),True,False,True)["state"]["nearestX"] == 1

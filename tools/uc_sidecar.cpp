@@ -406,7 +406,8 @@ public:
     Responder(int id, const CitySession& session) : id_(id), session_(session) {}
 
     void ok(const std::string& message, bool includeDocument, bool includeScene = true,
-            const std::optional<std::string>& recoveryWarning = std::nullopt) {
+            const std::optional<std::string>& recoveryWarning = std::nullopt,
+            std::optional<int> addedEdges = std::nullopt) {
         JsonValue root = JsonValue::makeObject();
         root.set("id", JsonValue::makeNumber(id_));
         root.set("ok", JsonValue::makeBool(true));
@@ -414,6 +415,7 @@ public:
             root.set("message", JsonValue::makeString(message));
         }
         if (recoveryWarning) root.set("recoveryWarning", JsonValue::makeString(*recoveryWarning));
+        if (addedEdges) root.set("addedEdges", JsonValue::makeNumber(*addedEdges));
         if (includeScene) root.set("scene", sceneJson(session_));
         root.set("state", stateJson(session_));
         if (includeDocument) {
@@ -458,7 +460,8 @@ bool readNonNegativeInt(const JsonValue& row, const char* key, int& result) {
     return true;
 }
 
-bool applyCommand(CitySession& session, const JsonValue& command, std::string* message) {
+bool applyCommand(CitySession& session, const JsonValue& command, std::string* message,
+                  std::optional<int>& addedEdges) {
     const std::string name = stringField(command, "op", stringField(command, "name", ""));
     uc::Editor& editor = session.editor();
 
@@ -508,7 +511,12 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
         return false;
     }
     if (name == "setNearestX") {
-        session.rebuildNearestEdges(intField(command, "value", 1));
+        int count = 1;
+        if (!readNonNegativeInt(command, "value", count) || count < 1) {
+            commandError = "nearest count must be a positive integer";
+            return false;
+        }
+        addedEdges = session.rebuildNearestEdges(count);
         *message = "nearest edges rebuilt";
         return true;
     }
@@ -1264,11 +1272,12 @@ int main(int argc, char** argv) {
                 continue;
             }
             std::string message;
-            if (!applyCommand(session, *command, &message)) {
+            std::optional<int> addedEdges;
+            if (!applyCommand(session, *command, &message, addedEdges)) {
                 responder.fail(commandError.empty() ? "command failed" : commandError);
                 continue;
             }
-            responder.ok(message, true, true, drafts.capture(session));
+            responder.ok(message, true, true, drafts.capture(session), addedEdges);
             continue;
         }
         responder.fail("unknown request type: " + type);

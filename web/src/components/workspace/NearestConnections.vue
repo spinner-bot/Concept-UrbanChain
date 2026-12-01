@@ -36,9 +36,11 @@ async function close() {
 async function apply() {
   if (!valid.value || props.disabled || saving.value) return
   saving.value = true
+  let applied = false
   try {
-    if (await props.save('setNearestX', { value: value.value })) await close()
+    applied = await props.save('setNearestX', { value: value.value })
   } finally { saving.value = false }
+  if (applied) await close()
 }
 </script>
 

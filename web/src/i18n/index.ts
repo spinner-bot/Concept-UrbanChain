@@ -25,6 +25,9 @@ if (typeof document !== 'undefined') {
 const english: Record<string, string> = {
   "加入通勤对照": "Add to comparison",
   "已加入通勤对照": "Added to comparison",
+  "缩短": "Faster",
+  "延长": "Slower",
+  "基准站名": "Original station names",
   "通勤对照": "Compare trips",
   "通勤行程对照": "Commute comparison",
   "按各出发时刻下总用时最短的候选行程比较。": "Compares the fastest available candidate at each departure time.",

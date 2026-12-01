@@ -286,7 +286,7 @@ function tagsFor(index: number): string[] {
         </div>
       </form>
 
-      <CommuteComparison :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
+      <CommuteComparison :stations="stations" :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
         :disabled="lostSession" @inspect="inspectCommute" @lost="emit('lost')" />
 
       <button type="button" class="map-toggle" :class="{ off: !mapVisible }" @click="emit('toggleMap')">

@@ -3,9 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ListChecks, Plus, X } from 'lucide-vue-next'
 import { changeBaseline, clockTime, commuteKey, listBaselines, measureCommutes,
   type Baseline, type Measurement, type NamedCommute } from '@/api/commutes'
+import type { StationMeta } from '@/api/desktop'
 import { locale, t } from '@/i18n'
 
-const props = defineProps<{ scope: string; revision: number; selected: NamedCommute | null; disabled: boolean }>()
+const props = defineProps<{ scope: string; revision: number; selected: NamedCommute | null; disabled: boolean; stations: StationMeta[] }>()
 const emit = defineEmits<{ inspect: [row: Baseline]; lost: [] }>()
 const rows = ref<Baseline[]>([])
 const current = ref<Record<string, Measurement>>({})
@@ -57,6 +58,7 @@ async function add() {
   try {
     const [measurement] = await measureCommutes([selected])
     if (!alive || scope !== props.scope || revision !== props.revision) return
+    if (measurement.status === 'stationMissing') throw new Error('原车站已移除')
     await changeBaseline(null, { ...selected, key: commuteKey(selected), scope, recordedAt: Date.now(), measurement })
     if (alive && scope === props.scope) await refresh()
   } catch (reason) {
@@ -70,7 +72,7 @@ async function edit(row: Baseline, replace: boolean) {
   if (replace && (!measurement || measurement.status === 'stationMissing')) return
   saving.value = true
   try {
-    const next = replace ? { ...row, recordedAt: Math.max(Date.now(), row.recordedAt + 1), measurement } : null
+    const next = replace ? { ...row, ...names(row), recordedAt: Math.max(Date.now(), row.recordedAt + 1), measurement } : null
     await changeBaseline(row, next)
     if (!alive || row.scope !== props.scope) return
     await refresh()
@@ -131,7 +133,31 @@ function impact(row: Baseline) {
 }
 const sorted = computed(() => [...rows.value].sort((a, b) =>
   (impact(a) === impact(b) ? 0 : impact(a) > impact(b) ? -1 : 1) || a.recordedAt - b.recordedAt))
-const selectedExists = computed(() => props.selected && rows.value.some(row => row.key === commuteKey(props.selected!)))
+const selectedExists = computed(() => {
+  const key = props.selected && commuteKey(props.selected)
+  return rows.value.some(row => row.key === key)
+})
+function names(row: Baseline) {
+  const station = (id: string, created: string) => props.stations.find(s => s.id === id && (s.creationId ?? '') === created)
+  return { fromName: station(row.fromId, row.fromCreationId)?.name ?? row.fromName,
+    toName: station(row.toId, row.toCreationId)?.name ?? row.toName }
+}
+const changes = computed(() => {
+  let faster = 0, slower = 0, gained = 0, lost = 0, missing = 0
+  for (const row of rows.value) {
+    const a = row.measurement, b = current.value[row.key]
+    if (!b) continue
+    if (b.status === 'stationMissing') missing++
+    else if (a.status === 'available' && b.status !== 'available') lost++
+    else if (a.status !== 'available' && b.status === 'available') gained++
+    else if (a.status === 'available' && b.status === 'available') {
+      if (b.totalSec - a.totalSec > 0.000001) slower++
+      if (a.totalSec - b.totalSec > 0.000001) faster++
+    }
+  }
+  return [['缩短', faster], ['延长', slower], ['恢复可达', gained], ['不再可达', lost], ['原车站已移除', missing]]
+    .filter(([, count]) => Number(count) > 0)
+})
 const reachableBefore = computed(() => rows.value.filter(row => row.measurement.status === 'available').length)
 const reachableNow = computed(() => Object.values(current.value).filter(row => row.status === 'available').length)
 const hasCurrent = computed(() => rows.value.length > 0 && Object.keys(current.value).length === rows.value.length)
@@ -167,21 +193,27 @@ onBeforeUnmount(() => { alive = false; ++generation; window.removeEventListener(
         <span v-else>{{ reading ? t('计算中…') : rows.length ? t('等待重新计算') : t('选好起终点和时刻，再加入通勤对照。') }}</span>
         <button v-if="rows.length || error" type="button" :disabled="reading || saving" @click="refresh">{{ t('重新计算') }}</button>
       </div>
+      <p v-if="hasCurrent && changes.length" class="change-counts">
+        <span v-for="[label, count] in changes" :key="label">{{ t(String(label)) }} {{ count }}</span>
+      </p>
       <table v-if="rows.length">
         <thead><tr><th>{{ t('行程') }}</th><th>{{ t('基准') }}</th><th>{{ t('当前') }}</th><th>{{ t('变化') }}</th></tr></thead>
         <tbody v-for="row in sorted" :key="row.key">
           <tr>
             <td><button type="button" class="trip-details" :aria-expanded="detail === row.key" @click="toggle(row)">
-              <strong>{{ row.fromName }} → {{ row.toName }}</strong><small>{{ clockTime(row.departSec) }}</small>
+              <strong>{{ names(row).fromName }} → {{ names(row).toName }}</strong><small>{{ clockTime(row.departSec) }}</small>
             </button></td>
             <td>{{ valueOf(row.measurement) }}</td><td>{{ valueOf(current[row.key]) }}</td><td class="trip-delta">{{ delta(row) }}</td>
           </tr>
           <tr v-if="detail === row.key"><td colspan="4" class="expanded">
             <p>{{ t('记录基准时间') }} · {{ recordedTime(row) }}</p>
+            <p v-if="row.fromName !== names(row).fromName || row.toName !== names(row).toName">
+              {{ t('基准站名') }} · {{ row.fromName }} → {{ row.toName }}
+            </p>
             <dl v-for="(m, which) in [row.measurement, current[row.key]]" :key="which">
               <dt>{{ t(which === 0 ? '基准' : '当前') }}</dt>
               <dd v-if="m?.status === 'available'">{{ t('全程候车') }} {{ timeSpan(m.waitSec) }} · {{ t('换乘步行') }} {{ timeSpan(m.walkSec) }} ·
-                {{ t('换乘 {n} 次', { n: m.transfers }) }}<br />{{ m.lines.join(' → ') }}</dd>
+                {{ t('{n} 次换乘', { n: m.transfers }) }}<br />{{ m.lines.join(' → ') }}</dd>
               <dd v-else>{{ valueOf(m) }}</dd>
             </dl>
             <div v-if="confirm" class="detail-actions">
@@ -214,6 +246,7 @@ h2 { font-size: 20px; margin: 0; }
 header p, .expanded p, small { color: var(--text-2); margin: 5px 0 0; font-size: 12px; }
 .comparison-body { padding: 14px 22px 20px; overflow-x: auto; }
 .comparison-summary { justify-content: space-between; font-size: 13px; }
+.change-counts { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
 table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 13px; }
 th, td { padding: 10px 7px; text-align: left; border-top: 1px solid var(--border); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 th { color: var(--text-2); font-size: 12px; }

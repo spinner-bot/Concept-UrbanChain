@@ -1,0 +1,49 @@
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /work/UrbanChain-portable/build
+[  3%] Building CXX object CMakeFiles/uc_core.dir/src/core/map.cpp.o
+[  6%] Building CXX object CMakeFiles/uc_core.dir/src/core/line.cpp.o
+[  9%] Building CXX object CMakeFiles/uc_core.dir/src/core/spline.cpp.o
+[ 12%] Building CXX object CMakeFiles/uc_core.dir/src/core/network.cpp.o
+[ 15%] Building CXX object CMakeFiles/uc_core.dir/src/io/map_io.cpp.o
+[ 18%] Building CXX object CMakeFiles/uc_core.dir/src/io/line_io.cpp.o
+[ 21%] Building CXX object CMakeFiles/uc_core.dir/src/nav/router.cpp.o
+[ 25%] Building CXX object CMakeFiles/uc_core.dir/src/edit/editor.cpp.o
+[ 28%] Linking CXX static library libuc_core.a
+[ 28%] Built target uc_core
+[ 31%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/scene_builder.cpp.o
+[ 34%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/canvas_controller.cpp.o
+[ 37%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/weights.cpp.o
+[ 40%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/json.cpp.o
+[ 43%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/demand.cpp.o
+[ 46%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/evaluator.cpp.o
+[ 50%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_directory.cpp.o
+[ 53%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_io.cpp.o
+[ 56%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/scene_json.cpp.o
+[ 59%] Linking CXX static library libuc_scene.a
+[ 59%] Built target uc_scene
+[ 62%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/search.cpp.o
+[ 65%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/audit.cpp.o
+[ 68%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.o
+[ 71%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_package.cpp.o
+[ 75%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/recovery_drafts.cpp.o
+[ 78%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/aes.cpp.o
+[ 81%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/package.cpp.o
+[ 84%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/corridor.cpp.o
+[ 87%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/facade.cpp.o
+[ 90%] Linking CXX static library libuc_v5.a
+[ 90%] Built target uc_v5
+[ 93%] Linking CXX static library libuc_plan.a
+[ 93%] Built target uc_plan
+[ 96%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+/work/UrbanChain-portable/tools/uc_sidecar.cpp:441:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  441 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

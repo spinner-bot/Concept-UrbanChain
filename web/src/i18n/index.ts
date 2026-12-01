@@ -141,6 +141,9 @@ const english: Record<string, string> = {
   保存: 'Save',
   命令: 'Commands',
   城市库: 'City library',
+  '城市库读取失败': 'Could not read the city library',
+  '城市库为空，可新建城市或导入城市包。': 'Your library is empty. Create a city or import a city package.',
+  '找不到桌面核心，请从同一版本的发行包恢复文件：{path}': 'The desktop core is missing. Restore the file from the matching release package: {path}',
   '按城市名或编号查找': 'Find by city name or ID',
   '匹配 {matches} / {total} 个城市': '{matches} of {total} cities match',
   '没有匹配的城市': 'No matching cities',
@@ -166,6 +169,7 @@ const english: Record<string, string> = {
   '该路径无法表示为 UTF-8': 'This file path cannot be represented as UTF-8.',
   新建城市: 'New city',
   打开示例城市: 'Open sample city',
+  '打开「{name}」': 'Open “{name}”',
   '继续打开「{name}」': 'Continue with “{name}”',
   开始创作: 'Start creating',
   进入预览: 'Open preview',
@@ -407,7 +411,7 @@ const english: Record<string, string> = {
   旧格式只读导入: 'Legacy format (read-only import)',
   扫描中: 'Scanning local city packages',
   共个城市包: 'packages',
-  本地城市包副标题: 'Local package · nearest {n} stations · SceneSnapshot exported.',
+  本地城市包副标题: 'Connect new stations to their {n} nearest neighbors.',
   城市库副标题: 'Local city packages appear here. This build focuses on the v5 vertical slice.',
   开始创作副标题: 'Start from a blank map, draw streets, rivers and urban fabric; grow explainable lines from real demand.',
   设置: 'Settings',
@@ -468,7 +472,7 @@ const chinese: Record<string, string> = {
   开始创作副标题:
     '从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，让规划算法沿着真实需求生长出一张可解释的线网。',
   城市库副标题: '本机城市包会出现在这里，点击卡片进入工作台。',
-  导入城市包说明: '从计算机选择城市包，或从下方打开工程里的城市包和旧地图。每次导入都会创建独立副本。',
+  导入城市包说明: '从计算机选择城市包，或从下方打开本机的城市包和旧地图。每次导入都会创建独立副本。',
   规划计算说明: '规划在 C++ 核心中异步执行，界面保持响应。Deep 档位可能需要数秒。',
   预览线网: '预览线网',
   线网预览: '线网预览',
@@ -479,7 +483,7 @@ const chinese: Record<string, string> = {
   预览线网已应用: '预览线网已应用',
   预览失败: '预览失败',
   旧格式只读导入: '旧格式只读导入',
-  本地城市包副标题: '本地城市包 · 最近 {n} 站连边 · SceneSnapshot 已导出。',
+  本地城市包副标题: '新增车站与最近 {n} 个站点连边。',
 }
 
 const englishNormalized: Record<string, string> = {}

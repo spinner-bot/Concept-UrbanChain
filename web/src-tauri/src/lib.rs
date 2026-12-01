@@ -1,44 +1,12 @@
+mod paths;
+
+use paths::RuntimePaths;
 use serde::{Deserialize, Serialize};
 use tauri::Manager;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
-
-fn strip_verbatim(path: PathBuf) -> PathBuf {
-    let text = path.to_string_lossy();
-    if let Some(rest) = text.strip_prefix(r"\\?\") {
-        PathBuf::from(rest)
-    } else {
-        path
-    }
-}
-
-fn project_root() -> PathBuf {
-    let joined = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    strip_verbatim(joined.canonicalize().unwrap_or(joined))
-}
-
-fn find_sidecar() -> Result<PathBuf, String> {
-    if let Ok(path) = std::env::var("UC_SIDECAR") {
-        let candidate = PathBuf::from(path);
-        if candidate.exists() {
-            return Ok(candidate);
-        }
-    }
-    let root = project_root();
-    let candidates = [
-        root.join("build/uc_sidecar.exe"),
-        root.join("build/uc_sidecar"),
-        root.join("web/src-tauri/binaries/uc_sidecar.exe"),
-    ];
-    for candidate in candidates {
-        if candidate.exists() {
-            return Ok(candidate);
-        }
-    }
-    Err("uc_sidecar executable not found; build it with tools/build.bat".to_string())
-}
 
 struct Sidecar {
     child: Child,
@@ -47,6 +15,7 @@ struct Sidecar {
 }
 
 struct AppState {
+    paths: RuntimePaths,
     draft_directory: PathBuf,
     sidecar: Mutex<Option<Sidecar>>,
     preview_sidecar: Mutex<Option<Sidecar>>,
@@ -64,17 +33,15 @@ impl Drop for AppState {
     }
 }
 
-fn spawn_sidecar(low_priority: bool, drafts: Option<&Path>) -> Result<Sidecar, String> {
-    let executable = find_sidecar()?;
-    let root = project_root();
-    let mut command = Command::new(executable);
+fn spawn_sidecar(paths: &RuntimePaths, low_priority: bool, drafts: Option<&Path>) -> Result<Sidecar, String> {
+    let mut command = Command::new(paths.sidecar()?);
     if let Some(directory) = drafts {
         command.env("UC_DRAFT_DIRECTORY", directory);
     } else {
         command.env_remove("UC_DRAFT_DIRECTORY");
     }
     command
-        .current_dir(&root)
+        .current_dir(&paths.working_directory)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -133,7 +100,7 @@ fn send_payload(state: &AppState, payload: &str) -> Result<String, String> {
         .lock()
         .map_err(|_| "sidecar state is poisoned".to_string())?;
     if guard.is_none() {
-        *guard = Some(spawn_sidecar(false, Some(&state.draft_directory))?);
+        *guard = Some(spawn_sidecar(&state.paths, false, Some(&state.draft_directory))?);
     }
     let sidecar = guard.as_mut().ok_or("sidecar unavailable")?;
     match exchange(sidecar, payload) {
@@ -193,7 +160,7 @@ async fn preview_plan(
         .lock()
         .map_err(|_| "preview sidecar state is poisoned".to_string())?;
     if guard.is_none() {
-        *guard = Some(spawn_sidecar(true, None)?);
+        *guard = Some(spawn_sidecar(&state.paths, true, None)?);
     }
     let sidecar = guard.as_mut().ok_or("preview sidecar unavailable")?;
     let load_payload = serde_json::json!({
@@ -275,10 +242,10 @@ fn read_summary(directory: &Path) -> Option<CitySummary> {
 }
 
 #[tauri::command]
-async fn list_cities(directory: Option<String>) -> Result<Vec<CitySummary>, String> {
+async fn list_cities(state: tauri::State<'_, AppState>, directory: Option<String>) -> Result<Vec<CitySummary>, String> {
     let root = match directory {
         Some(value) if !value.trim().is_empty() => PathBuf::from(value),
-        _ => project_root().join("data/cities"),
+        _ => state.paths.cities()?,
     };
     let entries = std::fs::read_dir(&root)
         .map_err(|error| format!("cannot read city directory {}: {error}", root.display()))?;
@@ -296,8 +263,8 @@ async fn list_cities(directory: Option<String>) -> Result<Vec<CitySummary>, Stri
 }
 
 #[tauri::command]
-fn city_root() -> String {
-    project_root().join("data/cities").to_string_lossy().to_string()
+fn city_root(state: tauri::State<'_, AppState>) -> Result<String, String> {
+    Ok(state.paths.cities()?.to_string_lossy().into_owned())
 }
 
 #[derive(Deserialize)]
@@ -390,10 +357,11 @@ fn collect_packages(directory: &Path, depth: u32, output: &mut Vec<PackageFile>)
 }
 
 #[tauri::command]
-async fn list_package_files() -> Result<Vec<PackageFile>, String> {
-    let root = project_root().join("data");
+async fn list_package_files(state: tauri::State<'_, AppState>) -> Result<Vec<PackageFile>, String> {
     let mut packages = Vec::new();
-    collect_packages(&root, 4, &mut packages);
+    for root in state.paths.import_roots() {
+        collect_packages(root, 4, &mut packages);
+    }
     packages.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(packages)
 }
@@ -441,10 +409,11 @@ fn collect_legacy(directory: &Path, depth: u32, output: &mut Vec<LegacyFile>) {
 }
 
 #[tauri::command]
-async fn list_legacy_files() -> Result<Vec<LegacyFile>, String> {
-    let root = project_root().join("data");
+async fn list_legacy_files(state: tauri::State<'_, AppState>) -> Result<Vec<LegacyFile>, String> {
     let mut files = Vec::new();
-    collect_legacy(&root, 4, &mut files);
+    for root in state.paths.import_roots() {
+        collect_legacy(root, 4, &mut files);
+    }
     files.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(files)
 }
@@ -453,8 +422,10 @@ async fn list_legacy_files() -> Result<Vec<LegacyFile>, String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            let user_data = app.path().app_local_data_dir()?;
             app.manage(AppState {
-                draft_directory: app.path().app_local_data_dir()?.join("recovery"),
+                paths: RuntimePaths::discover(&user_data)?,
+                draft_directory: user_data.join("recovery"),
                 sidecar: Mutex::new(None),
                 preview_sidecar: Mutex::new(None),
             });

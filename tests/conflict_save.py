@@ -74,6 +74,27 @@ def check(exe, root):
     print("Sequential stale save, dirty and undo/redo, reserved copy ID, failed copy retry, independent subsequent save, same-size same-time external change, moved source, new-ID collision and separate library all passed.")
 
 
+def interrupted(exe, root):
+    drafts, library = root/"crash-drafts", root/"crash-library"
+    city = library/"city"
+    with session(exe,drafts) as (_,first), session(exe,drafts) as (process,second):
+        make_line(first,city)
+        second("loadCity",path=city)
+        first("command",command=dict(op="renameLine",line=0,value="已保存"))
+        first("saveCity",path=city)
+        before = hashes(city)
+        second("command",command=dict(op="renameLine",line=0,value="冲突草稿"))
+        assert second("saveCity",ok=False,path=city)["error"] == CONFLICT
+        process.kill()
+        process.wait()
+    with session(exe,drafts) as (_,again):
+        record, = again("listDrafts")["drafts"]
+        restored = again("recoverDraft",key=record["key"],library=library,suffix="（恢复）")
+        assert again("loadCity",path=library/restored["cityId"])["document"]["lines"][0]["name"] == "冲突草稿"
+        assert again("listDrafts")["drafts"] == [] and hashes(city) == before
+    print("Killing a workspace after a rejected save retained its independent recovery draft and the other window's saved version.")
+
+
 def race(exe, root):
     city = root/"legacy"/"city"
     with session(exe,root/"drafts") as (_,call):
@@ -102,3 +123,4 @@ if __name__ == "__main__":
     with TemporaryDirectory() as temp:
         check(sys.argv[1],Path(temp))
         race(sys.argv[1],Path(temp))
+        interrupted(sys.argv[1],Path(temp))

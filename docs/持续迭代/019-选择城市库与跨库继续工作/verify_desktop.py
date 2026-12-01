@@ -1,0 +1,162 @@
+"""Drive two packaged Tauri processes and the system folder dialog on an isolated profile."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+from time import sleep
+
+sys.dont_write_bytecode = True
+for sibling in ('010-桌面窗口退出可靠性', '013-从系统选择城市包与导出位置', '015-异常退出后的草稿恢复'):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / sibling))
+from verify_native import screenshot
+from verify_native_picker import choose, find_dialog, focus_dialog, press
+from verify_webkit import desktop_session, wait_for, window_visible
+
+TITLE = '选择城市库目录'
+
+
+def content(js, selector):
+    return js("return document.querySelector(arguments[0])?.textContent || ''", selector)
+
+
+def click(js, selector):
+    js("""const el=document.querySelector(arguments[0]);
+          if (!el || el.disabled) throw Error('Unavailable: '+arguments[0]);
+          setTimeout(()=>el.click(),0)""", selector)
+
+
+def path_is(js, path):
+    wait_for(lambda: content(js, '.library-path') == str(path) and
+             js("return document.querySelector('.select-library')?.disabled === false"), 'Library not ready: ' + str(path))
+
+
+def pick(js, path):
+    click(js, '.select-library')
+    choose(TITLE, path)
+    sleep(.45)
+    if find_dialog(TITLE):
+        press('Return')
+    wait_for(lambda: not find_dialog(TITLE), 'Folder dialog stayed open')
+
+
+def close(js):
+    click(js, '.window-controls .close')
+    wait_for(lambda: not window_visible(), 'Window stayed open')
+
+
+def home(js):
+    click(js, '.crumbs a')
+    wait_for(lambda: js("return document.querySelector('.select-library')?.disabled === false"), 'Home not ready')
+
+
+def saved_fixture(fixture, library, name):
+    city = library/'city'
+    shutil.copytree(fixture, city)
+    manifest = city/'manifest.json'
+    meta = json.loads(manifest.read_bytes())
+    meta.update(id='city', name=name)
+    manifest.write_text(json.dumps(meta, ensure_ascii=False), encoding='utf-8')
+    return {p.name:sha256(p.read_bytes()).digest() for p in city.iterdir() if p.is_file()}
+
+
+def verify(binary, fixture, output, temp):
+    for key in ('DATA', 'CONFIG', 'CACHE'):
+        path = temp/key
+        path.mkdir()
+        os.environ['XDG_'+key+'_HOME'] = str(path)
+    east = temp/'默认 工作区'/'cities'
+    west = temp/'西岸 "二期" 城市库'
+    empty = temp/'空白工作库'
+    empty.mkdir()
+    os.environ['UC_DATA_DIR'] = str(east.parent)
+    east_files = saved_fixture(fixture, east, '东岸草案')
+    west_files = saved_fixture(fixture, west, '西岸运营')
+    (west/'外部库样本.cuc5').write_bytes(b'scan only')
+    (east.parent/'默认库样本.cuc5').write_bytes(b'scan only')
+    with desktop_session(binary) as first:
+        path_is(first, east)
+        click(first, '.city-card:not(.empty)')
+        wait_for(lambda: '城市已载入' in content(first, '.stage-badge'), 'East not loaded')
+        home(first)
+        assert content(first, '.resume-label') == '继续打开「东岸草案」'
+        click(first, '.primary-action')
+        wait_for(lambda: '新城市已创建' in content(first, '.stage-badge'), 'New city failed')
+        with desktop_session(binary) as second:
+            path_is(second, east)
+            click(second, '.select-library')
+            focus_dialog(TITLE)
+            press('Escape')
+            path_is(second, east)
+            assert sorted(p.name for p in east.iterdir()) == ['city']
+            pick(second, west/'city')
+            wait_for(lambda: '选中了单个城市' in content(second, '.library [role=alert]'), 'Expected invalid selection')
+            path_is(second, east)
+            pick(second, west)
+            path_is(second, west)
+            assert content(second, '.resume-label') == '打开「西岸运营」'
+            click(second, '.library-head .ghost-action')
+            wait_for(lambda: '外部库样本' in content(second, 'dialog[open] .import-list'), 'Wrong package search root')
+            assert '默认库样本' not in content(second, 'dialog[open] .import-list')
+            assert '鹤汀兰都' in content(second, 'dialog[open] .import-list')
+            click(second, '.import-close')
+            click(second, '.city-card:not(.empty)')
+            wait_for(lambda: '城市已载入' in content(second, '.stage-badge'), 'West not loaded')
+            home(second)
+            assert content(second, '.resume-label') == '继续打开「西岸运营」'
+            second("document.querySelector('.library').scrollIntoView()")
+            screenshot(output/'切换后的城市库.png')
+            click(first, '.save-button')
+            wait_for(lambda: '已保存到' in content(first, '.stage-badge'), 'Other workspace save failed')
+            added = [p for p in east.glob('*/manifest.json') if p.parent.name != 'city']
+            assert len(added) == 1 and not (west/added[0].parent.name).exists()
+            assert str(east) in content(first, '.stage-badge')
+            print('Native folder dialog cancelled without changes, rejected a city, selected a Unicode/quoted path. Identical IDs stayed separate. Bundled and external packages were found. Another open window saved its new city into the original library.', flush=True)
+            click(second,'.window-controls .close')
+            wait_for(lambda: len(list(west.glob('*/manifest.json'))) == 1, 'Unexpected west city')
+        close(first)
+    with desktop_session(binary) as js:
+        path_is(js, west)
+        assert content(js,'.resume-label') == '继续打开「西岸运营」'
+        pick(js, empty)
+        path_is(js, empty)
+        assert '城市库为空' in content(js,'.library-no-results')
+        click(js,'.primary-action')
+        wait_for(lambda: '新城市已创建' in content(js,'.stage-badge'), 'Empty library create failed')
+        empty.rename(temp/'已断开')
+        click(js,'.save-button')
+        wait_for(lambda: 'cannot open city library' in content(js,'.stage-badge'), 'Offline save did not fail')
+        assert not empty.exists()
+        close(js)
+    with desktop_session(binary) as js:
+        path_is(js, empty)
+        assert '城市库读取失败' in content(js, '.library [role=alert]') and not empty.exists()
+        js("document.querySelector('.library').scrollIntoView()")
+        screenshot(output/'离线城市库.png')
+        (temp/'已断开').rename(empty)
+        click(js,'.library-no-results button')
+        wait_for(lambda: '城市库为空' in content(js,'.library-no-results'), 'Retry after reconnection failed')
+        click(js,'.default-library')
+        path_is(js,east)
+        assert content(js,'.resume-label') == '继续打开「新建城市」'
+        pick(js,west)
+        path_is(js,west)
+        assert content(js,'.resume-label') == '继续打开「西岸运营」'
+        click(js,'.default-library')
+        path_is(js,east)
+        close(js)
+    with desktop_session(binary) as js:
+        path_is(js, east)
+        assert content(js,'.resume-label') == '继续打开「新建城市」'
+        close(js)
+    for library, checksums in ((east,east_files),(west,west_files)):
+        assert all(sha256((library/'city'/name).read_bytes()).digest()==digest for name,digest in checksums.items())
+    print('Fresh native launches remembered both selected and default locations. Offline save and startup kept the directory absent. Reconnection, retry and per-library resume succeeded. Both original cities retained every file digest.', flush=True)
+
+
+if __name__ == '__main__':
+    binary, fixture, output = map(Path, sys.argv[1:])
+    with TemporaryDirectory() as tmp:
+        verify(binary.resolve(), fixture, output, Path(tmp))

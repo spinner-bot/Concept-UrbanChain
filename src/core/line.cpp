@@ -3,11 +3,32 @@
 #include <utility>
 
 #include "core/map.h"
+#include "ds/hash_map.h"
 
 namespace uc {
 
 Line::Line(int id, std::string name, std::uint32_t color)
     : id_(id), name_(static_cast<std::string&&>(name)), color_(color) {}
+
+DynamicArray<SectionTime> sectionTimesForStops(const DynamicArray<Index>& oldStops,
+                                               const DynamicArray<double>& oldSeconds,
+                                               const DynamicArray<Index>& newStops) {
+    // A line is a simple path. Looking up either endpoint also finds a reversed section.
+    HashMap<Index, std::size_t, IntHash> positions(oldStops.size());
+    for (std::size_t i = 0; i < oldStops.size(); ++i) positions.set(oldStops[i], i);
+    DynamicArray<SectionTime> result;
+    for (std::size_t i = 1; i < newStops.size(); ++i) {
+        const auto* a = positions.find(newStops[i - 1]);
+        const auto* b = positions.find(newStops[i]);
+        SectionTime time;
+        if (a && b && (*a + 1 == *b || *b + 1 == *a)) {
+            const auto section = *a < *b ? *a : *b;
+            if (section < oldSeconds.size()) time = {oldSeconds[section], true};
+        }
+        result.push_back(time);
+    }
+    return result;
+}
 
 int LineOps::headwayAt(double timeSec) const {
     for (std::size_t i = 0; i < headway.size(); ++i) {

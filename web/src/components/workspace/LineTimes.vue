@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import type { LineMeta } from '@/api/desktop'
+import { lineEditSource, type LineMeta } from '@/api/desktop'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -13,12 +13,7 @@ const trigger = ref<HTMLButtonElement>()
 const dwellInput = ref<HTMLInputElement>()
 const saving = ref(false)
 const feedback = ref('')
-const original = computed(() => ({
-  name: props.line.name,
-  stops: props.line.stops.map(({ id, creationId }) => ({ id, creationId })),
-  dwellSec: props.line.dwellSec,
-  segmentRunSec: props.line.segmentRunSec?.slice(),
-}))
+const original = computed(() => lineEditSource(props.line))
 const draft = ref<{ dwell: string; runs: string[]; source: typeof original.value } | null>(null)
 const available = computed(() => original.value.segmentRunSec?.length === Math.max(0, props.line.stops.length - 1))
 const parsed = computed(() => {

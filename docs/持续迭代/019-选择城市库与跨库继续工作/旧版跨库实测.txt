@@ -1,0 +1,18 @@
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.1' (uid=1000 pid=2057953 comm="/work/UrbanChain-savepoint/unpacked/Concept-UrbanC" label="unconfined")
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2057963 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2057968 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2057963 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2057983): WARNING **: 20:08:26.758: error: Could not connect: No such file or directory
+
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2057963): WARNING **: 20:08:26.772: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][95918.750693] pw.context   | [       context.c:  115 try_load_conf()] 0x560b1a472960: can't load config client.conf: No such file or directory
+[E][95918.750708] pw.context   | [       context.c:  282 pw_context_new()] 0x560b1a472960: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2057963): WARNING **: 20:08:26.780: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2057945]: [session uid=1000 pid=2057945] Successfully activated service 'org.freedesktop.portal.Desktop'
+5.13.0: the first library opened city/东岸草案. Resuming with another data directory displayed '继续打开「西岸运营」' for its never-opened city with the same ID.

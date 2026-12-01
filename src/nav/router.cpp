@@ -193,6 +193,25 @@ Journey reconstructJourney(const Network& network, Index origin, Index destinati
 
 }  // namespace
 
+OriginService Router::originService(const Network& network, Index origin, double departTimeSec) const {
+    OriginService service;
+    for (std::size_t i = 0; i < network.lines().size(); ++i) {
+        const Line& line = network.lines()[i];
+        if (line.stationCount() < 2 || !line.containsStation(origin)) continue;
+        service.served = true;
+        const auto& periods = line.ops().headway;
+        for (std::size_t j = 0; j < periods.size(); ++j) {
+            const auto& period = periods[j];
+            if (period.headwaySec <= 0) continue;
+            if (period.startSec <= departTimeSec && departTimeSec < period.endSec) service.open = true;
+            if (period.startSec > departTimeSec && (service.nextStart < 0 || period.startSec < service.nextStart)) {
+                service.nextStart = period.startSec;
+            }
+        }
+    }
+    return service;
+}
+
 RouteDiagnosis Router::diagnoseNoRoute(const Network& network, Index origin, Index destination,
                                        double departTimeSec) const {
     const int count = network.map().stationCount();
@@ -200,37 +219,22 @@ RouteDiagnosis Router::diagnoseNoRoute(const Network& network, Index origin, Ind
     if (origin == destination) return {NoRouteReason::SameStation};
 
     UnionFind connected(count);
-    bool originServed = false;
+    const auto service = originService(network, origin, departTimeSec);
     bool destinationServed = false;
-    bool originOpen = false;
-    int nextStart = -1;
     for (std::size_t l = 0; l < network.lines().size(); ++l) {
         const Line& line = network.lines()[l];
         const auto& stops = line.stations();
         if (stops.size() < 2) continue;
-        bool servesOrigin = false;
         for (std::size_t i = 0; i < stops.size(); ++i) {
-            servesOrigin = servesOrigin || stops[i] == origin;
             destinationServed = destinationServed || stops[i] == destination;
             if (i > 0) connected.unite(stops[i - 1], stops[i]);
         }
-        if (!servesOrigin) continue;
-        originServed = true;
-        const auto& periods = line.ops().headway;
-        for (std::size_t i = 0; i < periods.size(); ++i) {
-            const auto& period = periods[i];
-            if (period.headwaySec <= 0) continue;
-            if (period.startSec <= departTimeSec && departTimeSec < period.endSec) originOpen = true;
-            if (period.startSec > departTimeSec && (nextStart < 0 || period.startSec < nextStart)) {
-                nextStart = period.startSec;
-            }
-        }
     }
-    if (!originServed && !destinationServed) return {NoRouteReason::BothUnserved};
-    if (!originServed) return {NoRouteReason::OriginUnserved};
+    if (!service.served && !destinationServed) return {NoRouteReason::BothUnserved};
+    if (!service.served) return {NoRouteReason::OriginUnserved};
     if (!destinationServed) return {NoRouteReason::DestinationUnserved};
     if (!connected.connected(origin, destination)) return {NoRouteReason::Disconnected};
-    if (!originOpen) return {NoRouteReason::OriginClosed, nextStart};
+    if (!service.open) return {NoRouteReason::OriginClosed, service.nextStart};
     return {NoRouteReason::NoTimedJourney};
 }
 

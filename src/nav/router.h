@@ -44,8 +44,15 @@ struct RouteDiagnosis {
 
 // 时间相关最短路导航器。
 // 状态为 (站点, 当前线路)；等待时间取到达站台时刻对应的发车间隔的一半。
+struct OriginService {
+    bool served = false;
+    bool open = false;
+    int nextStart = -1;
+};
+
 class Router {
 public:
+    OriginService originService(const Network& network, Index origin, double departTimeSec) const;
     Journey findRoute(const Network& network, Index origin, Index destination,
                       double departTimeSec) const;
     // 批量版本：一个起点只跑一次 Dijkstra，返回到所有站点的行程。

@@ -4,6 +4,7 @@
 #include <string>
 
 #include "ds/binary_heap.h"
+#include "ds/union_find.h"
 
 namespace uc {
 namespace {
@@ -193,6 +194,47 @@ Journey reconstructJourney(const Network& network, Index origin, Index destinati
 }
 
 }  // namespace
+
+RouteDiagnosis Router::diagnoseNoRoute(const Network& network, Index origin, Index destination,
+                                       double departTimeSec) const {
+    const int count = network.map().stationCount();
+    if (origin < 0 || destination < 0 || origin >= count || destination >= count) return {};
+    if (origin == destination) return {NoRouteReason::SameStation};
+
+    UnionFind connected(count);
+    bool originServed = false;
+    bool destinationServed = false;
+    bool originOpen = false;
+    int nextStart = -1;
+    for (std::size_t l = 0; l < network.lines().size(); ++l) {
+        const Line& line = network.lines()[l];
+        const auto& stops = line.stations();
+        if (stops.size() < 2) continue;
+        bool servesOrigin = false;
+        for (std::size_t i = 0; i < stops.size(); ++i) {
+            servesOrigin = servesOrigin || stops[i] == origin;
+            destinationServed = destinationServed || stops[i] == destination;
+            if (i > 0) connected.unite(stops[i - 1], stops[i]);
+        }
+        if (!servesOrigin) continue;
+        originServed = true;
+        const auto& periods = line.ops().headway;
+        for (std::size_t i = 0; i < periods.size(); ++i) {
+            const auto& period = periods[i];
+            if (period.headwaySec <= 0) continue;
+            if (period.startSec <= departTimeSec && departTimeSec < period.endSec) originOpen = true;
+            if (period.startSec > departTimeSec && (nextStart < 0 || period.startSec < nextStart)) {
+                nextStart = period.startSec;
+            }
+        }
+    }
+    if (!originServed && !destinationServed) return {NoRouteReason::BothUnserved};
+    if (!originServed) return {NoRouteReason::OriginUnserved};
+    if (!destinationServed) return {NoRouteReason::DestinationUnserved};
+    if (!connected.connected(origin, destination)) return {NoRouteReason::Disconnected};
+    if (!originOpen) return {NoRouteReason::OriginClosed, nextStart};
+    return {NoRouteReason::NoTimedJourney};
+}
 
 Journey Router::findRoute(const Network& network, Index origin, Index destination,
                           double departTimeSec) const {

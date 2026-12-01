@@ -1,0 +1,9 @@
+0 5 28800 0 {'code': 'bothUnserved'}
+5 0 28800 0 {'code': 'originUnserved'}
+0 5 28800 0 {'code': 'destinationUnserved'}
+0 3 28800 0 {'code': 'disconnected'}
+0 3 28800 0 {'code': 'originClosed', 'nextOriginPeriodSec': 28805}
+0 3 30600 0 {'code': 'originClosed', 'nextOriginPeriodSec': 36000}
+0 3 36900 0 {'code': 'originClosed'}
+0 3 28805 0 {'code': 'noTimedJourney'}
+0 0 28805 0 {'code': 'sameStation'}

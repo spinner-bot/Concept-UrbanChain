@@ -38,6 +38,7 @@ target_link_libraries(uc_plan PUBLIC uc_core)
 
 add_library(uc_v5 STATIC
     src/v5/json.cpp
+    src/v5/city_directory.cpp
     src/v5/city_io.cpp
     src/v5/city_session.cpp
     src/v5/city_package.cpp

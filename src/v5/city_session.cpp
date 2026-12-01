@@ -1,4 +1,5 @@
 #include "v5/city_session.h"
+#include "v5/city_file_lock.h"
 
 #include <filesystem>
 #include <utility>
@@ -103,7 +104,7 @@ bool CitySession::saveNewLibraryCopy(const std::string& library, const std::stri
         imported.nearestX = nearestX_;
         if (!saveCity(directory.u8string(), network(), imported, error)) {
             // 只清理本次独占目录中由 saveCity 创建的文件。
-            for (const char* file : {"manifest.json", "network.cuc5n", "stations.cuc5s", "map.cuc5m"}) {
+            for (const char* file : {"manifest.json", "network.cuc5n", "stations.cuc5s", "map.cuc5m", cityLockName}) {
                 fs::remove(directory / file, ec);
             }
             fs::remove(directory, ec);

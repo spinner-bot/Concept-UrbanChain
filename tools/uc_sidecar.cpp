@@ -1351,7 +1351,7 @@ int main(int argc, char** argv) {
                 const auto service = router.originService(network, origin, depart);
                 status = !service.served ? "originUnserved" : service.open ? "available" : "originClosed";
                 if (service.open) {
-                    const auto journeys = router.findRoutesFrom(network, origin, depart);
+                    const auto journeys = router.findFastestCandidatesFrom(network, origin, depart);
                     for (std::size_t i = 0; i < journeys.size(); ++i) {
                         const auto& journey = journeys[i];
                         if (static_cast<Index>(i) == origin || !journey.found) continue;

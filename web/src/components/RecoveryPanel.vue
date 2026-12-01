@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
         <div class="draft-meta">
           <strong>{{ item.name || t('无法读取的草稿') }}</strong>
           <small><span>{{ item.cityId || t('草稿编号') + ' ' + item.key.slice(0, 8) }}</span>
-            <time :datetime="new Date(item.updatedAt).toISOString()">{{ dateTime(item.updatedAt) }}</time></small>
+            <time v-if="item.updatedAt > 0" :datetime="new Date(item.updatedAt).toISOString()">{{ dateTime(item.updatedAt) }}</time></small>
         </div>
         <div v-if="confirming === item.key" class="draft-actions" @keydown.esc="confirm(item.key, false)">
           <button class="draft-keep" type="button" :disabled="!!busy" @click="confirm(item.key, false)">{{ t('保留草稿') }}</button>

@@ -112,7 +112,7 @@ std::vector<DraftInfo> RecoveryDrafts::list() {
             !validKey(filename.substr(6)) || !fs::is_directory(item.symlink_status())) continue;
         DraftInfo info;
         info.key = filename.substr(6);
-        {
+        try {
             CityFileLock lease;
             if (!lease.acquire(slot, true, false)) continue;
             const auto city = slot / "city";
@@ -128,6 +128,11 @@ std::vector<DraftInfo> RecoveryDrafts::list() {
                 drafts.push_back(std::move(info));
                 continue;
             }
+        } catch (const std::runtime_error&) {
+            // Keep a single inaccessible draft from hiding the rest of the catalog.
+            info.readable = false;
+            drafts.push_back(std::move(info));
+            continue;
         }
         removeRetired(slot);
     }

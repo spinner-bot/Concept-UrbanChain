@@ -143,7 +143,9 @@ Index CitySession::addStation(const std::string& name, double x, double y,
 }
 
 int CitySession::rebuildNearestEdges(int nearestX) {
-    nearestX_ = nearestX > 0 ? nearestX : 1;
+    const int value = nearestX > 0 ? nearestX : 1;
+    if (value != nearestX_) editor_.markDirty();
+    nearestX_ = value;
     meta_.nearestX = nearestX_;
     return editor_.rebuildNearestEdges(nearestX_);
 }

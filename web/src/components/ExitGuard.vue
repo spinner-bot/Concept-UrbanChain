@@ -8,10 +8,12 @@ import { request } from '@/api/desktop'
 const { leaveReason, getSaveHandler } = useSessionGuard()
 const dialog = ref<HTMLDialogElement | null>(null)
 const keepEditing = ref<HTMLButtonElement | null>(null)
-const busy = ref(false)
+const busy = ref<'save' | 'discard' | null>(null)
+const discardFailed = ref(false)
 const errorMessage = ref('')
 
 watch(leaveReason, async reason => {
+  discardFailed.value = false
   errorMessage.value = ''
   if (!reason) {
     dialog.value?.close()
@@ -30,7 +32,7 @@ function cancel() {
 
 async function discard() {
   if (busy.value) return
-  busy.value = true
+  busy.value = 'discard'
   errorMessage.value = ''
   try {
     const result = await request({ type: 'discardActiveDraft' })
@@ -39,15 +41,16 @@ async function discard() {
     }
     finishLeave(true)
   } catch (error) {
+    discardFailed.value = true
     errorMessage.value = error instanceof Error ? error.message : String(error)
   } finally {
-    busy.value = false
+    busy.value = null
   }
 }
 
 async function save() {
   if (busy.value) return
-  busy.value = true
+  busy.value = 'save'
   errorMessage.value = ''
   try {
     const handler = getSaveHandler()
@@ -59,7 +62,7 @@ async function save() {
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
   } finally {
-    busy.value = false
+    busy.value = null
   }
 }
 </script>
@@ -75,13 +78,16 @@ async function save() {
       </p>
       <p v-if="errorMessage" class="exit-error" role="alert">{{ errorMessage }}</p>
       <div class="exit-actions">
-        <button type="button" class="exit-primary" :disabled="busy" @click="save">
-          {{ leaveReason === 'close' ? t('保存并退出') : t('保存并离开') }}
+        <button type="button" class="exit-primary" :disabled="!!busy" @click="save">
+          {{ busy === 'save' ? t('正在保存…') : leaveReason === 'close' ? t('保存并退出') : t('保存并离开') }}
         </button>
-        <button type="button" class="exit-danger" :disabled="busy" @click="discard">
+        <button type="button" class="exit-danger" :disabled="!!busy" @click="discard">
           {{ leaveReason === 'close' ? t('不保存退出') : t('放弃改动并离开') }}
         </button>
-        <button ref="keepEditing" type="button" class="exit-ghost" :disabled="busy" @click="cancel">
+        <button v-if="discardFailed" type="button" class="exit-danger" :disabled="!!busy" @click="finishLeave(true)">
+          {{ t('保留恢复草稿并离开') }}
+        </button>
+        <button ref="keepEditing" type="button" class="exit-ghost" :disabled="!!busy" @click="cancel">
           {{ t('继续编辑') }}
         </button>
       </div>

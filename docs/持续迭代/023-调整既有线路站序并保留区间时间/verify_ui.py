@@ -23,7 +23,7 @@ def check(browser, url, exe, temp, out):
         call('command',command=dict(op='addStation',name='山门',x=-10,y=0))
         call('saveCity',path=city)
         original=hashes(city)
-        state=call('document')['state']
+        seed_state=call('document')['state']
         page=browser.new_page(viewport={'width':1200,'height':820})
         errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
@@ -42,6 +42,8 @@ def check(browser, url, exe, temp, out):
             return reply}};window.__TAURI_EVENT_PLUGIN_INTERNALS__={unregisterListener(){}};""")
         page.goto(url+'/#/studio?city=city&mode=plan')
         page.locator('.item-row .item-name').get_by_text('山渡线',exact=True).click()
+        state=call('document')['state']
+        print('Seed undo available:', seed_state['canUndo'], 'after opening:', state['canUndo'],flush=True)
         trigger=page.locator('.edit-stops')
         dlg=page.locator('.order-dialog')
         trigger.click()
@@ -82,7 +84,9 @@ def check(browser, url, exe, temp, out):
         dlg.screenshot(path=str(out/'窄屏站序预览.png'))
         page.keyboard.press('Escape')
         expect(trigger).to_be_focused()
-        assert hashes(city)==original and call('document')['state']==state and not errors,errors
+        assert hashes(city)==original, 'Preview changed city bytes'
+        assert call('document')['state']==state, (call('document')['state'],state)
+        assert not errors,errors
         page.close()
         print('Delayed valid preview could not replace a newer disconnected draft. An outstanding reply after Cancel could not affect the reopened form. Confirmed focus, pending Apply disabled, duplicate station names distinguished by ID, width 560, unchanged disk bytes and history.')
 

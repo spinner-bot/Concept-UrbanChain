@@ -1,5 +1,15 @@
 [
   {
+    "id": "hetin-landu",
+    "name": "鹤汀兰都",
+    "stationCount": 223,
+    "lineCount": 30,
+    "nearestX": 1,
+    "scene": "/cities/hetin-landu.json",
+    "legacyMap": "",
+    "legacyLines": ""
+  },
+  {
     "id": "city60",
     "name": "示例城市 · city60",
     "stationCount": 65,

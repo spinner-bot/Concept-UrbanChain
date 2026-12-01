@@ -1,0 +1,155 @@
+{
+  "format": "cuc5n",
+  "version": 1,
+  "lines": [
+    {"id":0,"name":"1号线","color":"#c42142",
+     "stops":["h17","a01","a02","h02","h39","a03","h01","h24","h45","h03","h36","a04","h11","a05","a06","h32","a07"],
+     "ops":{"dwellSec":32,"segmentRunSec":[123,105,99,132,91,86,133,117,127,132,108,112,102,124,153,118],
+            "headway":[{"start":19800,"end":25200,"headway":330},{"start":25200,"end":34200,"headway":180},{"start":34200,"end":61200,"headway":255},{"start":61200,"end":70200,"headway":190},{"start":70200,"end":84900,"headway":350}]}},
+
+    {"id":1,"name":"2号线","color":"#2471af",
+     "stops":["h30","b01","h18","b02","b03","h06","b04","h01","b05","h23","b06","h09","b07","b08","b09"],
+     "ops":{"dwellSec":32,"segmentRunSec":[93,107,98,100,112,124,156,109,142,114,147,146,117,113],
+            "headway":[{"start":19800,"end":25200,"headway":360},{"start":25200,"end":34200,"headway":200},{"start":34200,"end":61200,"headway":300},{"start":61200,"end":70200,"headway":210},{"start":70200,"end":84600,"headway":420}]}},
+
+    {"id":2,"name":"3号线","color":"#1a8656",
+     "stops":["c01","h33","c02","h02","c03","h08","c04","h23","c05","h25","h11","c06","c07","c08","h14"],
+     "ops":{"dwellSec":30,"segmentRunSec":[184,101,144,108,138,95,166,104,140,173,116,146,148,168],
+            "headway":[{"start":20100,"end":25200,"headway":390},{"start":25200,"end":34200,"headway":210},{"start":34200,"end":61200,"headway":305},{"start":61200,"end":70200,"headway":220},{"start":70200,"end":84600,"headway":420}]}},
+
+    {"id":3,"name":"4号线","color":"#8249a4",
+     "stops":["d01","h19","d02","h07","d03","h12","d04","h03","d05","h25","d06","h10","d07","d08"],
+     "ops":{"dwellSec":30,"segmentRunSec":[151,109,131,97,125,101,108,109,114,96,143,107,128],
+            "headway":[{"start":20400,"end":25200,"headway":390},{"start":25200,"end":34200,"headway":230},{"start":34200,"end":61200,"headway":315},{"start":61200,"end":70200,"headway":240},{"start":70200,"end":84600,"headway":420}]}},
+
+    {"id":4,"name":"5号线","color":"#d98119",
+     "stops":["h28","e01","h06","e02","d03","h12","e03","h47","h04","e04","h48","h44","e05"],
+     "ops":{"dwellSec":31,"segmentRunSec":[104,166,113,127,129,154,193,102,91,181,141,125],
+            "headway":[{"start":20100,"end":25200,"headway":380},{"start":25200,"end":34200,"headway":205},{"start":34200,"end":61200,"headway":300},{"start":61200,"end":70200,"headway":215},{"start":70200,"end":84600,"headway":400}]}},
+
+    {"id":5,"name":"6号线","color":"#136f73",
+     "stops":["h27","f01","h08","f02","h38","f03","h09","f04","h10","f05","h32","f06","h15","f07","h43"],
+     "ops":{"dwellSec":32,"segmentRunSec":[114,124,137,139,120,117,123,119,137,146,140,153,134,170],
+            "headway":[{"start":19800,"end":25200,"headway":420},{"start":25200,"end":34200,"headway":230},{"start":34200,"end":61200,"headway":320},{"start":61200,"end":70200,"headway":245},{"start":70200,"end":84300,"headway":450}]}},
+
+    {"id":6,"name":"7号线","color":"#9b593b",
+     "stops":["g01","h35","g02","h18","g03","h19","h37","g04","h13","h31","g05","h20"],
+     "ops":{"dwellSec":30,"segmentRunSec":[170,117,123,137,151,131,145,172,160,105,103],
+            "headway":[{"start":20400,"end":25200,"headway":420},{"start":25200,"end":34200,"headway":240},{"start":34200,"end":61200,"headway":350},{"start":61200,"end":70200,"headway":250},{"start":70200,"end":84600,"headway":450}]}},
+
+    {"id":7,"name":"8号线","color":"#df527c",
+     "stops":["h35","q01","h28","q02","h39","q03","h08","q04","q05","q06"],
+     "ops":{"dwellSec":29,"segmentRunSec":[111,137,96,167,135,146,152,133,152],
+            "headway":[{"start":20400,"end":25800,"headway":450},{"start":25800,"end":34500,"headway":255},{"start":34500,"end":60900,"headway":360},{"start":60900,"end":70200,"headway":260},{"start":70200,"end":84000,"headway":480}]}},
+
+    {"id":8,"name":"9号线","color":"#6462b8",
+     "stops":["h13","i01","h05","h47","h22","i02","h11","i03","h10","i04"],
+     "ops":{"dwellSec":32,"segmentRunSec":[181,101,123,142,108,129,98,111,162],
+            "headway":[{"start":20100,"end":25200,"headway":390},{"start":25200,"end":34200,"headway":205},{"start":34200,"end":61200,"headway":310},{"start":61200,"end":70200,"headway":215},{"start":70200,"end":84600,"headway":420}]}},
+
+    {"id":9,"name":"10号线","color":"#397c96",
+     "stops":["h17","j01","j02","j03","h40","j04","h16","h29","j05"],
+     "ops":{"dwellSec":31,"segmentRunSec":[110,112,119,116,151,119,144,105],
+            "headway":[{"start":20100,"end":25200,"headway":430},{"start":25200,"end":34200,"headway":240},{"start":34200,"end":61200,"headway":360},{"start":61200,"end":70200,"headway":250},{"start":70200,"end":84600,"headway":480}]}},
+
+    {"id":10,"name":"11号线","color":"#657d33",
+     "stops":["h35","m01","m02","m03","m04","m05","h41"],
+     "ops":{"dwellSec":26,"segmentRunSec":[166,160,113,150,155,132],
+            "headway":[{"start":20700,"end":25200,"headway":540},{"start":25200,"end":34200,"headway":360},{"start":34200,"end":61200,"headway":570},{"start":61200,"end":70200,"headway":390},{"start":70200,"end":82800,"headway":660}]}},
+
+    {"id":11,"name":"12号线","color":"#ae7736",
+     "stops":["h33","h17","n01","n02","n03","n04","h42","n05"],
+     "ops":{"dwellSec":26,"segmentRunSec":[139,127,141,147,158,197,103],
+            "headway":[{"start":21000,"end":25200,"headway":570},{"start":25200,"end":34200,"headway":390},{"start":34200,"end":61200,"headway":540},{"start":61200,"end":70200,"headway":420},{"start":70200,"end":82800,"headway":660}]}},
+
+    {"id":12,"name":"13号线","color":"#bd406b",
+     "stops":["h28","p01","h02","p02","h08","p03","h23","d05","h25","h36","p04","h22","p05","h04"],
+     "ops":{"dwellSec":31,"segmentRunSec":[144,172,139,95,131,145,148,115,133,105,173,124,107],
+            "headway":[{"start":20400,"end":25200,"headway":390},{"start":25200,"end":34200,"headway":220},{"start":34200,"end":61200,"headway":300},{"start":61200,"end":70200,"headway":235},{"start":70200,"end":84600,"headway":420}]}},
+
+    {"id":13,"name":"14号线","color":"#007c98",
+     "stops":["h18","r01","h28","r02","r03","h33","r04","h17","j01","r05","h40","r06","r07","h46"],
+     "ops":{"dwellSec":30,"segmentRunSec":[101,143,126,104,110,98,88,110,126,121,145,132,125],
+            "headway":[{"start":20400,"end":25200,"headway":430},{"start":25200,"end":34200,"headway":245},{"start":34200,"end":61200,"headway":330},{"start":61200,"end":70200,"headway":255},{"start":70200,"end":84000,"headway":480}]}},
+
+    {"id":14,"name":"15号线","color":"#417359",
+     "stops":["h09","s01","h10","s02","d08","s03","s04","s05","s06","s07","h43"],
+     "ops":{"dwellSec":29,"segmentRunSec":[104,158,121,121,118,127,136,129,134,126],
+            "headway":[{"start":20400,"end":25200,"headway":480},{"start":25200,"end":34200,"headway":285},{"start":34200,"end":61200,"headway":390},{"start":61200,"end":70200,"headway":300},{"start":70200,"end":84000,"headway":480}]}},
+
+    {"id":15,"name":"16号线","color":"#6954a1",
+     "stops":["h04","t01","h26","t02","t03","h44","t04","t05","h34","t06","t07","t08","t09"],
+     "ops":{"dwellSec":30,"segmentRunSec":[104,134,127,160,141,108,112,127,101,133,126,114],
+            "headway":[{"start":20700,"end":25200,"headway":450},{"start":25200,"end":34200,"headway":300},{"start":34200,"end":61200,"headway":440},{"start":61200,"end":70200,"headway":315},{"start":70200,"end":84000,"headway":540}]}},
+
+    {"id":16,"name":"17号线","color":"#147666",
+     "stops":["h31","h20","u01","u02","u03","h49","u04","u05","u06","u07"],
+     "ops":{"dwellSec":28,"segmentRunSec":[160,123,101,119,106,124,143,142,119],
+            "headway":[{"start":21000,"end":25200,"headway":510},{"start":25200,"end":34200,"headway":330},{"start":34200,"end":61200,"headway":480},{"start":61200,"end":70200,"headway":360},{"start":70200,"end":83400,"headway":570}]}},
+
+    {"id":17,"name":"18号线","color":"#a54f48",
+     "stops":["h19","v01","d01","h50","v02","v03","v04","v05"],
+     "ops":{"dwellSec":26,"segmentRunSec":[101,105,114,125,162,121,138],
+            "headway":[{"start":21300,"end":25200,"headway":600},{"start":25200,"end":34200,"headway":420},{"start":34200,"end":61200,"headway":570},{"start":61200,"end":70200,"headway":420},{"start":70200,"end":82800,"headway":690}]}},
+
+    {"id":18,"name":"19号线","color":"#856429",
+     "stops":["g01","w01","w02","w03","h30","h50","w04","w05","w06","h13"],
+     "ops":{"dwellSec":28,"segmentRunSec":[151,156,110,133,142,138,141,140,180],
+            "headway":[{"start":21000,"end":25200,"headway":510},{"start":25200,"end":34200,"headway":325},{"start":34200,"end":61200,"headway":450},{"start":61200,"end":70200,"headway":350},{"start":70200,"end":83700,"headway":540}]}},
+
+    {"id":19,"name":"20号线","color":"#c06229",
+     "stops":["h04","x01","h21","x02","c08","h14","x03","x04","x05","h15","x06","x07","s07","h43"],
+     "ops":{"dwellSec":30,"segmentRunSec":[104,134,98,109,168,116,110,125,129,138,110,117,126],
+            "headway":[{"start":20400,"end":25200,"headway":420},{"start":25200,"end":34200,"headway":250},{"start":34200,"end":61200,"headway":350},{"start":61200,"end":70200,"headway":275},{"start":70200,"end":84000,"headway":480}]}},
+
+    {"id":20,"name":"21号线","color":"#6373a3",
+     "stops":["h16","y01","h29","y02","y03","h46","y04","y05","y06"],
+     "ops":{"dwellSec":25,"segmentRunSec":[106,105,105,101,131,112,122,123],
+            "headway":[{"start":21000,"end":25200,"headway":510},{"start":25200,"end":34200,"headway":345},{"start":34200,"end":61200,"headway":480},{"start":61200,"end":70200,"headway":360},{"start":70200,"end":83400,"headway":600}]}},
+
+    {"id":21,"name":"22号线","color":"#907a33",
+     "stops":["h42","z01","z02","z03","z04","h16","z05","r07","h46"],
+     "ops":{"dwellSec":26,"segmentRunSec":[116,132,115,116,131,104,101,125],
+            "headway":[{"start":21300,"end":25200,"headway":540},{"start":25200,"end":34200,"headway":375},{"start":34200,"end":61200,"headway":500},{"start":61200,"end":70200,"headway":390},{"start":70200,"end":83400,"headway":600}]}},
+
+    {"id":22,"name":"23号线","color":"#9e446f",
+     "stops":["h05","k01","t01","h26","k02","h48","h21","k03","p05","h22"],
+     "ops":{"dwellSec":29,"segmentRunSec":[86,105,134,94,117,153,112,93,123],
+            "headway":[{"start":21000,"end":25200,"headway":480},{"start":25200,"end":34200,"headway":280},{"start":34200,"end":61200,"headway":375},{"start":61200,"end":70200,"headway":295},{"start":70200,"end":84000,"headway":480}]}},
+
+    {"id":23,"name":"24号线","color":"#49824b",
+     "stops":["h26","l01","h31","l02","l03","l04","l05","l06","u02","h49"],
+     "ops":{"dwellSec":28,"segmentRunSec":[98,168,102,105,117,129,131,129,156],
+            "headway":[{"start":21000,"end":25200,"headway":520},{"start":25200,"end":34200,"headway":310},{"start":34200,"end":61200,"headway":410},{"start":61200,"end":70200,"headway":335},{"start":70200,"end":83700,"headway":540}]}},
+
+    {"id":24,"name":"25号线","color":"#be472c",
+     "stops":["h39","aa01","b04","h06","aa02","aa03","h07","aa04","aa05","aa06","h37"],
+     "ops":{"dwellSec":28,"segmentRunSec":[136,107,106,96,91,115,112,94,89,120],
+            "headway":[{"start":21000,"end":25200,"headway":440},{"start":25200,"end":34200,"headway":255},{"start":34200,"end":61200,"headway":365},{"start":61200,"end":70200,"headway":270},{"start":70200,"end":84600,"headway":480}]}},
+
+    {"id":25,"name":"26号线","color":"#497b7c",
+     "stops":["h08","ab01","q04","ab02","q05","ab03","ab04","ab05","h09"],
+     "ops":{"dwellSec":28,"segmentRunSec":[96,105,90,86,115,111,130,153],
+            "headway":[{"start":20700,"end":25200,"headway":480},{"start":25200,"end":34200,"headway":290},{"start":34200,"end":61200,"headway":390},{"start":61200,"end":70200,"headway":310},{"start":70200,"end":83700,"headway":540}]}},
+
+    {"id":26,"name":"27号线","color":"#835182",
+     "stops":["h11","ac01","ac02","h32","ac03","ac04","ac05","x04","ac06","h34"],
+     "ops":{"dwellSec":28,"segmentRunSec":[91,115,113,110,103,115,149,93,158],
+            "headway":[{"start":21000,"end":25200,"headway":480},{"start":25200,"end":34200,"headway":285},{"start":34200,"end":61200,"headway":390},{"start":61200,"end":70200,"headway":310},{"start":70200,"end":84000,"headway":510}]}},
+
+    {"id":27,"name":"机场线","color":"#284b88",
+     "stops":["h02","h01","h03","h04","h14","h34","ap01","ap02"],
+     "ops":{"dwellSec":43,"segmentRunSec":[155,220,300,315,142,115,131],
+            "headway":[{"start":18900,"end":25200,"headway":540},{"start":25200,"end":34200,"headway":390},{"start":34200,"end":61200,"headway":480},{"start":61200,"end":70200,"headway":390},{"start":70200,"end":85200,"headway":570}]}},
+
+    {"id":28,"name":"市域快线","color":"#374857",
+     "stops":["h29","h16","h17","h02","h07","h13","h20","h49"],
+     "ops":{"dwellSec":45,"segmentRunSec":[124,303,177,306,263,202,212],
+            "headway":[{"start":19800,"end":25200,"headway":690},{"start":25200,"end":34200,"headway":480},{"start":34200,"end":61200,"headway":600},{"start":61200,"end":70200,"headway":480},{"start":70200,"end":84000,"headway":720}]}},
+
+    {"id":29,"name":"滨水线","color":"#258cb1",
+     "stops":["h27","tr01","h08","tr02","h01","tr03","h45","tr04","h03","h36","tr05","h22","tr06","h21","tr07","h44"],
+     "ops":{"dwellSec":25,"segmentRunSec":[115,155,118,116,112,161,104,112,145,129,169,116,163,109,173],
+            "headway":[{"start":21600,"end":25200,"headway":510},{"start":25200,"end":34200,"headway":360},{"start":34200,"end":61200,"headway":420},{"start":61200,"end":70200,"headway":360},{"start":70200,"end":84000,"headway":510}]}}
+  ]
+}

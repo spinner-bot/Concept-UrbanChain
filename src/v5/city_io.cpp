@@ -199,15 +199,7 @@ std::string networkToJsonImpl(const Network& network) {
             run.push(JsonValue::makeNumber(line.ops().segmentRunSec[r]));
         }
         ops.set("segmentRunSec", run);
-        JsonValue headway = JsonValue::makeArray();
-        for (std::size_t h = 0; h < line.ops().headway.size(); ++h) {
-            JsonValue period = JsonValue::makeObject();
-            period.set("start", JsonValue::makeNumber(line.ops().headway[h].startSec));
-            period.set("end", JsonValue::makeNumber(line.ops().headway[h].endSec));
-            period.set("headway", JsonValue::makeNumber(line.ops().headway[h].headwaySec));
-            headway.push(period);
-        }
-        ops.set("headway", headway);
+        ops.set("headway", headwayToJson(line.ops().headway));
         item.set("ops", ops);
         lines->push(item);
     }
@@ -294,6 +286,19 @@ int defaultNearestX(int stationCount) {
 }
 
 int buildNearestEdges(Map& map, int nearestX) { return map.connectNearestStations(nearestX); }
+
+JsonValue headwayToJson(const DynamicArray<HeadwayPeriod>& periods) {
+    JsonValue array = JsonValue::makeArray();
+    for (std::size_t i = 0; i < periods.size(); ++i) {
+        const HeadwayPeriod& period = periods[i];
+        JsonValue row = JsonValue::makeObject();
+        row.set("start", JsonValue::makeNumber(period.startSec));
+        row.set("end", JsonValue::makeNumber(period.endSec));
+        row.set("headway", JsonValue::makeNumber(period.headwaySec));
+        array.push(std::move(row));
+    }
+    return array;
+}
 
 std::string mapToJson(const Map& map) { return mapToJsonImpl(map); }
 std::string stationsToJson(const Map& map, int nearestX) {

@@ -23,6 +23,26 @@ if (typeof document !== 'undefined') {
 
 // 以中文原文为键，英文为值；缺失时回退中文。
 const english: Record<string, string> = {
+  "分时发车": "Service frequency",
+  "编辑时段": "Edit periods",
+  "运营时段": "Service period",
+  "间隔（秒）": "Interval (s)",
+  "开始时刻": "Start time",
+  "结束时刻": "End time",
+  "拆分时段": "Split period",
+  "删除时段": "Delete period",
+  "添加时段": "Add period",
+  "应用时段": "Apply periods",
+  "时段信息不可用": "Service periods unavailable",
+  "首段间隔为 {n} 秒": "First period interval: {n} s",
+  "分时发车输入说明": "Enter HH:MM or HH:MM:SS. 24:00 is midnight the next day. Gaps have no departures.",
+  "请保留至少一个运营时段": "Keep at least one service period.",
+  "请输入时刻格式": "Enter a time in HH:MM or HH:MM:SS format.",
+  "结束须晚于开始": "The end must be later than the start.",
+  "时段须按顺序且互不重叠": "Periods must be in order and cannot overlap.",
+  "间隔须为正整数秒": "Enter an interval in positive whole seconds.",
+  "查看线路班次": "View line schedule",
+  "选择线路": "Select a line",
   // 通用
   保存: 'Save',
   命令: 'Commands',
@@ -330,6 +350,8 @@ const english: Record<string, string> = {
 }
 
 const chinese: Record<string, string> = {
+  分时发车输入说明: '输入时:分或时:分:秒。24:00 表示次日零点，时段空档内没有发车。',
+  请输入时刻格式: '请输入时:分或时:分:秒格式的时刻。',
   方案对照口径: '两案按相同的 08:00 运营参数和出行需求估算。平均用时按需求加权，仅计可达站对。没有可达行程时显示「—」。',
   开始创作副标题:
     '从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，让规划算法沿着真实需求生长出一张可解释的线网。',

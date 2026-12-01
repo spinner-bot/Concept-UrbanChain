@@ -1,0 +1,6 @@
+   Compiling concept-urbanchain-desktop v5.10.0 (/work/UrbanChain-drafts/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 6.54s
+   Compiling concept-urbanchain-desktop v5.10.0 (/work/UrbanChain-drafts/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 4.35s
+   Compiling concept-urbanchain-desktop v5.10.0 (/work/UrbanChain-drafts/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 3.06s

@@ -1,0 +1,10 @@
+127.0.0.1 - - [02/Dec/2026 03:17:40] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:17:40] "GET /assets/index-3xmwVnRc.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:17:40] "GET /assets/index-CkrAR6Lx.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:17:41] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:17:41] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:17:41] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 03:17:41] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 03:17:41] "GET /assets/StudioView-B_Bpf4Y-.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:17:41] "GET /assets/StudioView-0C--pu4N.js HTTP/1.1" 200 -
+Save, discard, Escape, history back, cross-city replacement, failed I/O retry, delayed edit and duplicate close passed.

@@ -1,0 +1,13 @@
+1024-byte file limit: returned failure, dirty edits retained, changed files = [] reopened = True
+Prior four SHA-256 digests, original document, extra file, first-save failure and retry verified.
+Read-only legacy city opened without creating files.
+Access failure, retry, reserved-name collision and user attachments verified.
+Three independent readers, 300 loads, two writers and 24 saves: every document matched its manifest.
+Exited after rename /.uc-city-stage: reopened 原版; resaved all four original-format files.
+Exited after rename new-map.cuc5m: reopened 原版; resaved all four original-format files.
+Exited after rename new-stations.cuc5s: reopened 原版; resaved all four original-format files.
+Exited after rename new-network.cuc5n: reopened 原版; resaved all four original-format files.
+Exited after rename new-manifest.json: reopened 新版; resaved all four original-format files.
+Exited after rename restore-map.cuc5m: reopened 原版; resaved all four original-format files.
+Interrupted first save stayed out of the library; the next save completed in the same directory.
+Late publication failure rolled back the two installed components before returning.

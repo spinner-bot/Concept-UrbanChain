@@ -13,9 +13,9 @@ from threading import Barrier
 
 
 @contextmanager
-def client(executable):
+def client(executable, **process_options):
     with subprocess.Popen([str(executable)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          encoding="utf-8") as process:
+                          encoding="utf-8", **process_options) as process:
         try:
             assert json.loads(process.stdout.readline())["ready"]
 

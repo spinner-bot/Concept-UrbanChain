@@ -1,10 +1,10 @@
 #include "v5/city_io.h"
+#include "v5/city_directory.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <utility>
 
@@ -43,40 +43,6 @@ bool parseColor(const std::string& text, std::uint32_t* out) {
         value = value * 16 + static_cast<std::uint32_t>(digit);
     }
     *out = value;
-    return true;
-}
-
-bool readTextFile(const std::filesystem::path& path, std::string* text, std::string* error) {
-    std::ifstream input(path, std::ios::binary);
-    if (!input) {
-        if (error != nullptr) {
-            *error = "cannot open " + path.u8string();
-        }
-        return false;
-    }
-    std::ostringstream buffer;
-    buffer << input.rdbuf();
-    *text = buffer.str();
-    return true;
-}
-
-bool writeTextFile(const std::filesystem::path& path, const std::string& text,
-                   std::string* error) {
-    std::ofstream output(path, std::ios::binary | std::ios::trunc);
-    if (!output) {
-        if (error != nullptr) {
-            *error = "cannot write " + path.u8string();
-        }
-        return false;
-    }
-    output << text;
-    output.close();
-    if (!output) {
-        if (error != nullptr) {
-            *error = "cannot finish writing " + path.u8string();
-        }
-        return false;
-    }
     return true;
 }
 
@@ -643,33 +609,14 @@ bool manifestFromJson(const std::string& text, CityMeta* meta, std::string* erro
 bool loadCity(const std::string& directory, Network& network, CityMeta* meta,
               std::string* error) {
     const std::filesystem::path root = std::filesystem::u8path(directory);
-    std::string text;
-    if (!readTextFile(root / "manifest.json", &text, error)) {
-        return false;
-    }
+    CityFiles files;
+    if (!readCityFiles(root, files, error)) return false;
     CityMeta local;
-    if (!manifestFromJson(text, &local, error)) {
-        return false;
-    }
-    if (!readTextFile(root / "map.cuc5m", &text, error)) {
-        return false;
-    }
-    if (!mapFromJson(text, network.map(), error)) {
-        return false;
-    }
-    if (!readTextFile(root / "stations.cuc5s", &text, error)) {
-        return false;
-    }
     int nearestX = 0;
-    if (!stationsFromJson(text, network.map(), &nearestX, error)) {
-        return false;
-    }
-    if (!readTextFile(root / "network.cuc5n", &text, error)) {
-        return false;
-    }
-    if (!networkFromJson(text, network, error)) {
-        return false;
-    }
+    if (!manifestFromJson(files.manifest, &local, error) ||
+        !mapFromJson(files.map, network.map(), error) ||
+        !stationsFromJson(files.stations, network.map(), &nearestX, error) ||
+        !networkFromJson(files.network, network, error)) return false;
     local.stationCount = network.map().stationCount();
     local.lineCount = static_cast<int>(network.lines().size());
     local.nearestX = nearestX > 0 ? nearestX : defaultNearestX(local.stationCount);
@@ -681,26 +628,15 @@ bool loadCity(const std::string& directory, Network& network, CityMeta* meta,
 
 bool saveCity(const std::string& directory, const Network& network, const CityMeta& meta,
               std::string* error) {
-    std::error_code ec;
-    const std::filesystem::path root = std::filesystem::u8path(directory);
-    std::filesystem::create_directories(root, ec);
-    if (ec) {
-        if (error != nullptr) {
-            *error = "cannot create city directory: " + ec.message();
-        }
-        return false;
-    }
     CityMeta resolved = meta;
     resolved.stationCount = network.map().stationCount();
     resolved.lineCount = static_cast<int>(network.lines().size());
     if (resolved.nearestX <= 0) {
         resolved.nearestX = defaultNearestX(resolved.stationCount);
     }
-    return writeTextFile(root / "map.cuc5m", mapToJson(network.map()), error) &&
-           writeTextFile(root / "stations.cuc5s",
-                         stationsToJson(network.map(), resolved.nearestX), error) &&
-           writeTextFile(root / "network.cuc5n", networkToJson(network), error) &&
-           writeTextFile(root / "manifest.json", manifestToJson(resolved), error);
+    return publishCityFiles(std::filesystem::u8path(directory),
+                            {mapToJson(network.map()), stationsToJson(network.map(), resolved.nearestX),
+                             networkToJson(network), manifestToJson(resolved)}, error);
 }
 
 bool importLegacy(const std::string& mapPath, const std::string& linePath, Network& network,

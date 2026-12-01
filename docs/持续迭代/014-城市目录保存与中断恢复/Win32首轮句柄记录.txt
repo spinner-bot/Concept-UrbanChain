@@ -1,0 +1,2 @@
+Win32 denied replacement of network.cuc5n: filesystem error: cannot rename: Permission denied [Z:/tmp/tmpxni3lrdc/河港 & 支线\.uc-city-publishing\new-network.cuc5n] [Z:/tmp/tmpxni3lrdc/河港 & 支线\network.cuc5n] (recovery: filesystem error: cannot remove: Broken pipe [Z:/tmp/tmpxni3lrdc/河港 & 支线\.uc-city-stage\old-network.cuc5n])
+Four original hashes preserved while locked; independent Windows reader reopened original; unlock, retry and reopen returned both edits.

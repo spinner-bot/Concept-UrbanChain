@@ -1,0 +1,10 @@
+1024-byte file limit: returned failure, dirty edits retained, changed files = [] reopened = True
+Prior four SHA-256 digests, original document, extra file, first-save failure and retry verified.
+Access failure, retry, reserved-name collision and user attachments verified.
+Three independent readers, 300 loads, two writers and 24 saves: every document matched its manifest.
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/tests/city_save.py", line 201, in <module>
+    verify_interrupts(sys.argv[1], root, sys.argv[2])
+  File "/data/Users/sqs/urbanchain-iterations/tests/city_save.py", line 179, in verify_interrupts
+    assert digests(city) == digests(updated if committed else old)
+AssertionError

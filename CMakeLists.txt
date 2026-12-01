@@ -38,6 +38,7 @@ target_link_libraries(uc_plan PUBLIC uc_core)
 
 add_library(uc_v5 STATIC
     src/v5/json.cpp
+    src/v5/city_directory.cpp
     src/v5/city_io.cpp
     src/v5/city_session.cpp
     src/v5/city_package.cpp
@@ -150,6 +151,14 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME uc_plan_session
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plan_session.py"
                 "$<TARGET_FILE:uc_sidecar>")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_library(uc_city_rename_probe MODULE tests/city_rename_probe.cpp)
+        target_link_libraries(uc_city_rename_probe PRIVATE ${CMAKE_DL_LIBS})
+        set(_city_save_test_args "$<TARGET_FILE:uc_city_rename_probe>")
+    endif()
+    add_test(NAME uc_city_save
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/city_save.py"
+                "$<TARGET_FILE:uc_sidecar>" ${_city_save_test_args})
     add_test(NAME uc_package_export
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_export.py"
                 "$<TARGET_FILE:uc_sidecar>")

@@ -54,6 +54,7 @@ import type { HitResult, SceneSnapshot } from '@/scene/types'
 import { findPreset, toolPresets, type ToolPreset } from '@/tools/presets'
 
 type Mode = 'create' | 'plan' | 'preview'
+type StaticCityScene = SceneSnapshot & Pick<SidecarResponse, 'state' | 'document'>
 
 const route = useRoute()
 const { theme, toggleTheme } = useTheme()
@@ -308,7 +309,11 @@ async function bootstrap() {
       cityName.value = city?.name ?? '示例城市'
       const response = await fetch(city?.scene || '/demo-scene.json')
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      scene.value = (await response.json()) as SceneSnapshot
+      const { state: staticState, document: staticDocument, ...snapshot } =
+        (await response.json()) as StaticCityScene
+      scene.value = snapshot
+      state.value = staticState ?? null
+      document.value = staticDocument ?? null
       mode.value = 'preview'
       statusText.value = `${t('浏览器只读预览')} · ${t('编辑功能需在桌面端运行')}`
       return

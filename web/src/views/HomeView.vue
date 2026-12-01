@@ -199,7 +199,7 @@ onMounted(refreshCities)
         </div>
       </div>
       <div class="home-nav-actions">
-        <span class="version-pill">v5.12.0 · preview build</span>
+        <span class="version-pill">v5.12.0</span>
         <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
         </button>
@@ -230,7 +230,7 @@ onMounted(refreshCities)
             </RouterLink>
             <RouterLink v-if="featuredCity" class="secondary-action" :to="studioLocation(featuredCity.id)">
               <FolderOpen :size="16" />
-              <span class="resume-label">{{ recentCity ? t('继续打开「{name}」', { name: recentCity.name }) : t('打开示例城市') }}</span>
+              <span class="resume-label">{{ recentCity ? t('继续打开「{name}」', { name: recentCity.name }) : isDesktop() ? t('打开「{name}」', { name: featuredCity.name }) : t('打开示例城市') }}</span>
               <small v-if="recentHasNamesake" class="resume-id">{{ recentCity?.id }}</small>
               <ArrowRight :size="14" />
             </RouterLink>

@@ -169,6 +169,7 @@ const english: Record<string, string> = {
   '该路径无法表示为 UTF-8': 'This file path cannot be represented as UTF-8.',
   新建城市: 'New city',
   打开示例城市: 'Open sample city',
+  '打开「{name}」': 'Open “{name}”',
   '继续打开「{name}」': 'Continue with “{name}”',
   开始创作: 'Start creating',
   进入预览: 'Open preview',
@@ -410,7 +411,7 @@ const english: Record<string, string> = {
   旧格式只读导入: 'Legacy format (read-only import)',
   扫描中: 'Scanning local city packages',
   共个城市包: 'packages',
-  本地城市包副标题: 'Local package · nearest {n} stations · SceneSnapshot exported.',
+  本地城市包副标题: 'Connect new stations to their {n} nearest neighbors.',
   城市库副标题: 'Local city packages appear here. This build focuses on the v5 vertical slice.',
   开始创作副标题: 'Start from a blank map, draw streets, rivers and urban fabric; grow explainable lines from real demand.',
   设置: 'Settings',
@@ -482,7 +483,7 @@ const chinese: Record<string, string> = {
   预览线网已应用: '预览线网已应用',
   预览失败: '预览失败',
   旧格式只读导入: '旧格式只读导入',
-  本地城市包副标题: '本地城市包 · 最近 {n} 站连边 · SceneSnapshot 已导出。',
+  本地城市包副标题: '新增车站与最近 {n} 个站点连边。',
 }
 
 const englishNormalized: Record<string, string> = {}

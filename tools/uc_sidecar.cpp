@@ -251,7 +251,7 @@ JsonValue comparisonMetrics(const uc::plan::Metrics& metrics) {
 
 struct PreparedPlan {
     std::string token;
-    uc::plan::PlanOutcome outcome;
+    uc::DynamicArray<Line> lines;
 };
 
 JsonValue documentJson(const CitySession& session) {
@@ -720,9 +720,13 @@ int main(int argc, char** argv) {
         Responder responder(id, session);
 
         // 编辑、替换文档或重算后，旧候选中的站点索引与运营数据可能过期。
-        if (type == "command" || type == "loadCity" || type == "loadSnapshot" ||
-            type == "newCity" || type == "importCuc5" || type == "importLegacy" ||
-            type == "plan" || type == "applyPreview" || type == "preparePlan") {
+        const bool replacesOrEdits = type == "command" || type == "loadCity" ||
+            type == "loadSnapshot" || type == "newCity" || type == "importCuc5" ||
+            type == "importLegacy" || type == "plan";
+        if (replacesOrEdits) {
+            hasPreview = false;
+        }
+        if (replacesOrEdits || type == "applyPreview" || type == "preparePlan") {
             prepared.reset();
         }
 
@@ -911,11 +915,12 @@ int main(int argc, char** argv) {
                 continue;
             }
             if (type == "applyPlan" &&
-                !session.editor().setLines(std::move(prepared->outcome.lines), &error)) {
+                !session.editor().setLines(std::move(prepared->lines), &error)) {
                 prepared.reset();
                 responder.fail(error);
                 continue;
             }
+            if (type == "applyPlan") hasPreview = false;
             prepared.reset();
             responder.ok(type == "applyPlan" ? "plan applied" : "plan discarded", true);
             continue;
@@ -946,7 +951,7 @@ int main(int argc, char** argv) {
                 root.set("proposalId", JsonValue::makeString(token));
                 root.set("comparison", std::move(comparison));
                 root.set("metrics", planningMetrics(outcome));
-                prepared = PreparedPlan{token, std::move(outcome)};
+                prepared = PreparedPlan{token, std::move(outcome.lines)};
                 std::cout << uc::v5::jsonToString(root) << std::endl;
                 continue;
             }

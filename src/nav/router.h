@@ -48,6 +48,10 @@ struct OriginService {
     int nextStart = -1;
 };
 
+// 每个有客运线路停靠的站映射到其连通分量代表；未停靠站为 kInvalidIndex。
+// 仅看线路停靠，不受出发时刻或尚未开行客运的物理连边影响。
+DynamicArray<Index> passengerComponents(const Network& network);
+
 // 时间相关最短路导航器。等待时间取到达站台时刻发车间隔的一半。
 class Router {
 public:

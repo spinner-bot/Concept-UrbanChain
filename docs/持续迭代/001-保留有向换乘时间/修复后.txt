@@ -1,0 +1,24 @@
+legacy: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+directory: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+package: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+snapshot: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+existing v5: [(120, 720), (120, 720)] expected [(120, 720), (120, 720)]
+Test project /data/Users/sqs/urbanchain-iterations-build
+    Start 1: uc_tests
+1/5 Test #1: uc_tests .........................   Passed    0.01 sec
+    Start 2: uc_scene_tests
+2/5 Test #2: uc_scene_tests ...................   Passed    0.00 sec
+    Start 3: uc_v5_tests
+3/5 Test #3: uc_v5_tests ......................   Passed    0.01 sec
+    Start 4: uc_nav_tests
+4/5 Test #4: uc_nav_tests .....................   Passed    0.00 sec
+    Start 5: uc_plan_tests
+5/5 Test #5: uc_plan_tests ....................   Passed    0.04 sec
+
+100% tests passed out of 5
+
+Total Test time (real) =   0.06 sec
+版本记录校验通过：current=5.1.5, versions=3, historyStart=5.0.0
+Vue TypeScript: vue-tsc --noEmit, exit 0
+Vite 6.4.6 production build: 1630 modules, exit 0
+Git whitespace validation: git diff --check main, exit 0

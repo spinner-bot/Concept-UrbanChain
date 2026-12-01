@@ -1,11 +1,11 @@
 #include "v5/city_package.h"
 
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 
 #include "core/background.h"
+#include "v5/city_io.h"
 
 namespace uc {
 namespace v5 {
@@ -28,12 +28,6 @@ std::string escapeJson(const std::string& text) {
         }
     }
     return out;
-}
-
-std::string hexColor(std::uint32_t rgb) {
-    char buffer[8];
-    std::snprintf(buffer, sizeof(buffer), "#%06x", rgb & 0xffffffu);
-    return buffer;
 }
 
 std::string geometryName(const BackgroundFeature& feature) {
@@ -108,46 +102,6 @@ std::string buildStationsFile(const Map& map) {
     return out.str();
 }
 
-std::string buildNetworkFile(const Network& network) {
-    std::ostringstream out;
-    out << "{\"format\":\"cuc5n\",\"version\":1,\"lines\":[";
-    for (std::size_t i = 0; i < network.lines().size(); ++i) {
-        const Line& line = network.lines()[i];
-        if (i > 0) {
-            out << ',';
-        }
-        out << "{\"id\":" << i
-            << ",\"name\":\"" << escapeJson(line.name()) << "\""
-            << ",\"color\":\"" << hexColor(line.color()) << "\""
-            << ",\"stops\":[";
-        for (std::size_t s = 0; s < line.stations().size(); ++s) {
-            if (s > 0) {
-                out << ',';
-            }
-            out << '"' << escapeJson(network.map().station(line.stations()[s]).id) << '"';
-        }
-        out << "],\"ops\":{\"dwellSec\":" << line.ops().dwellSec << ",\"headway\":[";
-        for (std::size_t h = 0; h < line.ops().headway.size(); ++h) {
-            if (h > 0) {
-                out << ',';
-            }
-            out << "{\"start\":" << line.ops().headway[h].startSec
-                << ",\"end\":" << line.ops().headway[h].endSec
-                << ",\"headway\":" << line.ops().headway[h].headwaySec << '}';
-        }
-        out << "],\"segmentRunSec\":[";
-        for (std::size_t r = 0; r < line.ops().segmentRunSec.size(); ++r) {
-            if (r > 0) {
-                out << ',';
-            }
-            out << line.ops().segmentRunSec[r];
-        }
-        out << "]}}";
-    }
-    out << "]}";
-    return out.str();
-}
-
 std::string buildManifest(const Map& map, const Network& network,
                           const CityPackageOptions& options, const std::string& id) {
     std::ostringstream out;
@@ -180,7 +134,7 @@ bool writeCityPackage(const std::string& directory, const Map& map, const Networ
 
     if (!writeFile(root / "map.cuc5m", buildMapFile(map), error) ||
         !writeFile(root / "stations.cuc5s", buildStationsFile(map), error) ||
-        !writeFile(root / "network.cuc5n", buildNetworkFile(network), error) ||
+        !writeFile(root / "network.cuc5n", networkToJson(network), error) ||
         !writeFile(root / "manifest.json", buildManifest(map, network, options, id),
                    error)) {
         return false;

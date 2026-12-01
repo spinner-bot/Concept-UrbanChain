@@ -11,6 +11,8 @@
 namespace uc {
 
 constexpr double kDefaultTransferSeconds = 120.0;
+// 每个站点或线路索引在换乘表的组合键中占 21 位。
+constexpr int kTransferIndexLimit = 1 << 21;
 
 struct TransferRecord {
     Index station = kInvalidIndex;

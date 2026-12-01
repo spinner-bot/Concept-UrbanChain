@@ -5,9 +5,11 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+from shutil import copyfileobj
+import stat
 import struct
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,7 +62,13 @@ def package(desktop, core, output, include_example):
         staging = Path(temp) / target.name
         with ZipFile(staging, 'w', compression=ZIP_DEFLATED) as archive:
             for source, name in members:
-                archive.write(source, stem + '/' + name)
+                entry = ZipInfo.from_file(source, stem + '/' + name)
+                entry.create_system = 3  # Keep launch permissions even on a non-POSIX staging volume.
+                mode = 0o755 if source in (desktop, core) else 0o644
+                entry.external_attr = (stat.S_IFREG | mode) << 16
+                entry.compress_type = ZIP_DEFLATED
+                with source.open('rb') as src, archive.open(entry, 'w') as dest:
+                    copyfileobj(src, dest)
         with ZipFile(staging) as archive:
             bad = archive.testzip()
             if bad:

@@ -37,6 +37,7 @@ def check_history(exe, root):
         for bad in (0, -1, 1.5, 2**31, "2", None):
             edit("setNearestX",ok=False,value=bad)
             check_state(call("document"),False,False,True)
+        assert edit("undo",ok=False)["error"] == "no edit to undo"
         assert hashes(city) == before
         assert check_state(edit("redo"),True,True,False)["document"] == changed
         check_state(call("saveCity",path=city),False,True,False)

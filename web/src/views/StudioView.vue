@@ -967,7 +967,7 @@ function onRouteClear() {
 }
 
 async function changeHistory(action: 'undo' | 'redo') {
-  if (!desktop) return
+  if (!desktop || sessionLost.value || !(action === 'undo' ? state.value?.canUndo : state.value?.canRedo)) return
   const selected = selection.value
   const previous = document.value
   const before = selected?.kind === 'line' ? previous?.lines[selected.index] : null
@@ -1367,7 +1367,7 @@ onBeforeUnmount(() => {
       :selection="selection"
       :advanced="advanced"
       :metrics="metrics"
-      :busy="busy"
+      :busy="busy || sessionLost || loading"
       :preview-mode="previewMode"
       :save-service-periods="saveServicePeriods"
       :save-command="onInspectorCommand"

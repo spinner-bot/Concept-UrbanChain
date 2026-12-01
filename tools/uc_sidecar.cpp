@@ -438,18 +438,6 @@ private:
     const CitySession& session_;
 };
 
-std::string commandError;
-
-bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
-    const JsonValue* value = command.find(key);
-    if (value == nullptr) {
-        commandError = std::string("missing field: ") + key;
-        return false;
-    }
-    *out = value;
-    return true;
-}
-
 bool readNonNegativeInt(const JsonValue& row, const char* key, int& result) {
     const JsonValue* value = row.find(key);
     const double n = value ? value->numberOr(-1) : -1;
@@ -461,15 +449,19 @@ bool readNonNegativeInt(const JsonValue& row, const char* key, int& result) {
 }
 
 bool applyCommand(CitySession& session, const JsonValue& command, std::string* message,
-                  std::optional<int>& addedEdges) {
+                  std::optional<int>& addedEdges, std::string& commandError) {
     const std::string name = stringField(command, "op", stringField(command, "name", ""));
     uc::Editor& editor = session.editor();
 
     if (name == "undo") {
-        return editor.undo();
+        if (editor.undo()) return true;
+        commandError = "no edit to undo";
+        return false;
     }
     if (name == "redo") {
-        return editor.redo();
+        if (editor.redo()) return true;
+        commandError = "no edit to redo";
+        return false;
     }
     if (name == "addStation") {
         const Index index = session.addStation(stringField(command, "name", ""),
@@ -1273,7 +1265,8 @@ int main(int argc, char** argv) {
             }
             std::string message;
             std::optional<int> addedEdges;
-            if (!applyCommand(session, *command, &message, addedEdges)) {
+            std::string commandError;
+            if (!applyCommand(session, *command, &message, addedEdges, commandError)) {
                 responder.fail(commandError.empty() ? "command failed" : commandError);
                 continue;
             }

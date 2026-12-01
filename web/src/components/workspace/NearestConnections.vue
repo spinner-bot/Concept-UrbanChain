@@ -48,7 +48,7 @@ async function apply() {
   <div class="nearest-heading">
     <span>{{ t('站点') }} · {{ stations }}</span>
     <button ref="trigger" type="button" class="nearest-trigger" :disabled="disabled || saving"
-      :aria-label="t('编辑近邻连边数')" :aria-expanded="editing" aria-controls="nearest-form"
+      :aria-label="t('编辑近邻连边数')" :aria-expanded="editing" :aria-controls="editing ? 'nearest-form' : undefined"
       @click="editing ? close() : begin()">
       {{ t('最近 {n} 站连边', { n: count }) }} <Pencil :size="12" aria-hidden="true" />
     </button>

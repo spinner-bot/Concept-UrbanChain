@@ -279,6 +279,8 @@ JsonValue documentJson(const CitySession& session) {
         lines.push(lineToJson(network, static_cast<int>(i)));
     }
     doc.set("lines", lines);
+    doc.set("defaultTransferSec", JsonValue::makeNumber(uc::kDefaultTransferSeconds));
+    doc.set("transfers", uc::v5::transfersToJson(network));
     return doc;
 }
 

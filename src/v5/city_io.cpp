@@ -204,20 +204,8 @@ std::string networkToJsonImpl(const Network& network) {
         lines->push(item);
     }
     root.set("lines", lines);
-    const auto records = network.transferRecords();
-    if (!records.empty()) {
-        JsonValue transfers = JsonValue::makeArray();
-        for (std::size_t i = 0; i < records.size(); ++i) {
-            const TransferRecord& record = records[i];
-            JsonValue item = JsonValue::makeObject();
-            item.set("station", JsonValue::makeString(network.map().station(record.station).id));
-            item.set("fromLine", JsonValue::makeNumber(record.fromLine));
-            item.set("toLine", JsonValue::makeNumber(record.toLine));
-            item.set("seconds", JsonValue::makeNumber(record.seconds));
-            transfers.push(std::move(item));
-        }
-        root.set("transfers", std::move(transfers));
-    }
+    JsonValue transfers = transfersToJson(network);
+    if (!transfers.array.empty()) root.set("transfers", std::move(transfers));
     return jsonToString(root);
 }
 
@@ -286,6 +274,21 @@ int defaultNearestX(int stationCount) {
 }
 
 int buildNearestEdges(Map& map, int nearestX) { return map.connectNearestStations(nearestX); }
+
+JsonValue transfersToJson(const Network& network) {
+    const auto records = network.transferRecords();
+    JsonValue transfers = JsonValue::makeArray();
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        const TransferRecord& record = records[i];
+        JsonValue item = JsonValue::makeObject();
+        item.set("station", JsonValue::makeString(network.map().station(record.station).id));
+        item.set("fromLine", JsonValue::makeNumber(record.fromLine));
+        item.set("toLine", JsonValue::makeNumber(record.toLine));
+        item.set("seconds", JsonValue::makeNumber(record.seconds));
+        transfers.push(std::move(item));
+    }
+    return transfers;
+}
 
 JsonValue headwayToJson(const DynamicArray<HeadwayPeriod>& periods) {
     JsonValue array = JsonValue::makeArray();

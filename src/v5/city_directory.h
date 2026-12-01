@@ -1,0 +1,19 @@
+#pragma once
+
+#include <filesystem>
+#include <string>
+
+namespace uc::v5 {
+
+// The order is also the publication order. Installing the manifest commits the save.
+struct CityFiles {
+    std::string map;
+    std::string stations;
+    std::string network;
+    std::string manifest;
+};
+
+bool readCityFiles(const std::filesystem::path& root, CityFiles& files, std::string* error);
+bool publishCityFiles(const std::filesystem::path& root, const CityFiles& files, std::string* error);
+
+}  // namespace uc::v5

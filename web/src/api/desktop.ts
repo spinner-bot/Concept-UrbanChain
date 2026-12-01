@@ -184,19 +184,10 @@ export async function request(payload: Record<string, unknown>): Promise<Sidecar
   }
   const { invoke } = await import('@tauri-apps/api/core')
   const body = { id: ++requestCounter, ...payload }
-  try {
-    const raw = await invoke<string>('uc_request', { payload: JSON.stringify(body) })
-    return JSON.parse(raw) as SidecarResponse
-  } catch (error) {
-    // sidecar 可能被外部重启或崩溃：清理后重试一次。
-    try {
-      await invoke('uc_restart')
-      const raw = await invoke<string>('uc_request', { payload: JSON.stringify(body) })
-      return JSON.parse(raw) as SidecarResponse
-    } catch {
-      throw error
-    }
-  }
+  // A transport failure leaves the outcome unknown. Replaying an edit or save
+  // on a freshly started core could apply it to a different document.
+  const raw = await invoke<string>('uc_request', { payload: JSON.stringify(body) })
+  return JSON.parse(raw) as SidecarResponse
 }
 
 export async function listCities(): Promise<CitySummary[]> {

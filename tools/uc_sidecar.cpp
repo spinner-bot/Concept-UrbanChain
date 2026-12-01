@@ -17,6 +17,7 @@
 #include "v5/city_session.h"
 #include "v5/json.h"
 #include "v5/package.h"
+#include "v5/recovery_drafts.h"
 
 namespace {
 
@@ -358,13 +359,15 @@ class Responder {
 public:
     Responder(int id, const CitySession& session) : id_(id), session_(session) {}
 
-    void ok(const std::string& message, bool includeDocument, bool includeScene = true) {
+    void ok(const std::string& message, bool includeDocument, bool includeScene = true,
+            const std::optional<std::string>& recoveryWarning = std::nullopt) {
         JsonValue root = JsonValue::makeObject();
         root.set("id", JsonValue::makeNumber(id_));
         root.set("ok", JsonValue::makeBool(true));
         if (!message.empty()) {
             root.set("message", JsonValue::makeString(message));
         }
+        if (recoveryWarning) root.set("recoveryWarning", JsonValue::makeString(*recoveryWarning));
         if (includeScene) root.set("scene", sceneJson(session_));
         root.set("state", stateJson(session_));
         if (includeDocument) {
@@ -741,6 +744,7 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
 
 int main(int argc, char** argv) {
     CitySession session;
+    uc::v5::RecoveryDrafts drafts(uc::v5::RecoveryDrafts::configuredDirectory());
     uc::DynamicArray<Line> previewLines;
     bool hasPreview = false;
     std::optional<PreparedPlan> prepared;
@@ -781,6 +785,8 @@ int main(int argc, char** argv) {
 
     std::cout << "{\"ok\":true,\"ready\":true}" << std::endl;
 
+    bool documentReady = !drafts.enabled() || !cityPath.empty() || !legacyMap.empty() || !legacyLines.empty();
+    const auto replacedDocument = [&] { drafts.release(); documentReady = true; };
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty()) {
@@ -811,6 +817,45 @@ int main(int argc, char** argv) {
 
         if (type == "quit") {
             break;
+        }
+        if (type == "listDrafts" || type == "recoverDraft" ||
+            type == "discardDraft" || type == "discardActiveDraft") {
+            try {
+                JsonValue result = JsonValue::makeObject();
+                result.set("id", JsonValue::makeNumber(id));
+                result.set("ok", JsonValue::makeBool(true));
+                const auto key = stringField(request, "key", "");
+                if (type == "listDrafts") {
+                    JsonValue items = JsonValue::makeArray();
+                    for (const auto& draft : drafts.list()) {
+                        JsonValue item = JsonValue::makeObject();
+                        item.set("key", JsonValue::makeString(draft.key));
+                        item.set("name", JsonValue::makeString(draft.name));
+                        item.set("cityId", JsonValue::makeString(draft.cityId));
+                        item.set("updatedAt", JsonValue::makeNumber(static_cast<double>(draft.updatedAt)));
+                        item.set("readable", JsonValue::makeBool(draft.readable));
+                        items.push(std::move(item));
+                    }
+                    result.set("drafts", std::move(items));
+                } else if (type == "recoverDraft") {
+                    result.set("cityId", JsonValue::makeString(drafts.restore(key,
+                        stringField(request, "library", ""), stringField(request, "suffix", " (Recovered)"))));
+                } else if (type == "discardDraft") {
+                    drafts.discard(key);
+                } else {
+                    drafts.discardActive();
+                }
+                std::cout << uc::v5::jsonToString(result) << std::endl;
+            } catch (const std::exception& e) {
+                responder.fail(e.what());
+            }
+            continue;
+        }
+        // A restarted desktop core must open a document before it can edit or save.
+        if (!documentReady && type != "loadCity" && type != "newCity" && type != "loadSnapshot" &&
+            type != "importToLibrary" && type != "importCuc5" && type != "importLegacy") {
+            responder.fail("workspace session ended");
+            continue;
         }
         if (type == "scene") {
             responder.ok("", true);
@@ -856,6 +901,7 @@ int main(int argc, char** argv) {
             }
             session.adopt(static_cast<Network&&>(snapshotNetwork), snapshotMeta,
                           snapshotNearestX);
+            replacedDocument();
             JsonValue root = JsonValue::makeObject();
             root.set("id", JsonValue::makeNumber(id));
             root.set("ok", JsonValue::makeBool(true));
@@ -866,6 +912,7 @@ int main(int argc, char** argv) {
         if (type == "newCity") {
             session.newCity(stringField(request, "id", "city"),
                             stringField(request, "name", ""));
+            replacedDocument();
             responder.ok("new city", true);
             continue;
         }
@@ -875,6 +922,7 @@ int main(int argc, char** argv) {
                 responder.fail(error);
                 continue;
             }
+            replacedDocument();
             responder.ok("city loaded", true);
             continue;
         }
@@ -884,7 +932,7 @@ int main(int argc, char** argv) {
                 responder.fail(error);
                 continue;
             }
-            responder.ok("city saved", true);
+            responder.ok("city saved", true, true, drafts.capture(session));
             continue;
         }
         if (type == "exportCuc5") {
@@ -924,6 +972,7 @@ int main(int argc, char** argv) {
             session = std::move(imported);
             hasPreview = false;
             prepared.reset();
+            replacedDocument();
             responder.ok("city imported", true);
             continue;
         }
@@ -952,6 +1001,7 @@ int main(int argc, char** argv) {
                 responder.fail(error);
                 continue;
             }
+            replacedDocument();
             responder.ok("cuc5 imported", true);
             continue;
         }
@@ -973,6 +1023,7 @@ int main(int argc, char** argv) {
                     continue;
                 }
             }
+            replacedDocument();
             responder.ok("legacy imported", true);
             continue;
         }
@@ -1016,7 +1067,7 @@ int main(int argc, char** argv) {
                 continue;
             }
             hasPreview = false;
-            responder.ok("preview applied", true);
+            responder.ok("preview applied", true, true, drafts.capture(session));
             continue;
         }
         if (type == "applyPlan" || type == "discardPlan") {
@@ -1033,7 +1084,8 @@ int main(int argc, char** argv) {
             const bool applied = type == "applyPlan";
             if (applied) hasPreview = false;
             prepared.reset();
-            responder.ok(applied ? "plan applied" : "plan discarded", applied, applied);
+            if (applied) responder.ok("plan applied", true, true, drafts.capture(session));
+            else responder.ok("plan discarded", false, false);
             continue;
         }
         if (type == "plan" || type == "preparePlan") {
@@ -1078,6 +1130,7 @@ int main(int argc, char** argv) {
             root.set("id", JsonValue::makeNumber(id));
             root.set("ok", JsonValue::makeBool(true));
             root.set("message", JsonValue::makeString("plan complete"));
+            root.set("recoveryWarning", JsonValue::makeString(drafts.capture(session)));
             root.set("metrics", metrics);
             root.set("scene", sceneJson(session));
             root.set("state", stateJson(session));
@@ -1154,7 +1207,7 @@ int main(int argc, char** argv) {
                 responder.fail(commandError.empty() ? "command failed" : commandError);
                 continue;
             }
-            responder.ok(message, true);
+            responder.ok(message, true, true, drafts.capture(session));
             continue;
         }
         responder.fail("unknown request type: " + type);

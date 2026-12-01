@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "current": "5.1.4",
+  "updatedAt": "2026-12-01",
+  "historyStart": "5.0.0",
+  "versions": [
+    {
+      "version": "5.1.4",
+      "date": "2026-12-01",
+      "channel": "stable",
+      "title": "实时预览与交互稳定化",
+      "user": {
+        "summary": "规划时的线网预览改为真正的实时半透明叠加，操作不再卡顿或丢站；同时修复窗口控制、补齐交汇打断和退出保存提醒。",
+        "highlights": [
+          "新增/移动站点后自动生成半透明线网预览，不写入正式数据，右侧线路列表保持实际内容。",
+          "预览计算不再阻塞站点创建和拖动，连续快速建站也能立即响应。",
+          "规划与预览默认聚类数改为 1，结果更稳定。",
+          "同高程道路/河流交叉时自动插入交点，编辑更接近真实路网。",
+          "修复窗口最小化、最大化和标题栏拖动。",
+          "关闭窗口时若存在未保存修改，会提示保存并退出 / 不保存退出 / 继续编辑。",
+          "创作模式元素按类型分组并支持折叠；预览模式可隐藏地图只看线网。"
+        ]
+      },
+      "developer": {
+        "summary": "引入独立低优先级预览 sidecar 与快照协议，将规划预览从主命令队列中彻底隔离；补齐交汇打断、窗口权限、退出保护与版本化工程文档。",
+        "highlights": [
+          "新增主进程 snapshot 与预览进程 loadSnapshot/planPreview 协议；预览进程使用 BELOW_NORMAL_PRIORITY_CLASS。",
+          "前端预览采用 Turbo/Fast/Balanced 防抖、请求序号、串行队列与过期结果丢弃；预览线路 40% 透明度。",
+          "规划默认 K 统一为 1；PlanRequest 与 sidecar 默认值同步。",
+          "Editor 增加同高程线状要素线段求交与共享顶点插入；不同 level 不打断。",
+          "Tauri capabilities 补齐 start-dragging/minimize/maximize/close；AppState 退出时回收两个子进程。",
+          "新增 ExitGuard 与 useSessionGuard；Studio 监听 onCloseRequested 与 beforeunload。",
+          "修复 Windows verbatim 路径前缀导致的建目录失败；城市包文件读写统一 UTF-8 u8path。",
+          "新增 5.1.4 技术文档与版本记录系统；界面版本号统一为 5.1.4。"
+        ]
+      }
+    },
+    {
+      "version": "5.0.0",
+      "date": "2026-11-30",
+      "channel": "stable",
+      "title": "v5 城市轨道交通规划工作台",
+      "user": {
+        "summary": "从单机地图工具升级为完整的规划工作台：城市库、创作模式、规划模式、预览导航、城市包导入导出、中英文与浅色/深色主题。",
+        "highlights": [
+          "主页城市库扫描本机城市包，支持新建城市、导入 .cuc5 与旧格式地图。",
+          "创作模式可绘制道路、河流、区域、地点，编辑顶点、图层、高程、颜色与线宽。",
+          "规划模式可创建站点、自动最近站连边、自动规划或手工连线。",
+          "预览模式支持起终点查询、多候选路线、时间/换乘/步行偏好与线路高亮。",
+          "支持中文/English、浅色/深色、命令面板、撤销重做。",
+          "城市可保存为目录工作副本，也可导出加密压缩的 .cuc5 单文件。"
+        ]
+      },
+      "developer": {
+        "summary": "完成 Vue 3 + TypeScript + Vite + Tauri 2 桌面壳 + C++ sidecar 的新架构，以 SceneSnapshot 作为唯一渲染协议，cuc5m/cuc5s/cuc5n 作为数据层。",
+        "highlights": [
+          "C++17 核心：Map/Network/Line/Editor、规划 facade、时间相关导航、Scene 场景构建。",
+          "JSON Lines sidecar：编辑命令、规划、导航、城市包读写；Tauri 长驻进程与异常重连。",
+          "cuc5m/cuc5s/cuc5n 读写；最近 X 站自动连边；旧格式 cuc4m/cuc3l 只读导入。",
+          "cuc5 容器：MSZIP 压缩 + 自写 AES-256-CTR + 密文 CRC-32；UTF-8 路径支持。",
+          "Vue 工作台：Canvas 2D 渲染、相机、命中检测、工具坞、属性面板、导航面板与规划动画。",
+          "6 个 C++ 测试目标覆盖核心/场景/规划/城市包/导航；前端类型检查与生产构建门控。"
+        ]
+      }
+    }
+  ]
+}

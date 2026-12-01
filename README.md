@@ -17,6 +17,17 @@ Concept UrbanChain 是一个城市轨道交通线网规划沙盒：从空白地�
 - `技术架构.md`
 - `城市包格式.md`
 
+## 版本记录
+
+版本更新信息保存在 `web/public/version-history.json`，每条同时包含“对用户描述”和
+“对开发描述”。维护流程与字段说明见 `specs/项目规范/版本记录规范.md`；发布前运行：
+
+```bash
+python tools/check_versions.py
+```
+
+设置界面后续只展示对用户描述；读取封装在 `web/src/api/versionHistory.ts`。
+
 ## 构建
 
 ```bat

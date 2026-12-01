@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import {
   ArrowLeftRight,
   Clock3,
@@ -11,11 +11,12 @@ import {
   Search,
   TrainFront,
 } from 'lucide-vue-next'
-import type { CityDocument, CityMeta, RouteDiagnosis, RouteEndpoint, RouteOption } from '@/api/desktop'
+import type { CityDocument, CityMeta, RouteDiagnosis, RouteEndpoint, RouteOption, StationMeta } from '@/api/desktop'
 import { t } from '@/i18n'
 import CommuteComparison from './CommuteComparison.vue'
 import { clockTime, type Baseline, type NamedCommute } from '@/api/commutes'
 import StationSearch from './StationSearch.vue'
+import StationReach from './StationReach.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
 
 const props = defineProps<{
@@ -29,6 +30,7 @@ const props = defineProps<{
   searchError: string
   busy: boolean
   preference: string
+  reachMode: boolean
   selectedLine: number | null
   activeIndex: number
   mapVisible: boolean
@@ -46,10 +48,20 @@ const emit = defineEmits<{
   (event: 'toggleMap'): void
   (event: 'setEndpoint', endpoint: RouteEndpoint, id: string | null): void
   (event: 'pickOnMap', endpoint: RouteEndpoint): void
+  (event: 'queryMode', reach: boolean): void
+  (event: 'reachHighlight', stations: number[]): void
   (event: 'swapEndpoints'): void
 }>()
 
-const departTime = ref('08:00')
+const departTime = defineModel<string>('departTime', { required: true })
+const minutes = defineModel<string>('minutes', { required: true })
+const searchButton = ref<HTMLButtonElement>()
+const departure = computed(() => {
+  if (!departTime.value) return null
+  const [hours, mins, seconds = 0] = departTime.value.split(':').map(Number)
+  const total = hours * 3600 + mins * 60 + seconds
+  return Number.isInteger(total) && total >= 0 && total < 86400 ? total : null
+})
 
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
@@ -202,10 +214,8 @@ function retryAtOpening() {
 }
 
 const selectedCommute = computed<NamedCommute | null>(() => {
-  if (!from.value || !to.value || sameStation.value || !departTime.value) return null
-  const [hours, minutes, seconds = 0] = departTime.value.split(':').map(Number)
-  const departSec = hours * 3600 + minutes * 60 + seconds
-  if (!Number.isInteger(departSec) || departSec < 0 || departSec >= 86400) return null
+  const departSec = departure.value
+  if (!from.value || !to.value || sameStation.value || departSec === null) return null
   return { fromId: from.value.id, fromCreationId: from.value.creationId ?? '', fromName: from.value.name,
     toId: to.value.id, toCreationId: to.value.creationId ?? '', toName: to.value.name, departSec }
 })
@@ -213,6 +223,16 @@ const selectedCommute = computed<NamedCommute | null>(() => {
 function search() {
   if (!from.value || !to.value || !canSearch.value || !selectedCommute.value) return
   emit('search', { from: from.value.index, to: to.value.index, departSec: selectedCommute.value.departSec })
+}
+
+async function inspectReach(station: StationMeta) {
+  if (!from.value || departure.value === null) return
+  emit('queryMode', false)
+  emit('setEndpoint', 'to', station.id)
+  emit('preference', 'time')
+  emit('search', { from: from.value.index, to: station.index, departSec: departure.value })
+  await nextTick()
+  searchButton.value?.focus()
 }
 
 function inspectCommute(row: Baseline) {
@@ -247,8 +267,12 @@ function tagsFor(index: number): string[] {
     </div>
 
     <div class="panel-body">
-      <form class="search-card" @submit.prevent="search">
-        <div v-for="field in endpointFields" :key="field.key" class="endpoint">
+      <div class="query-modes" role="group" :aria-label="t('导航查询方式')">
+        <button type="button" :aria-pressed="!reachMode" @click="emit('queryMode', false)">{{ t('站间路线') }}</button>
+        <button type="button" :aria-pressed="reachMode" @click="emit('queryMode', true)">{{ t('限时可达') }}</button>
+      </div>
+      <form class="search-card" @submit.prevent="!reachMode && search()">
+        <div v-for="field in (reachMode ? endpointFields.slice(0, 1) : endpointFields)" :key="field.key" class="endpoint">
           <span class="dot" :class="field.key === 'from' ? 'origin' : 'target'" />
           <StationSearch
             :id="`nav-${field.key}`"
@@ -271,23 +295,26 @@ function tagsFor(index: number): string[] {
         <p v-if="mapPick" class="endpoint-hint" role="status">
           {{ t(mapPick === 'from' ? '点击地图上的起点站' : '点击地图上的终点站') }}
         </p>
-        <p v-else-if="sameStation" class="endpoint-hint" role="status">{{ t('起终点需要选择不同的站') }}</p>
+        <p v-else-if="!reachMode && sameStation" class="endpoint-hint" role="status">{{ t('起终点需要选择不同的站') }}</p>
         <div class="search-row">
           <label class="time-field">
             <Clock3 :size="13" />
-            <input v-model="departTime" type="time" step="1" @change="emit('clear')" />
+            <input v-model="departTime" type="time" :aria-label="t('出发时刻')" step="1" @change="emit('clear')" />
           </label>
-          <button type="button" class="swap" :aria-label="t('交换起终点')" :title="t('交换起终点')" @click="emit('swapEndpoints')">
+          <button v-if="!reachMode" type="button" class="swap" :aria-label="t('交换起终点')" :title="t('交换起终点')" @click="emit('swapEndpoints')">
             <ArrowLeftRight :size="13" />
           </button>
-          <button type="submit" class="search-button" :disabled="!canSearch">
+          <label v-if="reachMode" class="reach-limit">{{ t('时限（分钟）') }}
+            <input type="number" step="any" min="0" :value="minutes" @input="minutes = ($event.target as HTMLInputElement).value" />
+          </label>
+          <button v-else ref="searchButton" type="submit" class="search-button" :disabled="!canSearch">
             <Search :size="14" />
             {{ busy ? t('计算中…') : t('查询路线') }}
           </button>
         </div>
       </form>
 
-      <CommuteComparison :city="city" :stations="stations" :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
+      <CommuteComparison v-if="!reachMode" :city="city" :stations="stations" :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
         :disabled="lostSession" @inspect="inspectCommute" @lost="emit('lost')" />
 
       <button type="button" class="map-toggle" :class="{ off: !mapVisible }" @click="emit('toggleMap')">
@@ -296,7 +323,10 @@ function tagsFor(index: number): string[] {
         <small>{{ t('仅显示线网') }}</small>
       </button>
 
-      <div class="preference-row">
+      <StationReach v-if="reachMode" :origin="from" :stations="stations" :depart-sec="departure" :minutes="minutes"
+        :revision="revision" :scope="comparisonScope" :lost="lostSession" @inspect="inspectReach"
+        @highlight="emit('reachHighlight', $event)" @lost="emit('lost')" />
+      <div v-if="!reachMode" class="preference-row">
         <button
           v-for="item in preferences"
           :key="item.id"
@@ -309,7 +339,7 @@ function tagsFor(index: number): string[] {
         </button>
       </div>
 
-      <div v-if="routes.length" class="route-list">
+      <div v-if="!reachMode && routes.length" class="route-list">
         <div class="route-list-head">
           <span>{{ t('{n} 条候选路线', { n: routes.length }) }}</span>
           <button type="button" class="clear-button" @click="emit('clear')">{{ t('清除') }}</button>
@@ -359,8 +389,8 @@ function tagsFor(index: number): string[] {
           </div>
         </button>
       </div>
-      <div v-else-if="searchError" class="empty-hint" role="alert">{{ t('查询失败') }} · {{ searchError }}</div>
-      <div v-else-if="diagnosis" class="empty-hint route-diagnosis" role="status">
+      <div v-else-if="!reachMode && searchError" class="empty-hint" role="alert">{{ t('查询失败') }} · {{ searchError }}</div>
+      <div v-else-if="!reachMode && diagnosis" class="empty-hint route-diagnosis" role="status">
         <strong>{{ t('未找到行程') }}</strong>
         <p>{{ t(reasons[diagnosis.code] ?? reasons.unknown) }}</p>
         <template v-if="nextPeriod">
@@ -370,7 +400,7 @@ function tagsFor(index: number): string[] {
           </button>
         </template>
       </div>
-      <div v-else class="empty-hint">
+      <div v-else-if="!reachMode" class="empty-hint">
         {{ busy ? t('正在搜索候选路线…') : t('选择起终点并查询，地图会高亮涉及线路、站点与换乘站。') }}
       </div>
 
@@ -392,6 +422,12 @@ function tagsFor(index: number): string[] {
 </template>
 
 <style scoped>
+.query-modes { display: flex; gap: 3px; padding: 3px; background: var(--surface-2); border-radius: 7px; margin-bottom: 9px; }
+.query-modes button { flex: 1; border-radius: 5px; padding: 6px; color: var(--text-2); font-size: 12px; cursor: pointer; }
+.query-modes button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.reach-limit { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; flex: 1; font-size: 11px; color: var(--text-2); }
+.reach-limit input { width: 5em; border-radius: 5px; border: 1px solid var(--border); padding: 4px; background: var(--surface-1); color: var(--text); }
+
 .route-diagnosis p { margin: 4px 0; color: var(--text-2); }
 .route-diagnosis strong { color: var(--text); }
 .route-diagnosis button { margin-top: 5px; border: 1px solid var(--border-strong); border-radius: 5px; padding: 5px 8px; color: var(--accent); }

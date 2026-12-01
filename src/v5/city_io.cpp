@@ -70,6 +70,13 @@ bool writeTextFile(const std::filesystem::path& path, const std::string& text,
         return false;
     }
     output << text;
+    output.close();
+    if (!output) {
+        if (error != nullptr) {
+            *error = "cannot finish writing " + path.u8string();
+        }
+        return false;
+    }
     return true;
 }
 
@@ -681,11 +688,11 @@ bool saveCity(const std::string& directory, const Network& network, const CityMe
     if (resolved.nearestX <= 0) {
         resolved.nearestX = defaultNearestX(resolved.stationCount);
     }
-    return writeTextFile(root / "manifest.json", manifestToJson(resolved), error) &&
-           writeTextFile(root / "map.cuc5m", mapToJson(network.map()), error) &&
+    return writeTextFile(root / "map.cuc5m", mapToJson(network.map()), error) &&
            writeTextFile(root / "stations.cuc5s",
                          stationsToJson(network.map(), resolved.nearestX), error) &&
-           writeTextFile(root / "network.cuc5n", networkToJson(network), error);
+           writeTextFile(root / "network.cuc5n", networkToJson(network), error) &&
+           writeTextFile(root / "manifest.json", manifestToJson(resolved), error);
 }
 
 bool importLegacy(const std::string& mapPath, const std::string& linePath, Network& network,

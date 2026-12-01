@@ -1,9 +1,29 @@
 {
   "schemaVersion": 1,
-  "current": "5.3.0",
+  "current": "5.3.1",
   "updatedAt": "2026-12-02",
   "historyStart": "5.0.0",
   "versions": [
+    {
+      "version": "5.3.1",
+      "date": "2026-12-02",
+      "channel": "stable",
+      "title": "同名城市安全导入",
+      "user": {
+        "summary": "从首页重复导入城市包或旧地图时，各次导入拥有独立副本，便于保留自己的修改。",
+        "highlights": [
+          "保留中文和符号文件名，同名副本按次序编号。",
+          "导入失败后可继续编辑原城市。"
+        ]
+      },
+      "developer": {
+        "summary": "城市库导入在独立会话中读取源文件，用建目录操作分配副本编号，再把成功的结果交给工作台。",
+        "highlights": [
+          "新增 importToLibrary 协议，沿用已有显式路径导入协议。",
+          "首页按核心返回的副本 ID 构造查询参数。"
+        ]
+      }
+    },
     {
       "version": "5.3.0",
       "date": "2026-12-02",

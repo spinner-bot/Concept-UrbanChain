@@ -817,6 +817,37 @@ int main(int argc, char** argv) {
             responder.ok("cuc5 exported", true);
             continue;
         }
+        if (type == "importToLibrary") {
+            const std::string path = stringField(request, "path", "");
+            const std::string library = stringField(request, "library", "");
+            const std::string format = stringField(request, "format", "");
+            if (path.empty() || library.empty() || (format != "package" && format != "legacy")) {
+                responder.fail("expected a source path, city library and package or legacy format");
+                continue;
+            }
+            CitySession imported;
+            if (format == "package") {
+                CityMeta meta;
+                Network network;
+                if (!uc::v5::readCuc5File(path, network, &meta, &error)) {
+                    responder.fail(error);
+                    continue;
+                }
+                imported.adopt(std::move(network), meta, meta.nearestX);
+            } else if (!imported.importLegacy(path, stringField(request, "lines", ""), &error)) {
+                responder.fail(error);
+                continue;
+            }
+            if (!imported.saveNewLibraryCopy(library, path, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            session = std::move(imported);
+            hasPreview = false;
+            prepared.reset();
+            responder.ok("city imported", true);
+            continue;
+        }
         if (type == "importCuc5") {
             const std::string path = stringField(request, "path", "");
             Network network;

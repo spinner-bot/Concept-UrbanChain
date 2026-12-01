@@ -15,8 +15,7 @@ import { useTheme } from '@/composables/useTheme'
 import { listCities, type CityInfo } from '@/api/cities'
 import {
   cityRoot,
-  importCuc5,
-  importLegacy,
+  importToLibrary,
   isDesktop,
   listCities as listDesktopCities,
   listLegacyFiles,
@@ -93,43 +92,26 @@ async function openImport() {
   }
 }
 
-async function runImport(packageFile: PackageFile) {
-  if (!isDesktop()) return
-  importing.value = packageFile.path
-  importError.value = ''
-  try {
-    const root = await cityRoot()
-    const id = packageFile.name.replace(/[^a-zA-Z0-9._-]+/g, '-')
-    const response = await importCuc5(packageFile.path, `${root}/${id}`)
-    if (!response.ok) {
-      importError.value = response.error ?? t('导入失败')
-      return
-    }
-    importOpen.value = false
-    await refreshCities()
-    await router.push(`/studio?city=${id}`)
-  } catch (error) {
-    importError.value = error instanceof Error ? error.message : String(error)
-  } finally {
-    importing.value = ''
-  }
+function studioLocation(city: string) {
+  return { path: '/studio', query: { city } }
 }
 
-async function runLegacyImport(file: LegacyFile) {
-  if (!isDesktop()) return
-  importing.value = file.mapPath
+async function runImport(file: PackageFile | LegacyFile) {
+  if (!isDesktop() || importing.value) return
+  importing.value = 'mapPath' in file ? file.mapPath : file.path
   importError.value = ''
   try {
-    const root = await cityRoot()
-    const id = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-')
-    const response = await importLegacy(file.mapPath, file.linesPath, `${root}/${id}`, file.name)
-    if (!response.ok) {
-      importError.value = response.error ?? t('导入失败')
+    const response = await importToLibrary(file, await cityRoot())
+    const id = response.state?.meta.id
+    if (!response.ok || !id) {
+      importError.value = response.error?.startsWith('unknown request type')
+        ? t('请更新桌面核心后再导入城市')
+        : response.error ?? t('导入失败')
       return
     }
     importOpen.value = false
     await refreshCities()
-    await router.push(`/studio?city=${id}`)
+    await router.push(studioLocation(id))
   } catch (error) {
     importError.value = error instanceof Error ? error.message : String(error)
   } finally {
@@ -172,7 +154,7 @@ onMounted(async () => {
         </div>
       </div>
       <div class="home-nav-actions">
-        <span class="version-pill">v5.3.0 · preview build</span>
+        <span class="version-pill">v5.3.1 · preview build</span>
         <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
         </button>
@@ -200,7 +182,7 @@ onMounted(async () => {
               <Plus :size="16" />
               {{ t('开始创作') }}
             </RouterLink>
-            <RouterLink class="secondary-action" :to="`/studio?city=${featuredCity}`">
+            <RouterLink class="secondary-action" :to="studioLocation(featuredCity)">
               <FolderOpen :size="16" />
               {{ t('打开示例城市') }}
               <ArrowRight :size="14" />
@@ -272,7 +254,7 @@ onMounted(async () => {
             v-for="(city, index) in cities"
             :key="city.id"
             class="city-card"
-            :to="`/studio?city=${city.id}`"
+            :to="studioLocation(city.id)"
           >
             <div class="city-thumb city-thumb-demo" :class="`accent-${index % 4}`">
               <span class="thumb-line l1" />
@@ -353,7 +335,7 @@ onMounted(async () => {
               type="button"
               class="import-row"
               :disabled="Boolean(importing)"
-              @click="runLegacyImport(item)"
+              @click="runImport(item)"
             >
               <span class="import-name">{{ item.name }}</span>
               <span class="import-size">cuc4m + cuc3l</span>

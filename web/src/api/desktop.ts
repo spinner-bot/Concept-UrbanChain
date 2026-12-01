@@ -270,6 +270,13 @@ export async function listLegacyFiles(): Promise<LegacyFile[]> {
   return invoke<LegacyFile[]>('list_legacy_files')
 }
 
+export async function importToLibrary(file: PackageFile | LegacyFile, library: string): Promise<SidecarResponse> {
+  if ('mapPath' in file) {
+    return request({ type: 'importToLibrary', format: 'legacy', path: file.mapPath, lines: file.linesPath, library })
+  }
+  return request({ type: 'importToLibrary', format: 'package', path: file.path, library })
+}
+
 export async function importLegacy(
   mapPath: string,
   linesPath: string,

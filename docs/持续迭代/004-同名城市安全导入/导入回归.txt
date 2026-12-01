@@ -1,0 +1,2 @@
+Concurrent imports reserved distinct copies: ['北港 #1 & 支线+ (3)', '北港 #1 & 支线+ (4)']
+Original city files and source package SHA-256 unchanged; failed imports kept unsaved edits and proposal.

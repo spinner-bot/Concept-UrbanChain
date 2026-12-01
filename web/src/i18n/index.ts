@@ -68,7 +68,7 @@ const english: Record<string, string> = {
   城市库说明: 'Packages scanned from data/cities',
   本地城市包: 'Local city package',
   导入说明:
-    'Scanning .cuc5 files under data/. Imported packages are unpacked into data/cities/ and added to the library.',
+    'Select a package or legacy map from data/. Each import creates a separate city library copy. Copies with the same filename are numbered.',
 
   // 创作/规划/预览
   地图元素: 'Map elements',
@@ -268,10 +268,11 @@ const english: Record<string, string> = {
   海岸: 'Coast',
   山地: 'Mountain',
   城市包: 'city packages',
-  导入城市包说明: 'Scanning .cuc5 files under data/. Imported packages are unpacked into data/cities/ and added to the library.',
+  导入城市包说明: 'Select a package or legacy map from data/. Each import creates a separate city library copy. Copies with the same filename are numbered.',
   无法打开城市说明: 'Return to the city library to create a new city or import a package.',
   城市包已导入: 'City package imported',
   导入失败: 'Import failed',
+  请更新桌面核心后再导入城市: 'Update the desktop core before importing a city.',
   旧格式只读导入: 'Legacy format (read-only import)',
   扫描中: 'Scanning local city packages',
   共个城市包: 'packages',
@@ -333,7 +334,7 @@ const chinese: Record<string, string> = {
   开始创作副标题:
     '从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，让规划算法沿着真实需求生长出一张可解释的线网。',
   城市库副标题: '本机城市包会出现在这里，点击卡片进入工作台。',
-  导入城市包说明: '扫描 data/ 目录下的 .cuc5 文件。导入后会解包到 data/cities/ 并加入城市库。',
+  导入城市包说明: '选择 data/ 中的城市包或旧地图。每次导入都会创建独立副本，同名副本会自动编号。',
   规划计算说明: '规划在 C++ 核心中异步执行，界面保持响应。Deep 档位可能需要数秒。',
   预览线网: '预览线网',
   线网预览: '线网预览',

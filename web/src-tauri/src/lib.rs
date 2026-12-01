@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -292,6 +292,58 @@ fn city_root() -> String {
     project_root().join("data/cities").to_string_lossy().to_string()
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum PackageDialogMode {
+    Open,
+    Save,
+}
+
+#[tauri::command]
+async fn choose_package_path(
+    window: tauri::Window,
+    mode: PackageDialogMode,
+    title: String,
+    suggested_name: Option<String>,
+) -> Result<Option<String>, String> {
+    let mut name = suggested_name
+        .as_deref()
+        .and_then(|value| Path::new(value).file_name())
+        .and_then(|file| file.to_str())
+        .unwrap_or("city.cuc5")
+        .to_owned();
+    let mut directory: Option<PathBuf> = None;
+    loop {
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_parent(&window)
+            .set_title(&title)
+            .add_filter("UrbanChain (.cuc5)", &["cuc5", "CUC5"]);
+        if let Some(parent) = &directory {
+            dialog = dialog.set_directory(parent);
+        }
+        let selected = match mode {
+            PackageDialogMode::Open => dialog.pick_file().await,
+            PackageDialogMode::Save => dialog.set_file_name(&name).save_file().await,
+        };
+        let Some(file) = selected else { return Ok(None) };
+        let path = file.path();
+        if path.extension().and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("cuc5")) {
+            return path.to_str().map(|text| Some(text.to_owned()))
+                .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned());
+        }
+        if matches!(mode, PackageDialogMode::Open) {
+            return Err("请选择 .cuc5 城市包".to_owned());
+        }
+        // Some system dialogs do not append extensions. Present the completed name
+        // in the dialog so its overwrite prompt applies to the exact output path.
+        let stem = path.file_name().and_then(|file| file.to_str())
+            .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned())?;
+        name = format!("{stem}.cuc5");
+        directory = path.parent().map(Path::to_owned);
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct PackageFile {
@@ -399,6 +451,7 @@ pub fn run() {
             preview_plan,
             list_cities,
             city_root,
+            choose_package_path,
             list_package_files,
             list_legacy_files
         ])

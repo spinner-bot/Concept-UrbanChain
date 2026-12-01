@@ -54,6 +54,7 @@ export interface StationMeta {
 }
 
 export interface LineStop {
+  creationId?: string
   index: number
   id: string
   name: string
@@ -72,6 +73,7 @@ export interface LineMeta {
   color: string
   stops: LineStop[]
   dwellSec: number
+  segmentRunSec?: number[]
   headway?: ServicePeriod[]
   headwaySec?: number
 }

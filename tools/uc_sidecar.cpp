@@ -201,11 +201,14 @@ JsonValue lineToJson(const Network& network, int index) {
         const Index station = line.stations()[i];
         JsonValue stop = JsonValue::makeObject();
         stop.set("index", JsonValue::makeNumber(station));
-        stop.set("id", JsonValue::makeString(network.map().station(station).id));
-        stop.set("name", JsonValue::makeString(network.map().station(station).name));
+        const auto& record = network.map().station(station);
+        stop.set("id", JsonValue::makeString(record.id));
+        if (!record.creationId.empty()) stop.set("creationId", JsonValue::makeString(record.creationId));
+        stop.set("name", JsonValue::makeString(record.name));
         stops.push(stop);
     }
     value.set("stops", stops);
+    value.set("segmentRunSec", uc::v5::segmentRunTimesToJson(line.ops().segmentRunSec));
     value.set("dwellSec", JsonValue::makeNumber(line.ops().dwellSec));
     value.set("headway", uc::v5::headwayToJson(line.ops().headway));
     if (!line.ops().headway.empty()) {

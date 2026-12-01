@@ -197,7 +197,8 @@ void LineDialog::rebuildSegmentTable(const DynamicArray<Index>& oldStops,
                                      const DynamicArray<double>& oldRuns) {
     const DynamicArray<Index> stops = currentStops();
     segmentTable_->setRowCount(0);
-    const int segments = stops.size() >= 2 ? static_cast<int>(stops.size()) - 1 : 0;
+    const auto times = sectionTimesForStops(oldStops, oldRuns, stops);
+    const int segments = static_cast<int>(times.size());
     segmentTable_->setRowCount(segments);
     for (int row = 0; row < segments; ++row) {
         const Index from = stops[static_cast<std::size_t>(row)];
@@ -209,15 +210,7 @@ void LineDialog::rebuildSegmentTable(const DynamicArray<Index>& oldStops,
         segmentTable_->setItem(row, 0, fromItem);
         segmentTable_->setItem(row, 1, toItem);
 
-        double seconds = 120.0;
-        for (std::size_t i = 0; i + 1 < oldStops.size(); ++i) {
-            const bool forward = oldStops[i] == from && oldStops[i + 1] == to;
-            const bool backward = oldStops[i] == to && oldStops[i + 1] == from;
-            if ((forward || backward) && i < oldRuns.size()) {
-                seconds = oldRuns[i];
-                break;
-            }
-        }
+        const double seconds = times[static_cast<std::size_t>(row)].seconds;
         segmentTable_->setCellWidget(row, 2, makeDoubleSpin(0.0, 36000.0, seconds, this));
     }
 }

@@ -157,6 +157,9 @@ if(Python3_Interpreter_FOUND)
         target_link_libraries(uc_city_rename_probe PRIVATE ${CMAKE_DL_LIBS})
         set(_city_save_test_args "$<TARGET_FILE:uc_city_rename_probe>")
     endif()
+    add_test(NAME uc_recovery_drafts
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/recovery_drafts.py"
+                "$<TARGET_FILE:uc_sidecar>")
     add_test(NAME uc_city_save
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/city_save.py"
                 "$<TARGET_FILE:uc_sidecar>" ${_city_save_test_args})

@@ -1,5 +1,6 @@
 """Drive independent editing processes and kill them after acknowledged edits."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from hashlib import sha256
 import json
@@ -62,9 +63,128 @@ def verify(exe, root, baseline):
         assert call("listDrafts")["drafts"] == []
         assert call("loadCity", path=str(library / copy_id))["document"] == changed["document"]
         assert hashes(city) == before
-        print("Recovered unacknowledged-to-disk rename as an independent city with original-file hashes intact.")
+        print("Recovered confirmed, unsaved rename as an independent city with original-file hashes intact.")
+
+
+def abandon(exe, drafts, label):
+    with session(exe, drafts) as (process, call):
+        call("newCity", id="untitled", name=label)
+        call("command", command=dict(op="addStation", x=1, y=2, name=label))
+        process.kill()
+        process.wait()
+
+
+def verify_lifetime(exe, root):
+    drafts, library = root / "separate", root / "work"
+    with session(exe, drafts) as (_, librarian), session(exe, drafts) as (one, first), session(exe, drafts) as (two, second):
+        for call, name in ((first, "未命名甲"), (second, "未命名乙")):
+            call("newCity", id="untitled", name=name)
+            reply = call("command", command=dict(op="setNearestX", value=4))
+            assert reply["state"]["dirty"] and not reply["recoveryWarning"]
+        assert librarian("listDrafts")["drafts"] == []
+        first_key = next(slot.name[6:] for slot in drafts.glob("draft-*")
+                         if json.loads((slot / "city/manifest.json").read_bytes())["name"] == "未命名甲")
+        for kind in ("discardDraft", "recoverDraft"):
+            assert "in use" in librarian(kind, ok=False, key=first_key, library=str(library))["error"]
+        one.kill()
+        one.wait()
+        item, = librarian("listDrafts")["drafts"]
+        assert item["key"] == first_key and item["name"] == "未命名甲"
+        two.kill()
+        two.wait()
+        assert len(librarian("listDrafts")["drafts"]) == 2
+        for key in ("../untitled", "not-a-key", ""):
+            librarian("discardDraft", ok=False, key=key)
+        occupied = root / "file"
+        occupied.write_bytes(b"keep")
+        librarian("recoverDraft", ok=False, key=first_key, library=str(occupied))
+        assert occupied.read_bytes() == b"keep" and len(librarian("listDrafts")["drafts"]) == 2
+        # An existing user folder of the same name must survive publication.
+        (library / "untitled-recovered").mkdir(parents=True)
+        (library / "untitled-recovered/notes").write_bytes(b"user")
+        copies = []
+        for record in librarian("listDrafts")["drafts"]:
+            result = librarian("recoverDraft", key=record["key"], library=str(library), suffix=" (copy)")
+            copied = result["cityId"]
+            assert copied not in ("untitled", "untitled-recovered") and copied not in copies
+            copies.append(copied)
+            assert librarian("loadCity", path=str(library / copied))["state"]["nearestX"] == 4
+        assert (library / "untitled-recovered/notes").read_bytes() == b"user"
+        assert librarian("listDrafts")["drafts"] == []
+    with session(exe, drafts) as (_, call):
+        call("newCity", id="fresh", name="新城")
+        call("command", command=dict(op="addStation", x=0, y=0, name="A"))
+        call("discardActiveDraft")
+        assert not list(drafts.glob("draft-*"))
+        call("command", command=dict(op="renameStation", index=0, value="B"))
+        call("saveCity", path=str(root / "saved"))
+        assert not list(drafts.glob("draft-*"))
+        call("command", command=dict(op="renameStation", index=0, value="C"))
+        call("saveCity", ok=False, path=str(occupied))
+    with session(exe, drafts) as (_, call):
+        record, = call("listDrafts")["drafts"]
+        call("discardDraft", key=record["key"])
+        assert not call("listDrafts")["drafts"]
+        before = hashes(root / "saved")
+        call("saveCity", ok=False, path=str(root / "saved"))
+        assert hashes(root / "saved") == before
+    print("Live editors hidden; independent sessions, new-city metadata, occupied names, save, discard and lost-core save guard passed.")
+
+
+def verify_faults(exe, root):
+    drafts, library = root / "faults", root / "recovered"
+    for name in ("损坏", "可用"):
+        abandon(exe, drafts, name)
+    with session(exe, drafts) as (_, call):
+        items = {r["name"]: r["key"] for r in call("listDrafts")["drafts"]}
+        bad_slot = drafts / ("draft-" + items["损坏"])
+        (bad_slot / "city/network.cuc5n").write_bytes(b"{broken")
+        call("recoverDraft", ok=False, key=items["损坏"], library=str(library))
+        assert not library.exists() and len(call("listDrafts")["drafts"]) == 2
+        # Make retirement fail after successful publication, then retry the same restore.
+        good_slot = drafts / ("draft-" + items["可用"])
+        occupied = good_slot / "retired"
+        occupied.mkdir()
+        (occupied / "file").touch()
+        call("recoverDraft", ok=False, key=items["可用"], library=str(library))
+        copies = list(library.glob("*/manifest.json"))
+        assert len(copies) == 1
+        occupied.rename(root / "simulate-released")
+        call("recoverDraft", key=items["可用"], library=str(library))
+        assert list(library.glob("*/manifest.json")) == copies
+        call("discardDraft", key=items["损坏"])
+        assert call("listDrafts")["drafts"] == []
+    # A regular file prevents creating the recovery root even under a privileged test runner.
+    unavailable = root / "unavailable"
+    unavailable.write_bytes(b"keep")
+    with session(exe, unavailable) as (process, call):
+        call("newCity", name="写入受限")
+        changed = call("command", command=dict(op="addStation", name="A", x=0, y=0))
+        assert changed["ok"] and changed["recoveryWarning"] and changed["state"]["dirty"]
+        unavailable.rename(root / "original-file")
+        changed = call("command", command=dict(op="renameStation", index=0, value="恢复写入"))
+        assert not changed["recoveryWarning"]
+        process.kill()
+        process.wait()
+    with session(exe, unavailable) as (_, call):
+        item, = call("listDrafts")["drafts"]
+    def restore():
+        with session(exe, unavailable) as (_, call):
+            try:
+                return call("recoverDraft", key=item["key"], library=str(library))["cityId"]
+            except AssertionError as failure:
+                assert "no longer available" in str(failure)
+                return None
+    with ThreadPoolExecutor(2) as pool:
+        copies = list(pool.map(lambda _: restore(), range(2)))
+    assert sum(c is not None for c in copies) == 1
+    print("Corrupt snapshot isolated; interrupted restore reused its receipt; warning and retry preserved edits; concurrent restore published once.")
 
 
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
-        verify(sys.argv[1], Path(tmp), "--baseline" in sys.argv)
+        baseline = "--baseline" in sys.argv
+        verify(sys.argv[1], Path(tmp), baseline)
+        if not baseline:
+            verify_lifetime(sys.argv[1], Path(tmp))
+            verify_faults(sys.argv[1], Path(tmp))

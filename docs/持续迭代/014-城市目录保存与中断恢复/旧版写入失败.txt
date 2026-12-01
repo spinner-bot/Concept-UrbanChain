@@ -1,0 +1,1 @@
+1024-byte file limit: returned failure, dirty edits retained, changed files = ['stations.cuc5s', 'network.cuc5n'] reopened = False

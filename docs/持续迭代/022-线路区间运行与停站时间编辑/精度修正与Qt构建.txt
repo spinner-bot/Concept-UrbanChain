@@ -1,0 +1,51 @@
+-- Configuring done (0.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: /data/Users/sqs/urbanchain-iterations-build
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[ 10%] Built target uc_core
+[ 11%] Automatic MOC for target uc_city_rename_probe
+[ 11%] Built target uc_tests_autogen_timestamp_deps
+[ 11%] Built target uc_city_rename_probe_autogen
+[ 15%] Built target uc_scene
+[ 25%] Built target uc_plan
+[ 25%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 26%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/json.cpp.o
+[ 27%] Automatic MOC for target uc_tests
+[ 31%] Built target uc_city_rename_probe
+[ 31%] Built target uc_ui_autogen_timestamp_deps
+[ 34%] Built target plan_lab
+[ 34%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 34%] Built target uc_tests_autogen
+[ 34%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 35%] Automatic MOC for target uc_nav_tests
+[ 36%] Automatic MOC for target uc_ui
+[ 37%] Automatic MOC for target uc_scene_tests
+[ 42%] Built target uc_tests
+[ 42%] Built target uc_nav_tests_autogen
+[ 42%] Built target uc_ui_autogen
+[ 42%] Built target uc_scene_tests_autogen
+[ 43%] Automatic MOC for target uc_plan_tests
+[ 47%] Built target uc_nav_tests
+[ 52%] Built target uc_scene_tests
+[ 52%] Built target uc_plan_tests_autogen
+[ 63%] Built target uc_ui
+[ 68%] Built target uc_plan_tests
+[ 68%] Built target urbanchain_autogen_timestamp_deps
+[ 69%] Automatic MOC for target urbanchain
+[ 69%] Built target urbanchain_autogen
+[ 73%] Built target urbanchain
+[ 73%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 75%] Automatic MOC for target uc_ui_tests
+[ 75%] Built target uc_ui_tests_autogen
+[ 79%] Built target uc_ui_tests
+[ 80%] Linking CXX static library libuc_v5.a
+[ 89%] Built target uc_v5
+[ 89%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 90%] Linking CXX executable uc_city_export
+[ 92%] Linking CXX executable uc_sidecar
+[ 93%] Automatic MOC for target uc_v5_tests
+[ 93%] Built target uc_v5_tests_autogen
+[ 94%] Linking CXX executable uc_v5_tests
+[ 95%] Built target uc_city_export
+[ 96%] Built target uc_sidecar
+[100%] Built target uc_v5_tests

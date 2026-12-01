@@ -846,6 +846,15 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
   if (!canEdit.value) return false
   clearLinePreview()
   const response = await run(name, fields)
+  if (name === 'setLineTimes' && response && !response.ok && !sessionLost.value) {
+    // A queued edit can change this line between opening the form and applying it.
+    try {
+      const current = await request({ type: 'document' })
+      if (applyResponse(current)) ++documentRevision.value
+    } catch (error) {
+      statusText.value = error instanceof Error ? error.message : String(error)
+    }
+  }
   if (response?.ok) {
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
       selection.value = null
@@ -1031,14 +1040,15 @@ async function changeHistory(action: 'undo' | 'redo') {
   const response = await run(action)
   if (!response?.ok) return
   const after = before && response.document?.lines[before.index]
-  const sameService = before && after && before.id === after.id && before.name === after.name &&
+  const sameLineOperations = before && after && before.id === after.id && before.name === after.name &&
     before.stops.length === after.stops.length &&
-    before.stops.every((stop, i) => stop.id === after.stops[i].id) &&
-    JSON.stringify(before.headway) !== JSON.stringify(after.headway)
+    before.stops.every((stop, i) => stop.id === after.stops[i].id && stop.creationId === after.stops[i].creationId) &&
+    (JSON.stringify(before.headway) !== JSON.stringify(after.headway) || before.dwellSec !== after.dwellSec ||
+      JSON.stringify(before.segmentRunSec) !== JSON.stringify(after.segmentRunSec))
   const transfersAtStation = (doc?: CityDocument | null) => doc?.transfers?.filter(row => row.station === station?.id)
   const sameInterchange = station && response.document?.stations[station.index]?.id === station.id &&
     JSON.stringify(transfersAtStation(previous)) !== JSON.stringify(transfersAtStation(response.document))
-  if (selection.value === selected && !sameService && !sameInterchange) selection.value = null
+  if (selection.value === selected && !sameLineOperations && !sameInterchange) selection.value = null
   resetRouteResults()
   statusText.value = t(action === 'undo' ? '已撤销' : '已重做')
 }
@@ -1447,7 +1457,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.16.0</b>
+      <b>v5.17.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

@@ -58,6 +58,7 @@ public:
     bool appendStop(int line, Index station, std::string* error);
     bool removeLastStop(int line, std::string* error);
     bool setLineStations(int line, const DynamicArray<Index>& stations, std::string* error);
+    bool setLineTimes(int line, double dwellSec, DynamicArray<double> segmentRunSec, std::string* error);
     bool replaceLine(int line, Line updated, std::string* error);
     // 整体替换线网（用于自动规划结果），单步撤销。
     bool setLines(DynamicArray<Line> lines, std::string* error);

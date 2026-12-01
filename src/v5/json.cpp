@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 
 namespace uc {
 namespace v5 {
@@ -376,6 +377,11 @@ void writeValue(std::string& out, const JsonValue& value, bool compact, int inde
                 std::snprintf(buffer, sizeof(buffer), "%.0f", value.number);
             } else {
                 std::snprintf(buffer, sizeof(buffer), "%.10g", value.number);
+                // Keep compact existing records when possible, and round-trip longer fractions.
+                if (std::strtod(buffer, nullptr) != value.number) {
+                    std::snprintf(buffer, sizeof(buffer), "%.*g",
+                                  std::numeric_limits<double>::max_digits10, value.number);
+                }
             }
             out += buffer;
             return;

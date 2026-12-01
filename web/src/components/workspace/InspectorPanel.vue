@@ -24,6 +24,7 @@ import type { HitResult } from '@/scene/types'
 import { useStationLabels } from '@/composables/useStationLabels'
 import LabelFontFields from './LabelFontFields.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
+import LineTimes from './LineTimes.vue'
 import TransferTimes from './TransferTimes.vue'
 import NearestConnections from './NearestConnections.vue'
 import { t } from '@/i18n'
@@ -483,7 +484,7 @@ function renameElement(element: ElementMeta, event: Event) {
               <span>{{ t('颜色') }}</span>
               <input type="color" :value="selectedLine.color" @change="onLineColor(selectedLine, $event)" />
             </label>
-            <div class="detail-row"><span>{{ t('停站') }}</span><b>{{ selectedLine.dwellSec }} s</b></div>
+            <LineTimes :key="selectedLine.index" :line="selectedLine" :disabled="busy" :save="saveCommand" />
             <ServiceSchedule :key="selectedLine.index" :line="selectedLine" :save="saveServicePeriods" />
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">

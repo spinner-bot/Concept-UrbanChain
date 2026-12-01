@@ -562,6 +562,34 @@ bool Editor::setLineStations(int line, const DynamicArray<Index>& stations,
     return true;
 }
 
+bool Editor::setLineTimes(int line, double dwellSec, DynamicArray<double> segmentRunSec,
+                          std::string* error) {
+    if (!checkLine(line, error)) return false;
+    Line& target = network_.lines()[static_cast<std::size_t>(line)];
+    const std::size_t count = target.stations().size();
+    if (segmentRunSec.size() != (count > 0 ? count - 1 : 0)) {
+        return fail(error, "expected one running time per section");
+    }
+    if (!std::isfinite(dwellSec) || dwellSec < 0) {
+        return fail(error, "dwell time must be a non-negative finite number");
+    }
+    auto& ops = target.ops();
+    bool changed = dwellSec != ops.dwellSec || segmentRunSec.size() != ops.segmentRunSec.size();
+    for (std::size_t i = 0; i < segmentRunSec.size(); ++i) {
+        const double seconds = segmentRunSec[i];
+        if (!std::isfinite(seconds) || seconds < 0) {
+            return fail(error, "running time must be a non-negative finite number");
+        }
+        if (!changed && seconds != ops.segmentRunSec[i]) changed = true;
+    }
+    if (!changed) return true;
+    pushUndo();
+    ops.dwellSec = dwellSec;
+    ops.segmentRunSec = std::move(segmentRunSec);
+    commitEdit();
+    return true;
+}
+
 bool Editor::replaceLine(int line, Line updated, std::string* error) {
     if (!checkLine(line, error)) {
         return false;

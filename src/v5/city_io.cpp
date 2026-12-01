@@ -161,11 +161,7 @@ std::string networkToJsonImpl(const Network& network) {
         item.set("stops", stops);
         JsonValue ops = JsonValue::makeObject();
         ops.set("dwellSec", JsonValue::makeNumber(line.ops().dwellSec));
-        JsonValue run = JsonValue::makeArray();
-        for (std::size_t r = 0; r < line.ops().segmentRunSec.size(); ++r) {
-            run.push(JsonValue::makeNumber(line.ops().segmentRunSec[r]));
-        }
-        ops.set("segmentRunSec", run);
+        ops.set("segmentRunSec", segmentRunTimesToJson(line.ops().segmentRunSec));
         ops.set("headway", headwayToJson(line.ops().headway));
         item.set("ops", ops);
         lines->push(item);
@@ -255,6 +251,14 @@ JsonValue transfersToJson(const Network& network) {
         transfers.push(std::move(item));
     }
     return transfers;
+}
+
+JsonValue segmentRunTimesToJson(const DynamicArray<double>& seconds) {
+    JsonValue array = JsonValue::makeArray();
+    for (std::size_t i = 0; i < seconds.size(); ++i) {
+        array.push(JsonValue::makeNumber(seconds[i]));
+    }
+    return array;
 }
 
 JsonValue headwayToJson(const DynamicArray<HeadwayPeriod>& periods) {

@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 #include "core/background.h"
 #include "io/line_io.h"
@@ -204,7 +205,61 @@ std::string networkToJsonImpl(const Network& network) {
         lines->push(item);
     }
     root.set("lines", lines);
+    const auto records = network.transferRecords();
+    if (!records.empty()) {
+        JsonValue transfers = JsonValue::makeArray();
+        for (std::size_t i = 0; i < records.size(); ++i) {
+            const TransferRecord& record = records[i];
+            JsonValue item = JsonValue::makeObject();
+            item.set("station", JsonValue::makeString(network.map().station(record.station).id));
+            item.set("fromLine", JsonValue::makeNumber(record.fromLine));
+            item.set("toLine", JsonValue::makeNumber(record.toLine));
+            item.set("seconds", JsonValue::makeNumber(record.seconds));
+            transfers.push(std::move(item));
+        }
+        root.set("transfers", std::move(transfers));
+    }
     return jsonToString(root);
+}
+
+int transferLineIndex(const JsonValue& item, const char* field, int offset) {
+    const JsonValue* value = item.find(field);
+    const double index = value ? value->numberOr(-1) : -1;
+    if (index < 0 || index >= kTransferIndexLimit - offset || std::floor(index) != index) {
+        return -1;
+    }
+    return offset + static_cast<int>(index);
+}
+
+bool readTransfers(const JsonValue& root, const Network& network,
+                   DynamicArray<TransferRecord>& records, std::string* error) {
+    const JsonValue* transfers = root.find("transfers");
+    if (!transfers) {
+        return true;
+    }
+    if (!transfers->isArray()) {
+        if (error) *error = "cuc5n: transfers must be an array";
+        return false;
+    }
+    const int offset = static_cast<int>(network.lines().size());
+    for (std::size_t i = 0; i < transfers->array.size(); ++i) {
+        const JsonValue* item = transfers->array[i];
+        const JsonValue* station = item->find("station");
+        const JsonValue* seconds = item->find("seconds");
+        TransferRecord record;
+        record.station = station ? network.map().findStation(station->stringOr("")) : kInvalidIndex;
+        record.fromLine = transferLineIndex(*item, "fromLine", offset);
+        record.toLine = transferLineIndex(*item, "toLine", offset);
+        record.seconds = seconds ? seconds->numberOr(-1) : -1;
+        if (record.station < 0 || record.station >= kTransferIndexLimit || record.fromLine < 0 ||
+            record.toLine < 0 || record.fromLine == record.toLine ||
+            !std::isfinite(record.seconds) || record.seconds < 0) {
+            if (error) *error = "cuc5n: invalid transfer record " + std::to_string(records.size());
+            return false;
+        }
+        records.push_back(record);
+    }
+    return true;
 }
 
 void pushSupplemental(Map& map, DynamicArray<std::string>& from, DynamicArray<std::string>& to,
@@ -454,10 +509,19 @@ bool networkFromJson(const std::string& text, Network& network, std::string* err
     if (!parseJson(text, &root, error)) {
         return false;
     }
+    DynamicArray<TransferRecord> records;
+    if (!readTransfers(root, network, records, error)) {
+        return false;
+    }
     const JsonValue* lines = arrayField(root, "lines");
     if (lines == nullptr) {
+        if (!records.empty()) {
+            if (error) *error = "cuc5n: missing lines for transfer records";
+            return false;
+        }
         return true;  // 允许空线网
     }
+    DynamicArray<Line> parsedLines;
     for (std::size_t i = 0; i < lines->array.size(); ++i) {
         const JsonValue& item = *lines->array[i];
         if (!item.isObject()) {
@@ -485,8 +549,8 @@ bool networkFromJson(const std::string& text, Network& network, std::string* err
             }
             if (valid) {
                 line.setStations(indices);
-            } else if (error != nullptr) {
-                *error = "cuc5n: line references unknown station";
+            } else {
+                if (error) *error = "cuc5n: line references unknown station";
                 return false;
             }
         }
@@ -520,7 +584,14 @@ bool networkFromJson(const std::string& text, Network& network, std::string* err
                 }
             }
         }
-        network.addLine(line);
+        parsedLines.push_back(std::move(line));
+    }
+    for (std::size_t i = 0; i < parsedLines.size(); ++i) {
+        network.addLine(std::move(parsedLines[i]));
+    }
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        const TransferRecord& record = records[i];
+        network.setTransferTime(record.station, record.fromLine, record.toLine, record.seconds);
     }
     return true;
 }

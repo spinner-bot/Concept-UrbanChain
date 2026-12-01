@@ -167,6 +167,31 @@ void testNearestEdges() {
     CHECK(!map.hasEdge(0, 3));
 }
 
+void testDirectionalTransfers() {
+    uc::Network source = makeNetwork();
+    source.addLine(*source.line(0));
+    CHECK(source.setTransferTime(0, 0, 1, 0.0));
+    CHECK(source.setTransferTime(0, 1, 0, 240.5));
+    const std::string encoded = uc::v5::networkToJson(source);
+    uc::Network decoded;
+    decoded.map() = source.map();
+    CHECK(uc::v5::networkFromJson(encoded, decoded, nullptr));
+    CHECK(decoded.transferRecords().size() == 2);
+    CHECK(decoded.transferTime(0, 0, 1) == 0.0);
+    CHECK(decoded.transferTime(0, 1, 0) == 240.5);
+    CHECK(decoded.transferTime(1, 0, 1) == uc::kDefaultTransferSeconds);
+
+    const std::string before = uc::v5::networkToJson(decoded);
+    std::string bad = encoded;
+    const auto seconds = bad.find("\"seconds\":0");
+    CHECK(seconds != std::string::npos);
+    if (seconds != std::string::npos) {
+        bad.replace(seconds, std::strlen("\"seconds\":0"), "\"seconds\":-1");
+        CHECK(!uc::v5::networkFromJson(bad, decoded, nullptr));
+        CHECK(uc::v5::networkToJson(decoded) == before);
+    }
+}
+
 void testCityDirectory() {
     const std::filesystem::path dir =
         std::filesystem::temp_directory_path() / "uc_v5_city_test";
@@ -331,6 +356,7 @@ int main() {
     testJson();
     testMapJson();
     testStationsAndNetwork();
+    testDirectionalTransfers();
     testNearestEdges();
     testCityDirectory();
     testAes();

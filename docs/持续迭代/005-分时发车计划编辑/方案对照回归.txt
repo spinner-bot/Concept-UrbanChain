@@ -1,0 +1,10 @@
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET /assets/index-B_4OrXES.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET /assets/index-DuNMhBFU.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET /assets/StudioView-CHsAhm2C.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET /assets/StudioView-BNjq3XLv.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:36:51] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:36:51] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+comparison values, keyboard cancellation, apply, dirty indicator and single undo passed

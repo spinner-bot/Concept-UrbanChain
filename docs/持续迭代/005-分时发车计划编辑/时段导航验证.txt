@@ -1,0 +1,2 @@
+Seconds after midnight and expected first waits: [(21599, None), (21600, 150), (25199, 150), (25200, 60), (32400, None), (43204, None), (43205, 160.5), (86400, None)]
+Validated all periods for 30 sample lines; undo/redo, save/reopen, package and old protocol passed.

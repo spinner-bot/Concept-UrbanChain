@@ -1,0 +1,42 @@
+[ 11%] Built target uc_core
+[ 11%] Built target uc_tests_autogen_timestamp_deps
+[ 16%] Built target uc_scene
+[ 26%] Built target uc_plan
+[ 26%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 27%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_io.cpp.o
+[ 27%] Built target uc_ui_autogen_timestamp_deps
+[ 28%] Built target uc_tests_autogen
+[ 28%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 30%] Built target uc_nav_tests_autogen
+[ 30%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 32%] Built target plan_lab
+[ 33%] Built target uc_ui_autogen
+[ 38%] Built target uc_tests
+[ 40%] Built target uc_scene_tests_autogen
+[ 45%] Built target uc_nav_tests
+[ 46%] Built target uc_plan_tests_autogen
+[ 51%] Built target uc_scene_tests
+[ 63%] Built target uc_ui
+[ 68%] Built target uc_plan_tests
+[ 68%] Built target urbanchain_autogen_timestamp_deps
+[ 70%] Built target urbanchain_autogen
+[ 75%] Built target urbanchain
+[ 75%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 76%] Built target uc_ui_tests_autogen
+[ 81%] Built target uc_ui_tests
+[ 82%] Linking CXX static library libuc_v5.a
+[ 88%] Built target uc_v5
+[ 88%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 90%] Building CXX object CMakeFiles/uc_city_export.dir/tools/uc_city_export.cpp.o
+[ 91%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 92%] Built target uc_v5_tests_autogen
+[ 93%] Building CXX object CMakeFiles/uc_v5_tests.dir/tests/v5_tests.cpp.o
+[ 95%] Linking CXX executable uc_city_export
+/data/Users/sqs/urbanchain-iterations/tools/uc_sidecar.cpp:376:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  376 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[ 95%] Built target uc_city_export
+[ 96%] Linking CXX executable uc_v5_tests
+[ 98%] Built target uc_v5_tests
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

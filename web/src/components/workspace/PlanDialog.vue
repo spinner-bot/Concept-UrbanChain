@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Sparkles, X } from 'lucide-vue-next'
+import type { ComparedNetwork, PlanComparison } from '@/api/desktop'
 import type { PlanOptions } from '@/tools/plan'
 import { t } from '@/i18n'
 
@@ -10,11 +11,14 @@ const props = defineProps<{
   stationCount: number
   nearestX: number
   advanced: boolean
+  comparison: PlanComparison | null
+  error: string
 }>()
 
 const emit = defineEmits<{
   (event: 'close'): void
   (event: 'run', options: PlanOptions): void
+  (event: 'accept'): void
 }>()
 
 const speed = ref('balanced')
@@ -23,6 +27,23 @@ const clusters = ref(1)
 const minCoverage = ref(0.8)
 const stage = ref(0)
 let stageTimer = 0
+const dialog = ref<HTMLDialogElement | null>(null)
+const keep = ref<HTMLButtonElement | null>(null)
+const rows: { key: keyof ComparedNetwork; label: string }[] = [
+  { key: 'lineCount', label: '线路数' },
+  { key: 'coveredStations', label: '覆盖站数' },
+  { key: 'buildCost', label: '建设成本（模型单位）' },
+  { key: 'unreachablePairs', label: '不可达站对' },
+  { key: 'travelSec', label: '可达行程平均用时（分钟）' },
+]
+
+function formatMetric(network: ComparedNetwork, key: keyof ComparedNetwork): string {
+  const value = network[key]
+  if (value === null) return '—'
+  if (key === 'travelSec') return (value / 60).toFixed(1)
+  if (key === 'buildCost') return value.toFixed(1)
+  return String(value)
+}
 
 const speeds = [
   { id: 'turbo', label: 'Turbo', hint: '极速预览' },
@@ -45,13 +66,24 @@ const stageText = computed(() => t(stages[stage.value % stages.length]))
 
 watch(
   () => props.open,
-  (open) => {
+  async (open) => {
+    if (open) {
+      await nextTick()
+      dialog.value?.showModal()
+    }
     if (open && props.stationCount >= 2) {
       maxLines.value = Math.max(4, Math.min(24, Math.round(props.stationCount / 6)))
       clusters.value = 1
     }
   },
 )
+
+watch(() => props.comparison, async (comparison) => {
+  if (comparison) {
+    await nextTick()
+    keep.value?.focus()
+  }
+})
 
 watch(
   () => props.busy,
@@ -68,24 +100,15 @@ watch(
   },
 )
 
-function onKeydown(event: KeyboardEvent) {
-  if (!props.open) return
-  if (event.key === 'Escape' && !props.busy) {
-    event.preventDefault()
-    emit('close')
-    return
-  }
-  if (event.key === 'Enter' && !props.busy) {
+function onEnter(event: KeyboardEvent) {
+  if (!props.comparison && !props.busy && event.target instanceof HTMLInputElement) {
     event.preventDefault()
     run()
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
-
 onBeforeUnmount(() => {
   if (stageTimer) window.clearInterval(stageTimer)
-  window.removeEventListener('keydown', onKeydown)
 })
 
 function run() {
@@ -99,19 +122,37 @@ function run() {
 </script>
 
 <template>
-  <div v-if="open" class="plan-backdrop" @click.self="!busy && emit('close')">
+  <dialog v-if="open" ref="dialog" class="plan-backdrop" aria-labelledby="planner-title"
+    @cancel.prevent="!busy && emit('close')" @keydown.enter="onEnter" @click.self="!busy && emit('close')">
     <div class="plan-card" :class="{ busy }">
       <header>
         <div>
           <span class="eyebrow">AUTO PLANNER</span>
-          <h2>{{ t('自动生成线网') }}</h2>
+          <h2 id="planner-title">{{ t(comparison ? '比较规划方案' : '自动生成线网') }}</h2>
         </div>
-        <button v-if="!busy" type="button" class="close" @click="emit('close')">
+        <button v-if="!busy" type="button" class="close" :aria-label="t('关闭')" @click="emit('close')">
           <X :size="16" />
         </button>
       </header>
 
-      <div v-if="busy" class="waiting">
+      <p v-if="error" class="plan-error" role="alert">{{ error }}</p>
+      <template v-if="comparison">
+        <table class="comparison">
+          <thead><tr><th scope="col">{{ t('指标') }}</th><th scope="col">{{ t('现有线网') }}</th>
+            <th scope="col">{{ t('候选线网') }}</th></tr></thead>
+          <tbody><tr v-for="row in rows" :key="row.key">
+            <th scope="row">{{ t(row.label) }}</th>
+            <td>{{ formatMetric(comparison.existing, row.key) }}</td>
+            <td>{{ formatMetric(comparison.proposed, row.key) }}</td>
+          </tr></tbody>
+        </table>
+        <p class="model-note">{{ t('方案对照口径') }}</p>
+        <footer>
+          <button ref="keep" type="button" class="ghost" :disabled="busy" @click="emit('close')">{{ t('保留现网') }}</button>
+          <button type="button" class="run" :disabled="busy" @click="emit('accept')">{{ t('采用候选线网') }}</button>
+        </footer>
+      </template>
+      <div v-else-if="busy" class="waiting">
         <svg class="orbit" viewBox="0 0 220 120" aria-hidden="true">
           <defs>
             <linearGradient id="plan-gradient" x1="0" y1="0" x2="1" y2="1">
@@ -188,7 +229,7 @@ function run() {
         </footer>
       </template>
     </div>
-  </div>
+  </dialog>
 </template>
 
 <style scoped>
@@ -196,11 +237,27 @@ function run() {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: grid;
   place-items: center;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  color: var(--text);
   background: rgba(3, 6, 12, 0.66);
   backdrop-filter: blur(8px);
 }
+.plan-backdrop[open] { display: grid; }
+.comparison { width: 100%; border-collapse: collapse; font-size: 13px; }
+.comparison th, .comparison td { padding: 10px 6px; border-bottom: 1px solid var(--border); }
+.comparison thead th { color: var(--text-2); }
+.comparison th { text-align: left; font-weight: 550; }
+.comparison td, .comparison thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.model-note, .plan-error { font-size: 12px; line-height: 1.55; }
+.model-note { color: var(--text-2); }
+.plan-error { color: var(--danger); }
 
 .plan-card {
   width: min(560px, calc(100vw - 40px));

@@ -12,7 +12,7 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { useTheme } from '@/composables/useTheme'
-import { listCities, type CityInfo } from '@/api/cities'
+import { lastOpenedCity, listCities, type CityInfo } from '@/api/cities'
 import {
   cityRoot,
   importToLibrary,
@@ -38,6 +38,8 @@ const legacyFiles = ref<LegacyFile[]>([])
 const importError = ref('')
 const settingsOpen = ref(false)
 
+const lastCityId = lastOpenedCity()
+const recentCity = computed(() => cities.value.find(city => city.id === lastCityId))
 const featuredCity = computed(() => cities.value[0]?.id ?? 'city60')
 const totals = computed(() => {
   let stations = 0
@@ -182,9 +184,9 @@ onMounted(async () => {
               <Plus :size="16" />
               {{ t('开始创作') }}
             </RouterLink>
-            <RouterLink class="secondary-action" :to="studioLocation(featuredCity)">
+            <RouterLink class="secondary-action" :to="studioLocation(recentCity?.id ?? featuredCity)">
               <FolderOpen :size="16" />
-              {{ t('打开示例城市') }}
+              <span class="resume-label">{{ recentCity ? t('继续打开「{name}」', { name: recentCity.name }) : t('打开示例城市') }}</span>
               <ArrowRight :size="14" />
             </RouterLink>
           </div>
@@ -630,6 +632,9 @@ onMounted(async () => {
   border: 1px solid rgba(60, 230, 210, 0.08);
   pointer-events: none;
 }
+
+.secondary-action { min-width: 0; max-width: 100%; }
+.resume-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .library {
   margin-top: 42px;

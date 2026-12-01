@@ -94,6 +94,7 @@ const english: Record<string, string> = {
   导出城市包: 'Export package',
   新建城市: 'New city',
   打开示例城市: 'Open sample city',
+  '继续打开「{name}」': 'Continue with “{name}”',
   开始创作: 'Start creating',
   进入预览: 'Open preview',
   尚未载入城市: 'No city loaded',

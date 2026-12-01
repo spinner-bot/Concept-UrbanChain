@@ -1,3 +1,4 @@
+import type { Measurement } from './commutes'
 import type { LabelFont, SceneSnapshot } from '@/scene/types'
 
 export interface CitySummary {
@@ -168,6 +169,7 @@ export interface RecoveryDraft {
 }
 
 export interface SidecarResponse {
+  measurements?: Measurement[]
   drafts?: RecoveryDraft[]
   cityId?: string
   recoveryWarning?: string

@@ -1,0 +1,60 @@
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.1' (uid=1000 pid=1864201 comm="/work/native-picker " label="unconfined")
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=1864213 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=1864218 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=1864213 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:1864233): WARNING **: 18:46:35.504: error: Could not connect: No such file or directory
+
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:1864213): WARNING **: 18:46:35.516: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][91007.429814] pw.context   | [       context.c:  115 try_load_conf()] 0x55d4d7a07d90: can't load config client.conf: No such file or directory
+[E][91007.429830] pw.context   | [       context.c:  282 pw_context_new()] 0x55d4d7a07d90: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:1864213): WARNING **: 18:46:35.526: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Successfully activated service 'org.freedesktop.portal.Desktop'
+command: windowfocus
+command: key
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Activating service name='ca.desrt.dconf' requested by ':1.5' (uid=1000 pid=1864233 comm="/usr/libexec/xdg-desktop-portal-gtk " label="unconfined")
+dbus-daemon[1864192]: [session uid=1000 pid=1864192] Successfully activated service 'ca.desrt.dconf'
+command: windowfocus
+command: key
+command: key
+command: key
+command: windowfocus
+command: key
+
+(xdg-desktop-portal-gtk:1864233): Gtk-CRITICAL **: 18:46:39.744: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed
+
+(xdg-desktop-portal-gtk:1864233): Gtk-CRITICAL **: 18:46:39.748: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed
+command: key
+command: key
+command: windowfocus
+command: key
+command: windowfocus
+command: windowfocus
+command: key
+command: key
+command: key
+command: windowfocus
+command: key
+command: windowfocus
+command: key
+command: key
+command: key
+command: key
+command: windowfocus
+command: key
+command: windowfocus
+command: key
+
+(xdg-desktop-portal-gtk:1864233): Gtk-CRITICAL **: 18:46:47.598: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed
+
+(xdg-desktop-portal-gtk:1864233): Gtk-CRITICAL **: 18:46:47.603: gtk_widget_event: assertion 'WIDGET_REALIZED_FOR_EVENT (widget, event)' failed
+command: key
+command: key
+Invalid package left the library intact. Omitting the extension produced the confirmed .cuc5 filename. Cancelling the system overwrite prompt preserved the existing delivery.
+Real system picker cancelled open and save without changes, imported an external Unicode filename into an independent city, and exported the edited line outside the library without saving the source.
+Reimported the chosen output in the native desktop; verified the edited line in its new on-disk city.

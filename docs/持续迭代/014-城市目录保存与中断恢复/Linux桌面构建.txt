@@ -1,0 +1,2 @@
+   Compiling concept-urbanchain-desktop v5.9.1 (/work/UrbanChain-city-save/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 6.83s

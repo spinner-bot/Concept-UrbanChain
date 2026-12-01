@@ -11,7 +11,7 @@ import {
   Search,
   TrainFront,
 } from 'lucide-vue-next'
-import type { CityDocument, RouteDiagnosis, RouteEndpoint, RouteOption } from '@/api/desktop'
+import type { CityDocument, CityMeta, RouteDiagnosis, RouteEndpoint, RouteOption } from '@/api/desktop'
 import { t } from '@/i18n'
 import CommuteComparison from './CommuteComparison.vue'
 import { clockTime, type Baseline, type NamedCommute } from '@/api/commutes'
@@ -19,6 +19,7 @@ import StationSearch from './StationSearch.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
 
 const props = defineProps<{
+  city?: Pick<CityMeta, 'id' | 'name'>
   comparisonScope: string
   revision: number
   lostSession: boolean
@@ -286,7 +287,7 @@ function tagsFor(index: number): string[] {
         </div>
       </form>
 
-      <CommuteComparison :stations="stations" :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
+      <CommuteComparison :city="city" :stations="stations" :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
         :disabled="lostSession" @inspect="inspectCommute" @lost="emit('lost')" />
 
       <button type="button" class="map-toggle" :class="{ off: !mapVisible }" @click="emit('toggleMap')">

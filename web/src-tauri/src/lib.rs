@@ -304,18 +304,33 @@ async fn choose_package_path(
     title: String,
     suggested_name: Option<String>,
 ) -> Result<Option<String>, String> {
+    choose_document_path(window, mode, title, suggested_name, "cuc5", "UrbanChain (.cuc5)").await
+}
+
+#[tauri::command]
+async fn choose_commute_report_path(
+    window: tauri::Window, title: String, suggested_name: String,
+) -> Result<Option<String>, String> {
+    choose_document_path(window, PackageDialogMode::Save, title, Some(suggested_name), "csv", "CSV (.csv)").await
+}
+
+async fn choose_document_path(
+    window: tauri::Window, mode: PackageDialogMode, title: String, suggested_name: Option<String>,
+    extension: &str, filter: &str,
+) -> Result<Option<String>, String> {
+    let fallback = format!("city.{extension}");
     let mut name = suggested_name
         .as_deref()
         .and_then(|value| Path::new(value).file_name())
         .and_then(|file| file.to_str())
-        .unwrap_or("city.cuc5")
+        .unwrap_or(&fallback)
         .to_owned();
     let mut directory: Option<PathBuf> = None;
     loop {
         let mut dialog = rfd::AsyncFileDialog::new()
             .set_parent(&window)
             .set_title(&title)
-            .add_filter("UrbanChain (.cuc5)", &["cuc5", "CUC5"]);
+            .add_filter(filter, &[extension, &extension.to_ascii_uppercase()]);
         if let Some(parent) = &directory {
             dialog = dialog.set_directory(parent);
         }
@@ -326,7 +341,7 @@ async fn choose_package_path(
         let Some(file) = selected else { return Ok(None) };
         let path = file.path();
         if path.extension().and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("cuc5")) {
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(extension)) {
             return path.to_str().map(|text| Some(text.to_owned()))
                 .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned());
         }
@@ -337,7 +352,7 @@ async fn choose_package_path(
         // in the dialog so its overwrite prompt applies to the exact output path.
         let stem = path.file_name().and_then(|file| file.to_str())
             .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned())?;
-        name = format!("{stem}.cuc5");
+        name = format!("{stem}.{extension}");
         directory = path.parent().map(Path::to_owned);
     }
 }
@@ -462,6 +477,7 @@ pub fn run() {
             city_root,
             choose_library_directory,
             choose_package_path,
+            choose_commute_report_path,
             list_package_files,
             list_legacy_files
         ])

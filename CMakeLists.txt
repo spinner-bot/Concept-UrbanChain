@@ -44,6 +44,7 @@ add_library(uc_v5 STATIC
     src/v5/recovery_drafts.cpp
     src/v5/city_package.cpp
     src/v5/aes.cpp
+    src/v5/export_file.cpp
     src/v5/package.cpp
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)
@@ -177,6 +178,9 @@ if(Python3_Interpreter_FOUND)
                 "$<TARGET_FILE:uc_sidecar>")
     add_test(NAME uc_service_periods
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/service_periods.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_commute_export
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/commute_export.py"
                 "$<TARGET_FILE:uc_sidecar>")
     add_test(NAME uc_commute_comparison
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/commute_comparison.py"

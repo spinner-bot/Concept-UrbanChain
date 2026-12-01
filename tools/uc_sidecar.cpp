@@ -17,6 +17,7 @@
 #include "v5/city_io.h"
 #include "v5/city_session.h"
 #include "v5/json.h"
+#include "v5/export_file.h"
 #include "v5/package.h"
 #include "v5/recovery_drafts.h"
 
@@ -990,6 +991,24 @@ int main(int argc, char** argv) {
                 continue;
             }
             responder.ok("city copy saved", true, true, drafts.capture(session));
+            continue;
+        }
+        if (type == "exportCommuteCsv") {
+            const auto path = stringField(request, "path", "");
+            auto extension = std::filesystem::u8path(path).extension().u8string();
+            std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) {
+                return static_cast<char>(c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c);
+            });
+            const auto* csv = request.find("csv");
+            if (extension != ".csv" || !csv || !csv->isString() || csv->string.empty()) {
+                responder.fail("expected CSV report and .csv destination");
+                continue;
+            }
+            if (!uc::v5::writeExportFile(path, csv->string, &error)) {
+                responder.fail(error);
+                continue;
+            }
+            responder.ok("commute report exported", false, false);
             continue;
         }
         if (type == "exportCuc5") {

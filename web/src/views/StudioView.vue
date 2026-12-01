@@ -1392,6 +1392,7 @@ onBeforeUnmount(() => {
       class="studio-inspector"
       :document="document"
       :comparison-scope="comparisonScope"
+      :city="state?.meta"
       :revision="documentRevision"
       :lost-session="sessionLost"
       @lost="applyResponse({ ok: false, error: 'workspace session ended' })"
@@ -1446,7 +1447,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.15.0</b>
+      <b>v5.16.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

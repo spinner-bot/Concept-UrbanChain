@@ -339,14 +339,14 @@ class Responder {
 public:
     Responder(int id, const CitySession& session) : id_(id), session_(session) {}
 
-    void ok(const std::string& message, bool includeDocument) {
+    void ok(const std::string& message, bool includeDocument, bool includeScene = true) {
         JsonValue root = JsonValue::makeObject();
         root.set("id", JsonValue::makeNumber(id_));
         root.set("ok", JsonValue::makeBool(true));
         if (!message.empty()) {
             root.set("message", JsonValue::makeString(message));
         }
-        root.set("scene", sceneJson(session_));
+        if (includeScene) root.set("scene", sceneJson(session_));
         root.set("state", stateJson(session_));
         if (includeDocument) {
             root.set("document", documentJson(session_));
@@ -920,9 +920,10 @@ int main(int argc, char** argv) {
                 responder.fail(error);
                 continue;
             }
-            if (type == "applyPlan") hasPreview = false;
+            const bool applied = type == "applyPlan";
+            if (applied) hasPreview = false;
             prepared.reset();
-            responder.ok(type == "applyPlan" ? "plan applied" : "plan discarded", true);
+            responder.ok(applied ? "plan applied" : "plan discarded", applied, applied);
             continue;
         }
         if (type == "plan" || type == "preparePlan") {

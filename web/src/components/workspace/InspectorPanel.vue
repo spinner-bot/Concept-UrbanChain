@@ -25,6 +25,7 @@ import { useStationLabels } from '@/composables/useStationLabels'
 import LabelFontFields from './LabelFontFields.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
 import LineTimes from './LineTimes.vue'
+import LineStops from './LineStops.vue'
 import TransferTimes from './TransferTimes.vue'
 import NearestConnections from './NearestConnections.vue'
 import { t } from '@/i18n'
@@ -37,6 +38,7 @@ const props = defineProps<{
   advanced: boolean
   metrics: PlanMetrics | null
   busy: boolean
+  reload: () => Promise<boolean>
   saveCommand: (name: string, fields: Record<string, unknown>) => Promise<boolean>
   saveServicePeriods: (line: number, rows: ServicePeriod[]) => Promise<boolean>
   previewMode: 'off' | 'turbo' | 'fast' | 'balanced'
@@ -486,6 +488,8 @@ function renameElement(element: ElementMeta, event: Event) {
             </label>
             <LineTimes :key="selectedLine.index" :line="selectedLine" :disabled="busy" :save="saveCommand" />
             <ServiceSchedule :key="selectedLine.index" :line="selectedLine" :save="saveServicePeriods" />
+            <LineStops :key="selectedLine.index" :line="selectedLine" :stations="stations" :disabled="busy"
+              :save="saveCommand" :reload="reload" />
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">
                 {{ index + 1 }}. {{ stop.name }}

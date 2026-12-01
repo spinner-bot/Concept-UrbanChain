@@ -842,18 +842,23 @@ function cancelDraft() {
   lineStops.value = []
 }
 
+async function reloadInspector() {
+  try {
+    const ok = applyResponse(await request({ type: 'document' }))
+    if (ok) ++documentRevision.value
+    return ok
+  } catch (error) {
+    statusText.value = error instanceof Error ? error.message : String(error)
+    return false
+  }
+}
+
 async function onInspectorCommand(name: string, fields: Record<string, unknown>) {
   if (!canEdit.value) return false
   clearLinePreview()
   const response = await run(name, fields)
-  if (name === 'setLineTimes' && response && !response.ok && !sessionLost.value) {
-    // A queued edit can change this line between opening the form and applying it.
-    try {
-      const current = await request({ type: 'document' })
-      if (applyResponse(current)) ++documentRevision.value
-    } catch (error) {
-      statusText.value = error instanceof Error ? error.message : String(error)
-    }
+  if ((name === 'setLineTimes' || name === 'applyLineStops') && response && !response.ok && !sessionLost.value) {
+    await reloadInspector()
   }
   if (response?.ok) {
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
@@ -1439,6 +1444,7 @@ onBeforeUnmount(() => {
       :preview-mode="previewMode"
       :save-service-periods="saveServicePeriods"
       :save-command="onInspectorCommand"
+      :reload="reloadInspector"
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"

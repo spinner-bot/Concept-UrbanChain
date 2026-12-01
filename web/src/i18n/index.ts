@@ -36,6 +36,7 @@ const english: Record<string, string> = {
   '恢复草稿未能更新，请手动保存。': 'Recovery draft could not be updated. Save your city manually.',
   '编辑进程已退出，请返回城市库查看恢复草稿。': 'The editing process ended. Return to the city library to check for a recovery draft.',
   '草稿编号': 'Draft ID',
+  '{n} 站 · {m} 线': '{n} stations · {m} lines',
   '重试': 'Retry',
   '操作失败': 'Operation failed',
   '保留恢复草稿并离开': 'Leave and keep recovery draft',

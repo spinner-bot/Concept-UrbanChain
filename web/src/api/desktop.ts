@@ -162,6 +162,8 @@ export interface RecoveryDraft {
   name: string
   updatedAt: number
   readable: boolean
+  stationCount: number
+  lineCount: number
 }
 
 export interface SidecarResponse {

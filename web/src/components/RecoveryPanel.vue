@@ -81,6 +81,8 @@ onBeforeUnmount(() => {
         <div class="draft-meta">
           <strong>{{ item.name || t('无法读取的草稿') }}</strong>
           <small><span>{{ item.cityId || t('草稿编号') + ' ' + item.key.slice(0, 8) }}</span>
+            <span v-if="item.readable">{{ t('{n} 站 · {m} 线', { n: item.stationCount, m: item.lineCount }) }}</span>
+            <span v-if="item.cityId && drafts.some(other => other !== item && other.cityId === item.cityId)">{{ t('草稿编号') }} {{ item.key.slice(0, 8) }}</span>
             <time v-if="item.updatedAt > 0" :datetime="new Date(item.updatedAt).toISOString()">{{ dateTime(item.updatedAt) }}</time></small>
         </div>
         <div v-if="confirming === item.key" class="draft-actions" @keydown.esc="confirm(item.key, false)">

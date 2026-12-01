@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
+#include <fstream>
 #include <random>
 #include <stdexcept>
 
 namespace uc::v5 {
 namespace {
 namespace fs = std::filesystem;
+constexpr char ownerMarker[] = ".urbanchain-draft-v1";
 
 bool validKey(const std::string& key) {
     return key.size() == 32 && key.find_first_not_of("0123456789abcdef") == std::string::npos;
@@ -32,7 +34,12 @@ long long modifiedMillis(const fs::path& path) {
 void removeRetired(const fs::path& slot) {
     // Once "city" is retired, listing can finish cleanup after an interruption.
     std::error_code ignored;
-    fs::remove_all(slot, ignored);
+    fs::remove_all(slot / "retired", ignored);
+    if (ignored) return;
+    fs::remove(slot / cityLockName, ignored);
+    if (ignored) return;
+    fs::remove(slot / ownerMarker, ignored);
+    if (!ignored) fs::remove(slot, ignored);
 }
 }  // namespace
 
@@ -57,6 +64,9 @@ void RecoveryDrafts::reserve() {
     index.acquire(root_, true);
     fs::path slot;
     do { slot = root_ / ("draft-" + newKey()); } while (!fs::create_directory(slot));
+    std::ofstream owner(slot / ownerMarker, std::ios::binary);
+    owner.close();
+    if (!owner) throw std::runtime_error("cannot initialize recovery draft");
     auto lease = std::make_unique<CityFileLock>();
     lease->acquire(slot, true);
     active_ = slot;
@@ -113,6 +123,7 @@ std::vector<DraftInfo> RecoveryDrafts::list() {
         DraftInfo info;
         info.key = filename.substr(6);
         try {
+            if (!fs::is_regular_file(fs::symlink_status(slot / ownerMarker))) continue;
             CityFileLock lease;
             if (!lease.acquire(slot, true, false)) continue;
             const auto city = slot / "city";
@@ -123,6 +134,8 @@ std::vector<DraftInfo> RecoveryDrafts::list() {
                                 manifestFromJson(files.manifest, &meta, nullptr);
                 info.name = meta.name;
                 info.cityId = meta.id;
+                info.stationCount = meta.stationCount;
+                info.lineCount = meta.lineCount;
                 const auto manifest = city / "manifest.json";
                 info.updatedAt = modifiedMillis(fs::exists(manifest) ? manifest : city);
                 drafts.push_back(std::move(info));
@@ -146,6 +159,7 @@ fs::path RecoveryDrafts::claim(const std::string& key, CityFileLock& lease) cons
     if (!validKey(key)) throw std::runtime_error("invalid draft key");
     const auto slot = root_ / ("draft-" + key);
     if (!fs::is_directory(fs::symlink_status(slot)) ||
+        !fs::is_regular_file(fs::symlink_status(slot / ownerMarker)) ||
         !fs::is_directory(fs::symlink_status(slot / "city"))) throw std::runtime_error("draft no longer available");
     if (slot == active_ || !lease.acquire(slot, true, false)) throw std::runtime_error("draft is in use");
     return slot;

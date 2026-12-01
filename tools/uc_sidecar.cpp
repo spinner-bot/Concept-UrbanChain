@@ -834,6 +834,8 @@ int main(int argc, char** argv) {
                         item.set("cityId", JsonValue::makeString(draft.cityId));
                         item.set("updatedAt", JsonValue::makeNumber(static_cast<double>(draft.updatedAt)));
                         item.set("readable", JsonValue::makeBool(draft.readable));
+                        item.set("stationCount", JsonValue::makeNumber(draft.stationCount));
+                        item.set("lineCount", JsonValue::makeNumber(draft.lineCount));
                         items.push(std::move(item));
                     }
                     result.set("drafts", std::move(items));

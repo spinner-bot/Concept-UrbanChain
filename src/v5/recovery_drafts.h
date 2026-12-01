@@ -17,6 +17,8 @@ struct DraftInfo {
     std::string name;
     long long updatedAt = 0;
     bool readable = false;
+    int stationCount = 0;
+    int lineCount = 0;
 };
 
 class RecoveryDrafts {

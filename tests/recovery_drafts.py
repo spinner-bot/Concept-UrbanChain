@@ -66,6 +66,7 @@ def verify(exe, root, baseline):
             print("5.9.1: killed editing process after confirmed rename; reopening returned original; no recovery data or listing.")
             return
         record, = listed["drafts"]
+        assert record["stationCount"] == 2 and record["lineCount"] == 1
         assert record["cityId"] == "city" and record["name"] == "两站测试线" and record["updatedAt"] > 0
         recovery = call("recoverDraft", key=record["key"], library=str(library), suffix="（恢复）")
         copy_id = recovery["cityId"]
@@ -164,6 +165,30 @@ def verify_faults(exe, root):
         assert list(library.glob("*/manifest.json")) == copies
         call("discardDraft", key=items["损坏"])
         assert call("listDrafts")["drafts"] == []
+    unrelated = drafts / ("draft-" + "0" * 32)
+    unrelated.mkdir()
+    (unrelated / "notes").write_bytes(b"external")
+    with session(exe, drafts) as (_, call):
+        assert call("listDrafts")["drafts"] == []
+        call("discardDraft", ok=False, key="0" * 32)
+    assert list(unrelated.iterdir()) == [unrelated / "notes"]
+    # A failed refresh must preserve the previous complete draft.
+    with session(exe, drafts) as (process, call):
+        call("newCity", name="最后可用草稿")
+        call("command", command=dict(op="addStation", name="已保护", x=0, y=0))
+        path, = drafts.glob("draft-*/city/network.cuc5n")
+        path.chmod(0o444)
+        try:
+            changed = call("command", command=dict(op="renameStation", index=0, value="写满时"))
+            assert changed["recoveryWarning"] and changed["document"]["stations"][0]["name"] == "写满时"
+            process.kill()
+            process.wait()
+        finally:
+            path.chmod(0o644)
+    with session(exe, drafts) as (_, call):
+        item, = call("listDrafts")["drafts"]
+        saved = call("recoverDraft", key=item["key"], library=str(library))
+        assert call("loadCity", path=str(library / saved["cityId"]))["document"]["stations"][0]["name"] == "已保护"
     # A regular file prevents creating the recovery root even under a privileged test runner.
     unavailable = root / "unavailable"
     unavailable.write_bytes(b"keep")

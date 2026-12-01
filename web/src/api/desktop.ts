@@ -111,8 +111,8 @@ export interface RouteLeg {
 export type RouteEndpoint = 'from' | 'to'
 
 export interface RouteOption {
-  departTime: number
-  arriveTime: number
+  departTime?: number
+  arriveTime?: number
   totalSec: number
   rideSec: number
   walkSec: number

@@ -121,10 +121,20 @@ function formatDuration(seconds: number): string {
 }
 
 function formatTime(seconds: number): string {
-  const total = Math.round(seconds) % 86400
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+  const minutes = Math.floor(seconds / 60)
+  const days = Math.floor(minutes / 1440)
+  const hh = String(Math.floor(minutes / 60) % 24).padStart(2, '0')
+  const mm = String(minutes % 60).padStart(2, '0')
+  return days ? t('{time}（+{n} 天）', { time: `${hh}:${mm}`, n: days }) : `${hh}:${mm}`
+}
+
+function hasTimeline(route: RouteOption): route is RouteOption & { departTime: number; arriveTime: number } {
+  return Number.isFinite(route.departTime) && Number.isFinite(route.arriveTime) && route.legs.length > 0
+}
+
+function firstWait(route: RouteOption & { departTime: number }): string {
+  const seconds = route.legs[0].boardTime - route.departTime
+  return seconds < 60 ? t('{n} 秒', { n: Math.round(seconds) }) : formatDuration(seconds)
 }
 
 function lineOf(index: number) {
@@ -233,11 +243,15 @@ function tagsFor(index: number): string[] {
           type="button"
           class="route-card"
           :class="{ active: activeIndex === item.index }"
+          :aria-pressed="activeIndex === item.index"
           @click="emit('selectRoute', item.index)"
         >
           <div class="route-top">
             <strong>{{ formatDuration(item.route.totalSec) }}</strong>
-            <span class="route-time">{{ t('出发') }} {{ formatTime(item.route.legs[0]?.boardTime ?? 0) }}</span>
+            <span v-if="hasTimeline(item.route)" class="route-time">
+              {{ t('出发') }} {{ formatTime(item.route.departTime) }} ·
+              {{ t('预计到达') }} {{ formatTime(item.route.arriveTime) }}
+            </span>
           </div>
           <div class="route-metrics">
             <span><TrainFront :size="11" /> {{ t('{n} 次换乘', { n: item.route.transfers }) }}</span>
@@ -247,6 +261,9 @@ function tagsFor(index: number): string[] {
             <span v-for="tag in tagsFor(item.index)" :key="tag">{{ tag }}</span>
           </div>
           <div class="leg-list">
+            <span v-if="activeIndex === item.index && hasTimeline(item.route)" class="first-wait">
+              {{ t('首段预计候车 {time}', { time: firstWait(item.route) }) }}
+            </span>
             <div v-for="(leg, legIndex) in item.route.legs" :key="legIndex" class="leg-row">
               <span
                 class="leg-line"
@@ -254,7 +271,11 @@ function tagsFor(index: number): string[] {
               >
                 {{ lineOf(leg.line)?.name ?? `L${leg.line + 1}` }}
               </span>
-              <span class="leg-stations">
+              <span v-if="activeIndex === item.index && hasTimeline(item.route)" class="leg-times">
+                <span><b>{{ formatTime(leg.boardTime) }}</b> {{ t('上车') }} · {{ stationName(leg.fromStation) }}</span>
+                <span><b>{{ formatTime(leg.alightTime) }}</b> {{ t('下车') }} · {{ stationName(leg.toStation) }}</span>
+              </span>
+              <span v-else class="leg-stations">
                 {{ stationName(leg.fromStation) }} → {{ stationName(leg.toStation) }}
               </span>
             </div>
@@ -525,6 +546,8 @@ function tagsFor(index: number): string[] {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .route-top strong {
@@ -578,6 +601,27 @@ function tagsFor(index: number): string[] {
   gap: 7px;
   font-size: 10px;
   color: var(--text-3);
+}
+
+.first-wait {
+  color: var(--text-2);
+  font-size: 11px;
+  margin: 3px 0;
+}
+
+.leg-times {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px 0;
+  color: var(--text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.leg-times b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .leg-line {

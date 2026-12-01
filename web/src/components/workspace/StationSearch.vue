@@ -8,6 +8,7 @@ const props = defineProps<{
   label: string
   station: StationMeta | null
   stations: StationMeta[]
+  stationLines: ReadonlyMap<string, string[]>
 }>()
 const emit = defineEmits<{ (event: 'select', id: string | null): void }>()
 
@@ -22,6 +23,23 @@ function normalized(value: string) {
 const indexed = computed(() => props.stations.map(station => ({
   station, name: normalized(station.name), id: normalized(station.id),
 })))
+const repeatedNames = computed(() => {
+  const seen = new Set<string>()
+  const repeated = new Set<string>()
+  for (const { name } of indexed.value) {
+    if (seen.has(name)) repeated.add(name)
+    seen.add(name)
+  }
+  return repeated
+})
+function stationDetail(station: StationMeta): string {
+  const lines = props.stationLines.get(station.id)
+  return station.id + ' · ' + (lines?.join(' · ') || t('无线路停靠'))
+}
+function needsDetail(station: StationMeta): boolean {
+  return repeatedNames.value.has(normalized(station.name)) ||
+    (!!query.value && normalized(station.id).startsWith(query.value))
+}
 const listbox = ref<HTMLElement>()
 
 const query = computed(() => normalized(draft.value))
@@ -98,7 +116,8 @@ function onBlur() {
       role="combobox"
       :value="station?.name ?? draft"
       :aria-label="label"
-      :placeholder="label"
+      :placeholder="t('站名或编号')"
+      :aria-describedby="station && repeatedNames.has(normalized(station.name)) ? id + '-detail' : undefined"
       aria-autocomplete="list"
       :aria-expanded="showMatches"
       :aria-controls="showMatches && matches.length ? listId : undefined"
@@ -109,6 +128,7 @@ function onBlur() {
       @blur="onBlur"
       @keydown="onKeydown"
     />
+    <p v-if="station && repeatedNames.has(normalized(station.name))" :id="id + '-detail'" class="selected-station-detail">{{ stationDetail(station) }}</p>
     <div v-if="showMatches" class="station-results">
       <div v-if="matches.length" ref="listbox" :id="listId" role="listbox" :aria-label="label">
         <button
@@ -122,7 +142,8 @@ function onBlur() {
           @pointerdown.prevent
           @click="choose(result)"
         >
-          {{ result.name }}
+          <span>{{ result.name }}</span>
+          <small v-if="needsDetail(result)">{{ stationDetail(result) }}</small>
         </button>
       </div>
       <p v-else role="status">{{ t('没有匹配的站点') }}</p>
@@ -165,6 +186,14 @@ function onBlur() {
   font-size: 12px;
 }
 .station-results p { margin: 0; }
+.selected-station-detail, .station-results button small {
+  display: block;
+  margin: 3px 0 0;
+  color: var(--text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.selected-station-detail { padding-inline: 2px; }
 .station-results button:hover, .station-results button[aria-selected='true'] {
   border-radius: 5px;
   color: var(--accent);

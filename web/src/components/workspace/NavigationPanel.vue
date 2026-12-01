@@ -79,6 +79,18 @@ const departure = computed(() => {
 
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+const stationLines = computed(() => {
+  const names = new Map<string, string[]>()
+  for (const line of lines.value) {
+    const stopIds = new Set(line.stops.map(stop => stop.id))
+    for (const id of stopIds) {
+      const previous = names.get(id)
+      if (previous) previous.push(line.name)
+      else names.set(id, [line.name])
+    }
+  }
+  return names
+})
 const scheduleLine = computed(() => lines.value.find(line => line.index === props.selectedLine))
 
 function selectServiceLine(event: Event) {
@@ -296,6 +308,7 @@ function tagsFor(index: number): string[] {
             :label="t(field.label)"
             :station="field.key === 'from' ? from : to"
             :stations="stations"
+            :station-lines="stationLines"
             @select="emit('setEndpoint', field.key, $event)"
           />
           <button

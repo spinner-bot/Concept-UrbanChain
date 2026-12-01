@@ -453,6 +453,8 @@ const english: Record<string, string> = {
   '折线草稿': 'Polyline draft · {n} points · double-click / right-click / Enter to finish · Backspace removes the last point',
   '多边形草稿': 'Polygon draft · {n} points · double-click / right-click / Enter to finish · Backspace removes the last point',
   交换起终点: 'Swap origin and destination',
+  站名或编号: 'Station name or ID',
+  无线路停靠: 'No lines serve this station',
   搜索起点: 'Search origin',
   搜索终点: 'Search destination',
   在地图上选起点: 'Pick origin on map',

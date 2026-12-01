@@ -15,11 +15,11 @@ bool CitySession::newCity(const std::string& id, const std::string& name) {
     return true;
 }
 
-void CitySession::adopt(Network network, const CityMeta& meta, int nearestX) {
+void CitySession::adopt(Network network, CityMeta meta, int nearestX) {
     editor_.resetNetwork(static_cast<Network&&>(network));
     auto& current = editor_.metadata();
-    current = meta;
-    current.nearestX = nearestX > 0 ? nearestX : defaultNearestX(meta.stationCount);
+    current = std::move(meta);
+    current.nearestX = nearestX > 0 ? nearestX : defaultNearestX(current.stationCount);
     current.stationCount = editor_.network().map().stationCount();
     current.lineCount = static_cast<int>(editor_.network().lines().size());
 }
@@ -126,10 +126,7 @@ Index CitySession::addStation(const std::string& name, double x, double y,
 }
 
 int CitySession::rebuildNearestEdges(int nearestX) {
-    const int value = nearestX > 0 ? nearestX : 1;
-    if (value != meta().nearestX) editor_.markDirty();
-    meta().nearestX = value;
-    return editor_.rebuildNearestEdges(value);
+    return editor_.rebuildNearestEdges(nearestX);
 }
 
 }  // namespace v5

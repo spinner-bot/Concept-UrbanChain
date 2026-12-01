@@ -643,7 +643,7 @@ bool Editor::setTransferTimes(const DynamicArray<TransferRecord>& records,
 }
 
 void Editor::pushUndo() {
-    undo_.push_back(network_);
+    undo_.push_back({network_, metadata_.nearestX});
 }
 
 void Editor::commitEdit() {
@@ -661,25 +661,20 @@ void Editor::rollbackUndo() {
     }
 }
 
-bool Editor::undo() {
-    if (undo_.empty()) {
-        return false;
-    }
-    redo_.push_back(static_cast<Network&&>(network_));
-    network_ = static_cast<Network&&>(undo_.back());
-    undo_.pop_back();
+bool Editor::restoreHistory(DynamicArray<HistoryEntry>& from, DynamicArray<HistoryEntry>& to) {
+    if (from.empty()) return false;
+    to.push_back(HistoryEntry{});
+    auto& previous = from.back();
+    to.back().network = std::move(network_);
+    to.back().nearestX = metadata_.nearestX;
+    network_ = std::move(previous.network);
+    metadata_.nearestX = previous.nearestX;
+    from.pop_back();
     return true;
 }
 
-bool Editor::redo() {
-    if (redo_.empty()) {
-        return false;
-    }
-    undo_.push_back(static_cast<Network&&>(network_));
-    network_ = static_cast<Network&&>(redo_.back());
-    redo_.pop_back();
-    return true;
-}
+bool Editor::undo() { return restoreHistory(undo_, redo_); }
+bool Editor::redo() { return restoreHistory(redo_, undo_); }
 
 void Editor::resolveJunctions(int element) {
     if (element < 0 ||
@@ -860,10 +855,20 @@ bool Editor::removeBackgroundVertex(int element, int vertex, std::string* error)
     return true;
 }
 
+void Editor::setNearestX(int value) {
+    value = std::max(1, value);
+    if (value == metadata_.nearestX) return;
+    pushUndo();
+    metadata_.nearestX = value;
+    commitEdit();
+}
+
 int Editor::rebuildNearestEdges(int nearestX) {
+    nearestX = std::max(1, nearestX);
     pushUndo();
     const int added = network_.map().connectNearestStations(nearestX);
-    if (added > 0) {
+    if (added > 0 || nearestX != metadata_.nearestX) {
+        metadata_.nearestX = nearestX;
         commitEdit();
     } else {
         rollbackUndo();

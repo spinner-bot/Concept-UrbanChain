@@ -79,6 +79,7 @@ public:
 
     // 按最近 X 站点重建近邻边（保留已有边），返回新增边数。
     int rebuildNearestEdges(int nearestX);
+    void setNearestX(int value);
 
     // 载入外部网络（v5 城市包）并清空撤销栈。
     void resetNetwork(Network network);
@@ -92,6 +93,11 @@ public:
     static constexpr double kDefaultSegmentRunSec = 120.0;
 
 private:
+    struct HistoryEntry {
+        Network network;
+        int nearestX = 1;
+    };
+    bool restoreHistory(DynamicArray<HistoryEntry>& from, DynamicArray<HistoryEntry>& to);
     bool checkStation(Index station, std::string* error) const;
     bool checkLine(int line, std::string* error) const;
     void pushUndo();
@@ -102,8 +108,8 @@ private:
 
     CityMeta metadata_;
     Network network_;
-    DynamicArray<Network> undo_;
-    DynamicArray<Network> redo_;
+    DynamicArray<HistoryEntry> undo_;
+    DynamicArray<HistoryEntry> redo_;
     // Undo and redo move the cursor. A successful branch can abandon the saved state.
     std::optional<std::size_t> savedPosition_ = 0;
 };

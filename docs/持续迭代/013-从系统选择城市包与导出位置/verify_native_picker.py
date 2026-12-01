@@ -43,6 +43,8 @@ def verify(binary, library, package, destination):
     original_hash = sha256(package.read_bytes()).hexdigest()
     with desktop_session(binary) as js:
         def click(css):
+            wait_for(lambda: js("const e=document.querySelector(arguments[0]);return !!e && !e.disabled",css),
+                     "Action did not become available: " + css)
             js("const b=document.querySelector(arguments[0]); if (!b || b.disabled) throw Error(arguments[0]); setTimeout(()=>b.click(),0)",css)
         def text(css):
             return js("return document.querySelector(arguments[0])?.textContent", css) or ""

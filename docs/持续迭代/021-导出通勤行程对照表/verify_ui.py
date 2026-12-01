@@ -17,8 +17,19 @@ from service_periods import make_line, period
 from commute_comparison import query
 
 TIMES = [('08:00:05',28805),('07:00',25200),('23:59:55',86395)]
-RENAMED = '北港, "东岸"'
+RENAMED = '北港,\n"东岸"'
 LINE = '复线, "支线"'
+
+
+def arrival_text(depart, elapsed):
+    days, millis = divmod(round((depart + elapsed)*1000),86400000)
+    hours, millis = divmod(millis,3600000)
+    minutes, millis = divmod(millis,60000)
+    seconds, fraction = divmod(millis,1000)
+    clock = f'{hours:02}:{minutes:02}:{seconds:02}'
+    if fraction:
+        clock += f'.{fraction:03}'
+    return clock + (f'（+{days} 天）' if days else '')
 
 
 def choose(page, field, name):
@@ -130,11 +141,12 @@ def check(browser, url, exe, temp, out):
             for prefix,side in [('基准',before[i]),('当前',predictions[i])]:
                 if side['status']=='available':
                     assert row[prefix+'状态']=='可达' and row[prefix+'线路']==' → '.join(side['lines'])
+                    assert row[prefix+'到达时刻']==arrival_text(queries[i]['departSec'],side['totalSec'])
                     for column,field in [('总用时（秒）','totalSec'),('候车（秒）','waitSec'),('换乘步行（秒）','walkSec'),('换乘次数','transfers')]:
                         assert float(row[prefix+column])==side[field]
                 else:
                     assert row[prefix+'状态']=={'originClosed':'起点未运营','stationMissing':'原车站已移除','destinationUnserved':'终点无线路'}[side['status']]
-                    assert row[prefix+'总用时（秒）']==row[prefix+'换乘次数']==row[prefix+'到达时刻']==''
+                    assert all(row[prefix+column]=='' for column in ('总用时（秒）','候车（秒）','换乘步行（秒）','换乘次数','到达时刻','线路'))
             assert row['变化']==dlg.locator('tbody').filter(has_text=clock if i!=3 else '待移站').locator('.trip-delta').first.inner_text()
         assert float(by_time['08:00:05']['用时差（当前减基准，秒）'])==-89.5
         assert '（+1 天）' in by_time['23:59:55']['基准到达时刻']

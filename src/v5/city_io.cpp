@@ -289,7 +289,8 @@ int buildNearestEdges(Map& map, int nearestX) { return map.connectNearestStation
 
 JsonValue headwayToJson(const DynamicArray<HeadwayPeriod>& periods) {
     JsonValue array = JsonValue::makeArray();
-    for (const auto& period : periods) {
+    for (std::size_t i = 0; i < periods.size(); ++i) {
+        const HeadwayPeriod& period = periods[i];
         JsonValue row = JsonValue::makeObject();
         row.set("start", JsonValue::makeNumber(period.startSec));
         row.set("end", JsonValue::makeNumber(period.endSec));

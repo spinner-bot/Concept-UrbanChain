@@ -648,7 +648,8 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
         }
         Line updated = session.network().lines()[static_cast<std::size_t>(line)];
         updated.ops().headway.clear();
-        for (const auto* row : rows->array) {
+        for (std::size_t i = 0; i < rows->array.size(); ++i) {
+            const JsonValue* row = rows->array[i];
             uc::HeadwayPeriod period{};
             if (!readSeconds(*row, "start", period.startSec) || !readSeconds(*row, "end", period.endSec) ||
                 !readSeconds(*row, "headway", period.headwaySec)) {

@@ -93,6 +93,17 @@ def check(exe, root):
         assert row['segmentRunSec'][0] == precise, (precise, row['segmentRunSec'])
         call('saveCity', path=city)
         assert call('loadCity',path=city)['document']['lines'][0]['segmentRunSec'][0] == precise
+        # A line under construction may have no sections yet.
+        incomplete = call('command', command=dict(op='addLine', name='在建线'))['document']['lines'][-1]
+        for count in (0, 1):
+            assert len(incomplete['stops']) == count and incomplete['segmentRunSec'] == []
+            values = dict(op='setLineTimes', line=incomplete['index'], expectedLine=incomplete,
+                          dwellSec=count, segmentRunSec=[])
+            reply = call('command', command=values)
+            assert reply['document']['lines'][-1]['dwellSec'] == count
+            if count == 0:
+                reply = call('command', command=dict(op='appendStop',line=incomplete['index'],station=0))
+                incomplete = reply['document']['lines'][-1]
         print('Two unequal sections, zero and fractional dwell/run values, six directional routes, inactive service, transfer and schedule preservation, atomic undo/redo, invalid inputs, stale station order/identity, legacy command and precise disk round-trip passed.')
 
 

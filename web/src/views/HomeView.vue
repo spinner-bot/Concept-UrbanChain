@@ -27,6 +27,7 @@ import {
   type LegacyFile,
   type PackageFile,
 } from '@/api/desktop'
+import RecoveryPanel from '@/components/RecoveryPanel.vue'
 import WindowControls from '@/components/WindowControls.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import { locale, t, toggleLocale } from '@/i18n'
@@ -213,7 +214,7 @@ onMounted(async () => {
         </div>
       </div>
       <div class="home-nav-actions">
-        <span class="version-pill">v5.9.1 · preview build</span>
+        <span class="version-pill">v5.10.0 · preview build</span>
         <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
         </button>
@@ -230,6 +231,7 @@ onMounted(async () => {
     </header>
 
     <main class="home-main">
+      <RecoveryPanel v-if="isDesktop()" @recovered="id => router.push(studioLocation(id))" />
       <section class="hero">
         <div class="hero-copy">
           <div class="eyebrow"><span /> TRANSIT STUDIO · 5</div>

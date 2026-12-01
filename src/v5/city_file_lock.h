@@ -35,7 +35,7 @@ public:
 #endif
     }
 
-    bool acquire(const std::filesystem::path& root, bool write) {
+    bool acquire(const std::filesystem::path& root, bool write, bool wait = true) {
         const auto path = root / cityLockName;
 #ifdef _WIN32
         handle_ = CreateFileW(path.c_str(), write ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ,
@@ -54,8 +54,12 @@ public:
             throw std::runtime_error("invalid city lock file");
         }
         OVERLAPPED position{};
-        if (!LockFileEx(handle_, write ? LOCKFILE_EXCLUSIVE_LOCK : 0, 0, 1, 0, &position)) {
-            throw std::system_error(GetLastError(), std::system_category(), "lock city");
+        DWORD flags = write ? LOCKFILE_EXCLUSIVE_LOCK : 0;
+        if (!wait) flags |= LOCKFILE_FAIL_IMMEDIATELY;
+        if (!LockFileEx(handle_, flags, 0, 1, 0, &position)) {
+            const DWORD code = GetLastError();
+            if (!wait && code == ERROR_LOCK_VIOLATION) return false;
+            throw std::system_error(code, std::system_category(), "lock city");
         }
 #else
         fd_ = open(path.c_str(), (write ? O_RDWR | O_CREAT : O_RDONLY) |
@@ -67,7 +71,9 @@ public:
         struct stat st{};
         if (fstat(fd_, &st) < 0) throw std::system_error(errno, std::generic_category(), "inspect city lock");
         if (!S_ISREG(st.st_mode)) throw std::runtime_error("invalid city lock file");
-        while (flock(fd_, write ? LOCK_EX : LOCK_SH) < 0) {
+        const int mode = (write ? LOCK_EX : LOCK_SH) | (wait ? 0 : LOCK_NB);
+        while (flock(fd_, mode) < 0) {
+            if (!wait && (errno == EWOULDBLOCK || errno == EAGAIN)) return false;
             if (errno != EINTR) throw std::system_error(errno, std::generic_category(), "lock city");
         }
 #endif

@@ -23,6 +23,7 @@ public:
 
     bool isDirty() const { return dirty_; }
     void markClean() { dirty_ = false; }
+    void markDirty() { dirty_ = true; }
     bool validate(std::string* error) const;
 
     // 站点

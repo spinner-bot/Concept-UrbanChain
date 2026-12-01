@@ -69,6 +69,7 @@ type StaticCityScene = SceneSnapshot & Pick<SidecarResponse, 'state' | 'document
 const route = useRoute()
 const { theme, toggleTheme } = useTheme()
 const desktop = isDesktop()
+const sessionLost = ref(false)
 
 const { dirty, pendingEdits, leaveReason, setDirty, registerSaveHandler } = useSessionGuard()
 const canvasRef = ref<InstanceType<typeof MapCanvas> | null>(null)
@@ -85,7 +86,7 @@ const draftPresetId = ref<string | null>(null)
 const lineStops = ref<number[]>([])
 const loading = ref(true)
 const exporting = ref(false)
-const canExport = computed(() => desktop && !!state.value && !loading.value && !exporting.value)
+const canExport = computed(() => desktop && !sessionLost.value && !!state.value && !loading.value && !exporting.value)
 const busy = ref(false)
 const planOpen = ref(false)
 const planRunning = ref(false)
@@ -93,6 +94,7 @@ const proposal = ref<{ id: string; comparison: PlanComparison; metrics: PlanMetr
 const planError = ref('')
 let planGeneration = 0
 const errorMessage = ref('')
+const recoveryWarning = ref('')
 const statusText = ref('')
 let disposed = false
 let closeRequested = false
@@ -124,7 +126,7 @@ let previewInFlight = false
 let previewQueued = false
 
 const activePreset = computed(() => findPreset(activeToolId.value) ?? toolPresets[0])
-const canEdit = computed(() => desktop && mode.value !== 'preview')
+const canEdit = computed(() => desktop && !sessionLost.value && mode.value !== 'preview')
 
 const mapTool = computed(() => {
   if (mode.value === 'preview') return 'select'
@@ -231,10 +233,13 @@ const modeLabel = computed(() => {
 
 function applyResponse(response: SidecarResponse, fit = false): boolean {
   if (!response.ok) {
-    errorMessage.value = response.error ?? '操作失败'
+    if (response.error === 'workspace session ended') sessionLost.value = true
+    errorMessage.value = response.error === 'workspace session ended'
+      ? t('编辑进程已退出，请返回城市库查看恢复草稿。') : response.error ?? t('操作失败')
     statusText.value = errorMessage.value
     return false
   }
+  if (response.recoveryWarning !== undefined) recoveryWarning.value = response.recoveryWarning
   if (response.scene) scene.value = response.scene
   if (response.document) document.value = response.document
   if (response.state) {
@@ -309,7 +314,7 @@ async function run(
   name: string,
   fields: Record<string, unknown> = {},
 ): Promise<SidecarResponse | null> {
-  if (!desktop) return null
+  if (!desktop || sessionLost.value) return null
   const finishEdit = beginEdit()
   try {
     const response = await sendCommand(name, fields)
@@ -425,7 +430,7 @@ async function exportPackage(destination: 'city' | 'choose' = 'city') {
 }
 
 async function saveDocument() {
-  if (!desktop || loading.value || !state.value) return false
+  if (!desktop || sessionLost.value || loading.value || !state.value) return false
   if (pendingEdits.value) await waitForPendingEdits()
   if (disposed) return false
   try {
@@ -1107,7 +1112,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 watch(
-  () => state.value?.dirty ?? false,
+  () => !sessionLost.value && (state.value?.dirty ?? false),
   (value) => setDirty(value),
   { immediate: true, flush: 'sync' },
 )
@@ -1205,7 +1210,7 @@ onBeforeUnmount(() => {
         <button class="icon-button" type="button" :title="t('重做') + ' (Ctrl+Shift+Z)'" :disabled="!state?.canRedo" @click="changeHistory('redo')">
           <Redo2 :size="15" />
         </button>
-        <button class="save-button" type="button" :disabled="!desktop" @click="saveDocument">
+        <button class="save-button" type="button" :disabled="!desktop || sessionLost" @click="saveDocument">
           <Save :size="14" />
           {{ t('保存') }}
         </button>
@@ -1278,7 +1283,11 @@ onBeforeUnmount(() => {
 
       <div v-if="scene" class="stage-badge">
         <i />
-        {{ statusText || `${t(modeLabel)} · ${desktop ? 'C++' : t('只读预览')}` }}
+        <template v-if="sessionLost">
+          {{ t('编辑进程已退出，请返回城市库查看恢复草稿。') }}
+          <RouterLink class="recover-home" to="/">{{ t('返回城市库') }}</RouterLink>
+        </template>
+        <template v-else>{{ statusText || `${t(modeLabel)} · ${desktop ? 'C++' : t('只读预览')}` }}</template>
       </div>
 
       <div v-if="previewScene" class="preview-banner">
@@ -1362,8 +1371,11 @@ onBeforeUnmount(() => {
       <span>{{ t(modeLabel) }}</span>
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
-      <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.9.1</b>
+      <span v-if="recoveryWarning" class="recovery-warning" role="alert" :title="recoveryWarning">
+        {{ t('恢复草稿未能更新，请手动保存。') }}
+      </span>
+      <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
+      <b>v5.10.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
@@ -1387,6 +1399,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.recovery-warning { color: var(--amber); }
+.stage-badge:has(.recover-home) { pointer-events: auto; }
+.recover-home { color: var(--accent); text-decoration: underline; }
 .studio-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;

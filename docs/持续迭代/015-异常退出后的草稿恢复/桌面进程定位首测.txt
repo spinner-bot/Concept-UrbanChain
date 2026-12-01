@@ -1,0 +1,38 @@
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=1915449 comm="/work/UrbanChain-drafts/desktop " label="unconfined")
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=1915488 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=1915504 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=1915488 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:1915549): WARNING **: 19:13:40.903: error: Could not connect: No such file or directory
+
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:1915488): WARNING **: 19:13:40.919: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][92632.856867] pw.context   | [       context.c:  115 try_load_conf()] 0x563590134d90: can't load config client.conf: No such file or directory
+[E][92632.856894] pw.context   | [       context.c:  282 pw_context_new()] 0x563590134d90: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:1915488): WARNING **: 19:13:40.931: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[1915405]: [session uid=1000 pid=1915405] Successfully activated service 'org.freedesktop.portal.Desktop'
+command: search
+command: getwindowpid
+command: key
+command: search
+command: getwindowpid
+Traceback (most recent call last):
+  File "/work/UrbanChain-drafts/verify_native.py", line 142, in <module>
+    verify(binary.resolve(), library.resolve(), output)
+  File "/work/UrbanChain-drafts/verify_native.py", line 112, in verify
+    os.kill(core_pid(host_pid(binary), binary.parent / "build/uc_sidecar"), signal.SIGKILL)
+  File "/work/UrbanChain-drafts/verify_native.py", line 31, in core_pid
+    matches = [pid for pid in children if Path(f"/proc/{pid}/exe").resolve() == core]
+  File "/work/UrbanChain-drafts/verify_native.py", line 31, in <listcomp>
+    matches = [pid for pid in children if Path(f"/proc/{pid}/exe").resolve() == core]
+  File "/usr/lib/python3.10/pathlib.py", line 1077, in resolve
+    s = self._accessor.realpath(self, strict=strict)
+  File "/usr/lib/python3.10/posixpath.py", line 393, in realpath
+    path, ok = _joinrealpath(filename[:0], filename, strict, {})
+  File "/usr/lib/python3.10/posixpath.py", line 453, in _joinrealpath
+    path, ok = _joinrealpath(path, os.readlink(newpath), strict, seen)
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/1916356/exe'

@@ -1,0 +1,25 @@
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=1940151 comm="/work/UrbanChain-drafts/desktop " label="unconfined")
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=1940161 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=1940167 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=1940161 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:1940182): WARNING **: 19:23:46.545: error: Could not connect: No such file or directory
+
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:1940161): WARNING **: 19:23:46.564: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][93238.507351] pw.context   | [       context.c:  115 try_load_conf()] 0x55bd57c27d90: can't load config client.conf: No such file or directory
+[E][93238.507372] pw.context   | [       context.c:  282 pw_context_new()] 0x55bd57c27d90: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:1940161): WARNING **: 19:23:46.573: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[1940137]: [session uid=1000 pid=1940137] Successfully activated service 'org.freedesktop.portal.Desktop'
+command: search
+command: getwindowpid
+command: key
+command: search
+command: getwindowpid
+With an unavailable recovery root, the workbench reported the failed checkpoint and manual save persisted the independent copy.
+Real Tauri host SIGKILL, fresh desktop recovery into independent city, cancel and discard, keyboard focus and English controls passed.
+Killed only the real editing core; the first save reported the loss and all four source hashes survived. The recovery link surfaced its draft and explicit discard cleared it.

@@ -1,0 +1,2 @@
+normal: 223 stations, 30 lines; 30 acknowledged edits after 5 warmups; median 100.66 ms, p95 114.38 ms; local filesystem.
+drafts: 223 stations, 30 lines; 30 acknowledged edits after 5 warmups; median 118.86 ms, p95 159.00 ms; local filesystem.

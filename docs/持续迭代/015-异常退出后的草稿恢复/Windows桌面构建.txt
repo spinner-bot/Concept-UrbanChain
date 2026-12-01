@@ -1,0 +1,4 @@
+   Compiling concept-urbanchain-desktop v5.10.0 (/work/UrbanChain-drafts/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 6.10s
+/data/Users/sqs/urbanchain-iterations-build/desktop-permissions/jammy-root/work/target/x86_64-pc-windows-gnu/debug/concept-urbanchain-desktop.exe: PE32+ executable (console) x86-64 (stripped to external PDB), for MS Windows
+ae7cf17df46dfdba09a32b7cd28a7a510e51ec4583e2b95d68591b60d6d6ca78  /data/Users/sqs/urbanchain-iterations-build/desktop-permissions/jammy-root/work/target/x86_64-pc-windows-gnu/debug/concept-urbanchain-desktop.exe

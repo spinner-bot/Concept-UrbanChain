@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use tauri::Manager;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -45,8 +46,8 @@ struct Sidecar {
     stdout: BufReader<ChildStdout>,
 }
 
-#[derive(Default)]
 struct AppState {
+    draft_directory: PathBuf,
     sidecar: Mutex<Option<Sidecar>>,
     preview_sidecar: Mutex<Option<Sidecar>>,
 }
@@ -63,10 +64,15 @@ impl Drop for AppState {
     }
 }
 
-fn spawn_sidecar(low_priority: bool) -> Result<Sidecar, String> {
+fn spawn_sidecar(low_priority: bool, drafts: Option<&Path>) -> Result<Sidecar, String> {
     let executable = find_sidecar()?;
     let root = project_root();
     let mut command = Command::new(executable);
+    if let Some(directory) = drafts {
+        command.env("UC_DRAFT_DIRECTORY", directory);
+    } else {
+        command.env_remove("UC_DRAFT_DIRECTORY");
+    }
     command
         .current_dir(&root)
         .stdin(Stdio::piped())
@@ -127,14 +133,16 @@ fn send_payload(state: &AppState, payload: &str) -> Result<String, String> {
         .lock()
         .map_err(|_| "sidecar state is poisoned".to_string())?;
     if guard.is_none() {
-        *guard = Some(spawn_sidecar(false)?);
+        *guard = Some(spawn_sidecar(false, Some(&state.draft_directory))?);
     }
     let sidecar = guard.as_mut().ok_or("sidecar unavailable")?;
-    let result = exchange(sidecar, payload);
-    if result.is_err() {
-        *guard = None;
+    match exchange(sidecar, payload) {
+        Ok(line) => Ok(line),
+        Err(reason) => {
+            *guard = None;
+            Err(format!("workspace session ended: {reason}"))
+        }
     }
-    result
 }
 
 #[tauri::command]
@@ -185,7 +193,7 @@ async fn preview_plan(
         .lock()
         .map_err(|_| "preview sidecar state is poisoned".to_string())?;
     if guard.is_none() {
-        *guard = Some(spawn_sidecar(true)?);
+        *guard = Some(spawn_sidecar(true, None)?);
     }
     let sidecar = guard.as_mut().ok_or("preview sidecar unavailable")?;
     let load_payload = serde_json::json!({
@@ -444,7 +452,14 @@ async fn list_legacy_files() -> Result<Vec<LegacyFile>, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .manage(AppState::default())
+        .setup(|app| {
+            app.manage(AppState {
+                draft_directory: app.path().app_local_data_dir()?.join("recovery"),
+                sidecar: Mutex::new(None),
+                preview_sidecar: Mutex::new(None),
+            });
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             uc_request,
             uc_restart,

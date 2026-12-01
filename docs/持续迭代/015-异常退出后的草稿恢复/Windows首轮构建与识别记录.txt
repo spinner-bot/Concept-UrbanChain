@@ -1,0 +1,3 @@
+   Compiling concept-urbanchain-desktop v5.10.0 (/work/UrbanChain-drafts/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 8.40s
+/bin/bash: line 1: file: command not found

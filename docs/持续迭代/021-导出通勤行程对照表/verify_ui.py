@@ -79,6 +79,7 @@ def check(browser, url, exe, temp, out):
         inspect.click()
         expect(export).to_be_disabled()
         page.keyboard.press('Escape')
+        expect(inspect).to_be_focused()
         choose(page,'#nav-from','东站')
         choose(page,'#nav-to','西站')
         for i,(value,_) in enumerate(TIMES,1):
@@ -154,6 +155,7 @@ def check(browser, url, exe, temp, out):
         (out/'通勤评审样表.csv').write_bytes(raw)
         dlg.screenshot(path=str(out/'通勤对照导出.png'))
         page.keyboard.press('Escape')
+        expect(inspect).to_be_focused()
         page.locator('.locale-toggle').click()
         page.set_viewport_size({'width':600,'height':800})
         inspect.click()

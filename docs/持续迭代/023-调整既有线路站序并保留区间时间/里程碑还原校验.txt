@@ -1,0 +1,9 @@
+/data/Users/sqs/urbanchain-backups/.restore-v5.18.0-FcIzox/v5.18.0.bundle is okay
+The bundle contains these 2 refs:
+4d8d115259943ac6fcda7266a00c81d14d863c19 refs/heads/main
+4e618cae8b0eccbe9a145f94c0eab76474a9315f refs/tags/v5.18.0
+The bundle records a complete history.
+4d8d115259943ac6fcda7266a00c81d14d863c19 026091f419ae71e73bf3123b52ed05a7ca8cad67 147d0ed67c9e37f505df26d4b2532a57364bc040
+Codex (sqs_A100) <langxibielangle@qq.com>
+版本记录校验通过：current=5.18.0, versions=25, historyStart=5.0.0
+530d87a033ff546a1e5bce3d478643c8dd53206cc882d39a8a74e793ac7e9e7e  /data/Users/sqs/urbanchain-backups/v5.18.0.bundle

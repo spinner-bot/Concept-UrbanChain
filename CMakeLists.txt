@@ -44,6 +44,7 @@ add_library(uc_v5 STATIC
     src/v5/recovery_drafts.cpp
     src/v5/city_package.cpp
     src/v5/aes.cpp
+    src/v5/export_file.cpp
     src/v5/package.cpp
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)

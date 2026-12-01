@@ -1,0 +1,17 @@
+127.0.0.1 - - [02/Dec/2026 04:14:51] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:51] "GET /assets/index-CQznSu8P.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:51] "GET /assets/index-BT_7NyXc.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:51] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:51] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:51] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 04:14:51] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 04:14:52] "GET /assets/StudioView-DBLheX-G.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:52] "GET /assets/StudioView-CkP3wDXR.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:53] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:53] "GET /assets/index-CQznSu8P.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:53] "GET /assets/index-BT_7NyXc.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:53] "GET /cities.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:53] "GET /assets/StudioView-DBLheX-G.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:53] "GET /assets/StudioView-CkP3wDXR.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 04:14:53] "GET /cities/hetin-landu.json HTTP/1.1" 200 -
+Keyboard open, cancel and focus return, independent English command-palette save-as, 1000px window controls, verified external output, and read-only browser handling passed.

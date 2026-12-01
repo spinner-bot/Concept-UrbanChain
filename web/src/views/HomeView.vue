@@ -16,6 +16,8 @@ import {
 import { useTheme } from '@/composables/useTheme'
 import { lastOpenedCity, listCities, type CityInfo } from '@/api/cities'
 import {
+  activeLibrary,
+  chooseLibraryDirectory,
   choosePackagePath,
   cityRoot,
   importToLibrary,
@@ -23,6 +25,7 @@ import {
   listCities as listDesktopCities,
   listLegacyFiles,
   listPackageFiles,
+  selectLibrary,
   type ImportSource,
   type LegacyFile,
   type PackageFile,
@@ -38,6 +41,13 @@ const cities = ref<CityInfo[]>([])
 const scanning = ref(true)
 const libraryPath = ref('')
 const libraryError = ref('')
+const selectionError = ref('')
+const defaultPath = ref('')
+const switching = ref(false)
+const recovering = ref(false)
+const libraryButton = ref<HTMLButtonElement | null>(null)
+const canWrite = computed(() => !scanning.value && !switching.value && !libraryError.value)
+const changeDisabled = computed(() => scanning.value || switching.value || recovering.value || importOpen.value)
 const importOpen = ref(false)
 const importDialog = ref<HTMLDialogElement | null>(null)
 const importing = ref('')
@@ -70,8 +80,8 @@ function clearSearch() {
   searchInput.value?.focus()
 }
 
-const lastCityId = lastOpenedCity()
-const recentCity = computed(() => cities.value.find(city => city.id === lastCityId))
+const lastCityId = ref<string | null>(null)
+const recentCity = computed(() => cities.value.find(city => city.id === lastCityId.value))
 const recentHasNamesake = computed(() => recentCity.value &&
   cities.value.some(city => city.id !== recentCity.value?.id && city.name === recentCity.value?.name))
 const featuredCity = computed(() => recentCity.value ?? cities.value[0])
@@ -103,16 +113,50 @@ async function refreshCities() {
   libraryError.value = ''
   try {
     if (isDesktop()) {
-      cities.value = mergeCatalog(await listDesktopCities())
-      libraryPath.value = await cityRoot().catch(() => '')
+      const library = await activeLibrary()
+      defaultPath.value = library.defaultPath
+      libraryPath.value = library.path
+      cities.value = mergeCatalog(await listDesktopCities(library.path === library.defaultPath ? undefined : library.path))
+      lastCityId.value = lastOpenedCity(library.path)
     } else {
       cities.value = await listCities()
+      lastCityId.value = lastOpenedCity()
     }
   } catch (error) {
     cities.value = []
     libraryError.value = error instanceof Error ? error.message : String(error)
   } finally {
     scanning.value = false
+  }
+}
+
+async function changeLibrary(useDefault = false) {
+  if (changeDisabled.value) return
+  const trigger = document.activeElement
+  switching.value = true
+  selectionError.value = ''
+  try {
+    const library = await activeLibrary()
+    const path = useDefault ? library.defaultPath : await chooseLibraryDirectory(library.path)
+    if (!path || disposed) return
+    const catalog = await listDesktopCities(path === library.defaultPath ? undefined : path)
+    if (disposed) return
+    selectLibrary({ defaultPath: library.defaultPath, path })
+    libraryPath.value = path
+    defaultPath.value = library.defaultPath
+    cities.value = mergeCatalog(catalog)
+    lastCityId.value = lastOpenedCity(path)
+    libraryError.value = ''
+    search.value = ''
+  } catch (error) {
+    selectionError.value = t(error instanceof Error ? error.message : String(error))
+  } finally {
+    switching.value = false
+    await nextTick()
+    if (!disposed) {
+      const button = trigger instanceof HTMLButtonElement && trigger.isConnected ? trigger : libraryButton.value
+      button?.focus()
+    }
   }
 }
 
@@ -132,8 +176,8 @@ async function openImport() {
     return
   }
   try {
-    packages.value = await listPackageFiles()
-    legacyFiles.value = await listLegacyFiles()
+    packages.value = await listPackageFiles(libraryPath.value)
+    legacyFiles.value = await listLegacyFiles(libraryPath.value)
   } catch (error) {
     importError.value = error instanceof Error ? error.message : String(error)
   }
@@ -166,7 +210,7 @@ async function runImport(file: ImportSource) {
   importing.value = 'mapPath' in file ? file.mapPath : file.path
   importError.value = ''
   try {
-    const response = await importToLibrary(file, await cityRoot())
+    const response = await importToLibrary(file, await cityRoot(libraryPath.value))
     const id = response.state?.meta.id
     if (!response.ok || !id) {
       importError.value = response.error?.startsWith('unknown request type')
@@ -199,7 +243,7 @@ onMounted(refreshCities)
         </div>
       </div>
       <div class="home-nav-actions">
-        <span class="version-pill">v5.13.0</span>
+        <span class="version-pill">v5.14.0</span>
         <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
         </button>
@@ -216,7 +260,7 @@ onMounted(refreshCities)
     </header>
 
     <main class="home-main">
-      <RecoveryPanel v-if="isDesktop()" @recovered="id => router.push(studioLocation(id))" />
+      <RecoveryPanel v-if="isDesktop()" :library="libraryPath" :can-restore="canWrite" @busy="recovering = $event" @recovered="id => router.push(studioLocation(id))" />
       <section class="hero">
         <div class="hero-copy">
           <div class="eyebrow"><span /> TRANSIT STUDIO · 5</div>
@@ -224,7 +268,7 @@ onMounted(refreshCities)
           <h1 v-else>Let the network<br /><em>grow from the city.</em></h1>
           <p>{{ t('开始创作副标题') }}</p>
           <div class="hero-actions">
-            <RouterLink class="primary-action" :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'">
+            <RouterLink v-if="!isDesktop() || canWrite" class="primary-action" :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'">
               <Plus :size="16" />
               {{ t('开始创作') }}
             </RouterLink>
@@ -303,16 +347,22 @@ onMounted(refreshCities)
                 <X :size="14" />
               </button>
             </div>
-            <button class="ghost-action" type="button" @click="openImport">
+            <button class="ghost-action" type="button" :disabled="isDesktop() && !canWrite" @click="openImport">
               <Upload :size="15" />
               {{ t('导入城市包') }}
             </button>
+            <button v-if="isDesktop()" ref="libraryButton" class="ghost-action select-library" type="button" :disabled="changeDisabled" @click="changeLibrary()">
+              <FolderOpen :size="15" aria-hidden="true" /> {{ t('选择城市库…') }}
+            </button>
+            <button v-if="libraryPath && libraryPath !== defaultPath" class="ghost-action default-library" type="button"
+              :disabled="changeDisabled" @click="changeLibrary(true)">{{ t('使用默认库') }}</button>
           </div>
         </div>
 
+        <p v-if="selectionError" class="library-no-results" role="alert">{{ selectionError }}</p>
         <div v-if="libraryError" class="library-no-results" role="alert">
           <p>{{ t('城市库读取失败') }} · {{ libraryError }}</p>
-          <button type="button" class="ghost-action" @click="refreshCities">{{ t('重试') }}</button>
+          <button type="button" class="ghost-action" :disabled="changeDisabled" @click="refreshCities">{{ t('重试') }}</button>
         </div>
         <p v-else-if="!scanning && !cities.length && !terms.length" class="library-no-results">{{ t('城市库为空，可新建城市或导入城市包。') }}</p>
         <div v-else-if="!scanning && terms.length && !visibleCities.length" class="library-no-results">
@@ -351,7 +401,7 @@ onMounted(refreshCities)
           </RouterLink>
 
           <RouterLink
-            v-if="!terms.length"
+            v-if="!terms.length && (!isDesktop() || canWrite)"
             class="city-card empty"
             :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'"
           >

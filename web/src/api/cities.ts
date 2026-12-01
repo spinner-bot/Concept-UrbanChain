@@ -20,20 +20,22 @@ export async function findCity(id: string): Promise<CityInfo | null> {
   return cities.find((city) => city.id === id) ?? null
 }
 
-const lastCityKey = 'uc-last-opened-city'
+function lastCityKey(library?: string) {
+  return library ? 'uc-last-opened-city:' + library : 'uc-last-opened-city'
+}
 
-export function lastOpenedCity(): string | null {
+export function lastOpenedCity(library?: string): string | null {
   try {
-    return localStorage.getItem(lastCityKey)
+    return localStorage.getItem(lastCityKey(library))
   } catch {
     return null
   }
 }
 
-export function rememberOpenedCity(id: string) {
+export function rememberOpenedCity(id: string, library?: string) {
   if (!id) return
   try {
-    localStorage.setItem(lastCityKey, id)
+    localStorage.setItem(lastCityKey(library), id)
   } catch {
     // 工作台在浏览器禁用本地存储时也应能打开和保存项目。
   }

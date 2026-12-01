@@ -28,6 +28,7 @@ import type { DraftShape } from '@/components/MapCanvas.vue'
 import { useTheme } from '@/composables/useTheme'
 import { findCity, rememberOpenedCity } from '@/api/cities'
 import {
+  activeLibrary,
   cityRoot,
   choosePackagePath,
   exportCuc5,
@@ -100,10 +101,10 @@ let disposed = false
 let closeRequested = false
 let unlistenClose: (() => void) | null = null
 const cityPath = ref('')
-const unsavedLibrary = ref('')
+const workspaceLibrary = ref('')
 const documentRevision = ref(0)
-const comparisonScope = computed(() => (cityPath.value || (unsavedLibrary.value && cityId.value
-  ? unsavedLibrary.value + '/' + cityId.value : '')).replaceAll('\\', '/'))
+const comparisonScope = computed(() => (cityPath.value || (workspaceLibrary.value && cityId.value
+  ? workspaceLibrary.value + '/' + cityId.value : '')).replaceAll('\\', '/'))
 const cityId = ref('')
 const cityName = ref('尚未载入城市')
 const zoom = ref(1)
@@ -361,9 +362,8 @@ async function bootstrap() {
       return
     }
 
-    if (route.query.new === '1' || !route.query.city) {
-      void cityRoot().then(path => { if (!disposed) unsavedLibrary.value = path }).catch(() => {})
-    }
+    const library = await activeLibrary()
+    workspaceLibrary.value = await cityRoot(library.path === library.defaultPath ? undefined : library.path)
     const wantsNew = route.query.new === '1'
     if (wantsNew) {
       const id = `city-${Date.now().toString(36)}`
@@ -387,7 +387,7 @@ async function bootstrap() {
       statusText.value = `${t('空白城市')} · ${t('选择工具开始绘制')}`
       return
     }
-    const cities = await listCities()
+    const cities = await listCities(workspaceLibrary.value)
     const found = cities.find((city) => city.id === wanted)
     if (!found) throw new Error(`城市不存在：${wanted}`)
     cityPath.value = found.path
@@ -395,7 +395,7 @@ async function bootstrap() {
     cityName.value = found.name
     const response = await loadCity(found.path)
     if (!applyResponse(response, true)) return
-    if (!disposed) rememberOpenedCity(found.id)
+    if (!disposed) rememberOpenedCity(found.id, workspaceLibrary.value)
     const requestedMode = route.query.mode
     mode.value =
       requestedMode === 'create' || requestedMode === 'plan' ? requestedMode : 'preview'
@@ -441,16 +441,16 @@ async function saveDocument() {
   if (pendingEdits.value) await waitForPendingEdits()
   if (disposed) return false
   try {
+    const root = await cityRoot(workspaceLibrary.value)
     let path = cityPath.value
     if (!path) {
-      const root = await cityRoot()
       const id = state.value?.meta.id || cityId.value || 'untitled'
       path = `${root}/${id}`
     }
     const response = await saveCity(path)
     if (applyResponse(response)) {
       cityPath.value = path
-      if (!disposed) rememberOpenedCity(response.state?.meta.id || cityId.value)
+      if (!disposed) rememberOpenedCity(response.state?.meta.id || cityId.value, workspaceLibrary.value)
       statusText.value = `${t('已保存到')} ${path}`
       return true
     }
@@ -1389,7 +1389,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.13.0</b>
+      <b>v5.14.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

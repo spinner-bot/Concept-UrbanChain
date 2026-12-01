@@ -1,0 +1,21 @@
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2246871 comm="/work/UrbanChain-reach/unpacked-final/Concept-Urba" label="unconfined")
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2246918 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2246924 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2246918 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2246939): WARNING **: 21:21:55.628: error: Could not connect: No such file or directory
+
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2246918): WARNING **: 21:21:55.645: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][00327.687117] pw.context   | [       context.c:  115 try_load_conf()] 0x564ed0e6d190: can't load config client.conf: No such file or directory
+[E][00327.687158] pw.context   | [       context.c:  282 pw_context_new()] 0x564ed0e6d190: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2246918): WARNING **: 21:21:55.655: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2246855]: [session uid=1000 pid=2246855] Successfully activated service 'org.freedesktop.portal.Desktop'
+command: key
+command: search
+command: windowsize
+Two real desktop launches: saw both named original sections, cancelled, applied zero and fractional seconds, preserved selection on undo/redo, confirmed seven to four minutes in navigation and a 171-second gain against the pinned baseline. Saved and reopened exact durations, checked keyboard return and English at the 1000px desktop minimum.

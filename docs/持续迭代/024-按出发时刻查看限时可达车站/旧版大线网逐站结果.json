@@ -1,0 +1,1342 @@
+{
+  "city": "hetin-landu",
+  "originId": "h08",
+  "originName": "花坞路",
+  "departureSeconds": 28800,
+  "stations": 223,
+  "lines": 30,
+  "destinations": [
+    {
+      "id": "h01",
+      "name": "钟鼓楼",
+      "seconds": 464,
+      "transfers": 0
+    },
+    {
+      "id": "h02",
+      "name": "鹤汀站",
+      "seconds": 406,
+      "transfers": 0
+    },
+    {
+      "id": "h03",
+      "name": "兰津广场",
+      "seconds": 1001,
+      "transfers": 1
+    },
+    {
+      "id": "h04",
+      "name": "兰都东站",
+      "seconds": 1385,
+      "transfers": 1
+    },
+    {
+      "id": "h05",
+      "name": "镜浦金融城",
+      "seconds": 1785.5,
+      "transfers": 1
+    },
+    {
+      "id": "h06",
+      "name": "北门里",
+      "seconds": 1028,
+      "transfers": 1
+    },
+    {
+      "id": "h07",
+      "name": "兰桥客运站",
+      "seconds": 1117,
+      "transfers": 1
+    },
+    {
+      "id": "h09",
+      "name": "鹤汀南站",
+      "seconds": 756,
+      "transfers": 0
+    },
+    {
+      "id": "h10",
+      "name": "南湖公园",
+      "seconds": 1062,
+      "transfers": 0
+    },
+    {
+      "id": "h11",
+      "name": "云汀大学城",
+      "seconds": 933,
+      "transfers": 0
+    },
+    {
+      "id": "h12",
+      "name": "秀川大道",
+      "seconds": 1270,
+      "transfers": 1
+    },
+    {
+      "id": "h13",
+      "name": "兰洲北岸",
+      "seconds": 1425,
+      "transfers": 1
+    },
+    {
+      "id": "h14",
+      "name": "临空新城",
+      "seconds": 1631,
+      "transfers": 0
+    },
+    {
+      "id": "h15",
+      "name": "潮港广场",
+      "seconds": 1766,
+      "transfers": 0
+    },
+    {
+      "id": "h16",
+      "name": "锦岚城站",
+      "seconds": 1336,
+      "transfers": 1
+    },
+    {
+      "id": "h17",
+      "name": "西岭客运站",
+      "seconds": 988,
+      "transfers": 1
+    },
+    {
+      "id": "h18",
+      "name": "北辰站",
+      "seconds": 1330.5,
+      "transfers": 1
+    },
+    {
+      "id": "h19",
+      "name": "杏林产业园",
+      "seconds": 1652,
+      "transfers": 2
+    },
+    {
+      "id": "h20",
+      "name": "白鹭科创园",
+      "seconds": 1672,
+      "transfers": 1
+    },
+    {
+      "id": "h21",
+      "name": "银滩路",
+      "seconds": 1900,
+      "transfers": 0
+    },
+    {
+      "id": "h22",
+      "name": "兰屿码头",
+      "seconds": 1277,
+      "transfers": 0
+    },
+    {
+      "id": "h23",
+      "name": "双桥里",
+      "seconds": 426,
+      "transfers": 0
+    },
+    {
+      "id": "h24",
+      "name": "纸坊街",
+      "seconds": 839,
+      "transfers": 1
+    },
+    {
+      "id": "h25",
+      "name": "云棠路",
+      "seconds": 730,
+      "transfers": 0
+    },
+    {
+      "id": "h26",
+      "name": "汇澜会展中心",
+      "seconds": 1953,
+      "transfers": 2
+    },
+    {
+      "id": "h27",
+      "name": "龙沙水岸",
+      "seconds": 417,
+      "transfers": 0
+    },
+    {
+      "id": "h28",
+      "name": "松篁路",
+      "seconds": 784,
+      "transfers": 0
+    },
+    {
+      "id": "h29",
+      "name": "锦岚中心",
+      "seconds": 1505,
+      "transfers": 1
+    },
+    {
+      "id": "h30",
+      "name": "北辰体育馆",
+      "seconds": 1698,
+      "transfers": 1
+    },
+    {
+      "id": "h31",
+      "name": "青弋河口",
+      "seconds": 1855,
+      "transfers": 2
+    },
+    {
+      "id": "h32",
+      "name": "桂湾新城",
+      "seconds": 1409,
+      "transfers": 0
+    },
+    {
+      "id": "h33",
+      "name": "松陵路",
+      "seconds": 716,
+      "transfers": 0
+    },
+    {
+      "id": "h34",
+      "name": "航站南路",
+      "seconds": 1928,
+      "transfers": 1
+    },
+    {
+      "id": "h35",
+      "name": "北泊路",
+      "seconds": 1093.5,
+      "transfers": 0
+    },
+    {
+      "id": "h36",
+      "name": "汀兰公园",
+      "seconds": 937,
+      "transfers": 0
+    },
+    {
+      "id": "h37",
+      "name": "北运河",
+      "seconds": 1891.5,
+      "transfers": 2
+    },
+    {
+      "id": "h38",
+      "name": "桥南路",
+      "seconds": 455,
+      "transfers": 0
+    },
+    {
+      "id": "h39",
+      "name": "栖霞门",
+      "seconds": 466.5,
+      "transfers": 0
+    },
+    {
+      "id": "h40",
+      "name": "织锦路",
+      "seconds": 1651.5,
+      "transfers": 1
+    },
+    {
+      "id": "h41",
+      "name": "风梳镇",
+      "seconds": 2425.5,
+      "transfers": 1
+    },
+    {
+      "id": "h42",
+      "name": "青岚古渡",
+      "seconds": 2096,
+      "transfers": 1
+    },
+    {
+      "id": "h43",
+      "name": "新港火车站",
+      "seconds": 2134,
+      "transfers": 0
+    },
+    {
+      "id": "h44",
+      "name": "东堤客运站",
+      "seconds": 2113.5,
+      "transfers": 2
+    },
+    {
+      "id": "h45",
+      "name": "清桐东街",
+      "seconds": 787,
+      "transfers": 0
+    },
+    {
+      "id": "h46",
+      "name": "岚岗大道",
+      "seconds": 2051.5,
+      "transfers": 2
+    },
+    {
+      "id": "h47",
+      "name": "东津大道",
+      "seconds": 1630.5,
+      "transfers": 1
+    },
+    {
+      "id": "h48",
+      "name": "东郊医院",
+      "seconds": 1941.5,
+      "transfers": 2
+    },
+    {
+      "id": "h49",
+      "name": "临川东站",
+      "seconds": 1929,
+      "transfers": 1
+    },
+    {
+      "id": "h50",
+      "name": "四季田园",
+      "seconds": 2150.5,
+      "transfers": 2
+    },
+    {
+      "id": "a01",
+      "name": "石门巷",
+      "seconds": 884,
+      "transfers": 1
+    },
+    {
+      "id": "a02",
+      "name": "鹤西路",
+      "seconds": 747,
+      "transfers": 1
+    },
+    {
+      "id": "a03",
+      "name": "绣文街",
+      "seconds": 792,
+      "transfers": 1
+    },
+    {
+      "id": "a04",
+      "name": "兰庭路",
+      "seconds": 1287,
+      "transfers": 1
+    },
+    {
+      "id": "a05",
+      "name": "书院东路",
+      "seconds": 1277,
+      "transfers": 1
+    },
+    {
+      "id": "a06",
+      "name": "桂溪桥",
+      "seconds": 1433,
+      "transfers": 1
+    },
+    {
+      "id": "a07",
+      "name": "桂湾南苑",
+      "seconds": 1768,
+      "transfers": 1
+    },
+    {
+      "id": "b01",
+      "name": "榆钱巷",
+      "seconds": 1573,
+      "transfers": 1
+    },
+    {
+      "id": "b02",
+      "name": "藏书岭",
+      "seconds": 1304,
+      "transfers": 1
+    },
+    {
+      "id": "b03",
+      "name": "北仓门",
+      "seconds": 1172,
+      "transfers": 1
+    },
+    {
+      "id": "b04",
+      "name": "北城墙",
+      "seconds": 872,
+      "transfers": 1
+    },
+    {
+      "id": "b05",
+      "name": "文庙",
+      "seconds": 820,
+      "transfers": 1
+    },
+    {
+      "id": "b06",
+      "name": "双桥南街",
+      "seconds": 792,
+      "transfers": 1
+    },
+    {
+      "id": "b07",
+      "name": "朱砂坳",
+      "seconds": 1149,
+      "transfers": 1
+    },
+    {
+      "id": "b08",
+      "name": "南塘客运站",
+      "seconds": 1298,
+      "transfers": 1
+    },
+    {
+      "id": "b09",
+      "name": "南塘老街",
+      "seconds": 1443,
+      "transfers": 1
+    },
+    {
+      "id": "c01",
+      "name": "雁回山脚",
+      "seconds": 930,
+      "transfers": 0
+    },
+    {
+      "id": "c02",
+      "name": "西禅寺",
+      "seconds": 585,
+      "transfers": 0
+    },
+    {
+      "id": "c03",
+      "name": "鹤溪市场",
+      "seconds": 273,
+      "transfers": 0
+    },
+    {
+      "id": "c04",
+      "name": "香篆巷",
+      "seconds": 230,
+      "transfers": 0
+    },
+    {
+      "id": "c05",
+      "name": "兰都博物馆",
+      "seconds": 560,
+      "transfers": 0
+    },
+    {
+      "id": "c06",
+      "name": "桐栖东路",
+      "seconds": 1079,
+      "transfers": 0
+    },
+    {
+      "id": "c07",
+      "name": "东渠大街",
+      "seconds": 1255,
+      "transfers": 0
+    },
+    {
+      "id": "c08",
+      "name": "三圩西路",
+      "seconds": 1433,
+      "transfers": 0
+    },
+    {
+      "id": "d01",
+      "name": "北辰会展馆",
+      "seconds": 1833,
+      "transfers": 2
+    },
+    {
+      "id": "d02",
+      "name": "杏源路",
+      "seconds": 1513,
+      "transfers": 2
+    },
+    {
+      "id": "d03",
+      "name": "桥北书院",
+      "seconds": 1425,
+      "transfers": 1
+    },
+    {
+      "id": "d04",
+      "name": "榕树巷",
+      "seconds": 1139,
+      "transfers": 1
+    },
+    {
+      "id": "d05",
+      "name": "稻香街",
+      "seconds": 627,
+      "transfers": 0
+    },
+    {
+      "id": "d06",
+      "name": "兰园南门",
+      "seconds": 1091,
+      "transfers": 1
+    },
+    {
+      "id": "d07",
+      "name": "南湖大道",
+      "seconds": 1401,
+      "transfers": 1
+    },
+    {
+      "id": "d08",
+      "name": "鹭沼北门",
+      "seconds": 1559,
+      "transfers": 1
+    },
+    {
+      "id": "e01",
+      "name": "松烟巷",
+      "seconds": 1141.5,
+      "transfers": 1
+    },
+    {
+      "id": "e02",
+      "name": "瓦市街",
+      "seconds": 1394.5,
+      "transfers": 2
+    },
+    {
+      "id": "e03",
+      "name": "东渡西",
+      "seconds": 1677.5,
+      "transfers": 2
+    },
+    {
+      "id": "e04",
+      "name": "兰都东广场",
+      "seconds": 1729.5,
+      "transfers": 2
+    },
+    {
+      "id": "e05",
+      "name": "东堤外街",
+      "seconds": 2269.5,
+      "transfers": 2
+    },
+    {
+      "id": "f01",
+      "name": "龙沙医院",
+      "seconds": 271,
+      "transfers": 0
+    },
+    {
+      "id": "f02",
+      "name": "花坞菜场",
+      "seconds": 284,
+      "transfers": 0
+    },
+    {
+      "id": "f03",
+      "name": "归雁路",
+      "seconds": 607,
+      "transfers": 0
+    },
+    {
+      "id": "f04",
+      "name": "南站东广场",
+      "seconds": 911,
+      "transfers": 0
+    },
+    {
+      "id": "f05",
+      "name": "桂溪体育场",
+      "seconds": 1231,
+      "transfers": 0
+    },
+    {
+      "id": "f06",
+      "name": "沙田中学",
+      "seconds": 1581,
+      "transfers": 0
+    },
+    {
+      "id": "f07",
+      "name": "潮港船厂",
+      "seconds": 1932,
+      "transfers": 0
+    },
+    {
+      "id": "g01",
+      "name": "北柳营",
+      "seconds": 1533.5,
+      "transfers": 1
+    },
+    {
+      "id": "g02",
+      "name": "杨家埠",
+      "seconds": 1480.5,
+      "transfers": 1
+    },
+    {
+      "id": "g03",
+      "name": "北辰大道",
+      "seconds": 1737.5,
+      "transfers": 2
+    },
+    {
+      "id": "g04",
+      "name": "青弋西津",
+      "seconds": 1867,
+      "transfers": 2
+    },
+    {
+      "id": "g05",
+      "name": "青弋湿地东门",
+      "seconds": 1990,
+      "transfers": 2
+    },
+    {
+      "id": "q01",
+      "name": "漆林路",
+      "seconds": 953.5,
+      "transfers": 0
+    },
+    {
+      "id": "q02",
+      "name": "汀西北路",
+      "seconds": 662.5,
+      "transfers": 0
+    },
+    {
+      "id": "q03",
+      "name": "五眼桥",
+      "seconds": 302.5,
+      "transfers": 0
+    },
+    {
+      "id": "q04",
+      "name": "织霞东路",
+      "seconds": 308.5,
+      "transfers": 0
+    },
+    {
+      "id": "q05",
+      "name": "南圩坊",
+      "seconds": 470.5,
+      "transfers": 0
+    },
+    {
+      "id": "q06",
+      "name": "外塘镇",
+      "seconds": 651.5,
+      "transfers": 0
+    },
+    {
+      "id": "i01",
+      "name": "青洲桥",
+      "seconds": 1860.5,
+      "transfers": 2
+    },
+    {
+      "id": "i02",
+      "name": "镜浦南路",
+      "seconds": 1316.5,
+      "transfers": 1
+    },
+    {
+      "id": "i03",
+      "name": "汀南学院",
+      "seconds": 1285.5,
+      "transfers": 1
+    },
+    {
+      "id": "i04",
+      "name": "南湖农场",
+      "seconds": 1478.5,
+      "transfers": 1
+    },
+    {
+      "id": "j01",
+      "name": "梨园路",
+      "seconds": 1344.5,
+      "transfers": 1
+    },
+    {
+      "id": "j02",
+      "name": "通济渠",
+      "seconds": 1512,
+      "transfers": 2
+    },
+    {
+      "id": "j03",
+      "name": "织锦河谷",
+      "seconds": 1662,
+      "transfers": 2
+    },
+    {
+      "id": "j04",
+      "name": "锦岚东门",
+      "seconds": 1726,
+      "transfers": 2
+    },
+    {
+      "id": "j05",
+      "name": "锦岚客运西站",
+      "seconds": 1881,
+      "transfers": 2
+    },
+    {
+      "id": "m01",
+      "name": "芦寺",
+      "seconds": 1585.5,
+      "transfers": 1
+    },
+    {
+      "id": "m02",
+      "name": "横塘街",
+      "seconds": 1771.5,
+      "transfers": 1
+    },
+    {
+      "id": "m03",
+      "name": "苇桥",
+      "seconds": 1910.5,
+      "transfers": 1
+    },
+    {
+      "id": "m04",
+      "name": "石涧驿",
+      "seconds": 2086.5,
+      "transfers": 1
+    },
+    {
+      "id": "m05",
+      "name": "风梳岭",
+      "seconds": 2267.5,
+      "transfers": 1
+    },
+    {
+      "id": "n01",
+      "name": "正觉路",
+      "seconds": 1349,
+      "transfers": 1
+    },
+    {
+      "id": "n02",
+      "name": "绮云山口",
+      "seconds": 1516,
+      "transfers": 1
+    },
+    {
+      "id": "n03",
+      "name": "西茶村",
+      "seconds": 1689,
+      "transfers": 1
+    },
+    {
+      "id": "n04",
+      "name": "青岚茶市",
+      "seconds": 1873,
+      "transfers": 1
+    },
+    {
+      "id": "n05",
+      "name": "落霞堤",
+      "seconds": 2225,
+      "transfers": 1
+    },
+    {
+      "id": "p01",
+      "name": "松篁西街",
+      "seconds": 609,
+      "transfers": 0
+    },
+    {
+      "id": "p02",
+      "name": "鹤汀机务段",
+      "seconds": 236,
+      "transfers": 0
+    },
+    {
+      "id": "p03",
+      "name": "棠梨园",
+      "seconds": 272,
+      "transfers": 0
+    },
+    {
+      "id": "p04",
+      "name": "白榆路",
+      "seconds": 1073,
+      "transfers": 0
+    },
+    {
+      "id": "p05",
+      "name": "东津南街",
+      "seconds": 1432,
+      "transfers": 0
+    },
+    {
+      "id": "r01",
+      "name": "玉竹路",
+      "seconds": 1199.5,
+      "transfers": 1
+    },
+    {
+      "id": "r02",
+      "name": "莲坊西街",
+      "seconds": 1182.5,
+      "transfers": 1
+    },
+    {
+      "id": "r03",
+      "name": "陡坎路",
+      "seconds": 1098.5,
+      "transfers": 1
+    },
+    {
+      "id": "r04",
+      "name": "松陵南街",
+      "seconds": 1086.5,
+      "transfers": 1
+    },
+    {
+      "id": "r05",
+      "name": "竹瓦桥",
+      "seconds": 1500.5,
+      "transfers": 1
+    },
+    {
+      "id": "r06",
+      "name": "锦岚北苑",
+      "seconds": 1826.5,
+      "transfers": 1
+    },
+    {
+      "id": "r07",
+      "name": "锦岚职教园",
+      "seconds": 1900.5,
+      "transfers": 2
+    },
+    {
+      "id": "s01",
+      "name": "鹤南车辆段",
+      "seconds": 1151.5,
+      "transfers": 1
+    },
+    {
+      "id": "s02",
+      "name": "水杉径",
+      "seconds": 1474.5,
+      "transfers": 1
+    },
+    {
+      "id": "s03",
+      "name": "渔梁湾",
+      "seconds": 1771.5,
+      "transfers": 1
+    },
+    {
+      "id": "s04",
+      "name": "盐仓路",
+      "seconds": 1927.5,
+      "transfers": 1
+    },
+    {
+      "id": "s05",
+      "name": "东盐场",
+      "seconds": 2092.5,
+      "transfers": 1
+    },
+    {
+      "id": "s06",
+      "name": "海棠堤",
+      "seconds": 2250.5,
+      "transfers": 1
+    },
+    {
+      "id": "s07",
+      "name": "沙嘴路",
+      "seconds": 2413.5,
+      "transfers": 1
+    },
+    {
+      "id": "t01",
+      "name": "海棠书城",
+      "seconds": 1789,
+      "transfers": 2
+    },
+    {
+      "id": "t02",
+      "name": "东湾大道",
+      "seconds": 2110,
+      "transfers": 2
+    },
+    {
+      "id": "t03",
+      "name": "马蹄圩",
+      "seconds": 2300,
+      "transfers": 2
+    },
+    {
+      "id": "t04",
+      "name": "银浦路",
+      "seconds": 2497,
+      "transfers": 2
+    },
+    {
+      "id": "t05",
+      "name": "临空保税区",
+      "seconds": 2355,
+      "transfers": 2
+    },
+    {
+      "id": "t06",
+      "name": "长堤村",
+      "seconds": 2329,
+      "transfers": 2
+    },
+    {
+      "id": "t07",
+      "name": "丰港渔市",
+      "seconds": 2492,
+      "transfers": 2
+    },
+    {
+      "id": "t08",
+      "name": "晒网坡",
+      "seconds": 2648,
+      "transfers": 2
+    },
+    {
+      "id": "t09",
+      "name": "海涌镇",
+      "seconds": 2792,
+      "transfers": 2
+    },
+    {
+      "id": "u01",
+      "name": "白鹭学府",
+      "seconds": 2108,
+      "transfers": 2
+    },
+    {
+      "id": "u02",
+      "name": "临川西路",
+      "seconds": 2237,
+      "transfers": 2
+    },
+    {
+      "id": "u03",
+      "name": "小蓬市场",
+      "seconds": 2348,
+      "transfers": 2
+    },
+    {
+      "id": "u04",
+      "name": "榆林水厂",
+      "seconds": 2366,
+      "transfers": 2
+    },
+    {
+      "id": "u05",
+      "name": "渌塘村",
+      "seconds": 2537,
+      "transfers": 2
+    },
+    {
+      "id": "u06",
+      "name": "沙堤口",
+      "seconds": 2707,
+      "transfers": 2
+    },
+    {
+      "id": "u07",
+      "name": "临川渔港",
+      "seconds": 2854,
+      "transfers": 2
+    },
+    {
+      "id": "v01",
+      "name": "杏林北街",
+      "seconds": 2109,
+      "transfers": 3
+    },
+    {
+      "id": "v02",
+      "name": "谷雨桥",
+      "seconds": 2454,
+      "transfers": 3
+    },
+    {
+      "id": "v03",
+      "name": "木槿溪",
+      "seconds": 2642,
+      "transfers": 3
+    },
+    {
+      "id": "v04",
+      "name": "高田水库",
+      "seconds": 2789,
+      "transfers": 3
+    },
+    {
+      "id": "v05",
+      "name": "石门坳",
+      "seconds": 2953,
+      "transfers": 3
+    },
+    {
+      "id": "w01",
+      "name": "花桥铺",
+      "seconds": 1995,
+      "transfers": 2
+    },
+    {
+      "id": "w02",
+      "name": "槐里镇",
+      "seconds": 2179,
+      "transfers": 2
+    },
+    {
+      "id": "w03",
+      "name": "北苑西路",
+      "seconds": 2141.5,
+      "transfers": 2
+    },
+    {
+      "id": "w04",
+      "name": "青弋农展馆",
+      "seconds": 2252.5,
+      "transfers": 2
+    },
+    {
+      "id": "w05",
+      "name": "望塔路",
+      "seconds": 2083.5,
+      "transfers": 2
+    },
+    {
+      "id": "w06",
+      "name": "白沙圩",
+      "seconds": 1915.5,
+      "transfers": 2
+    },
+    {
+      "id": "x01",
+      "name": "东津菜场",
+      "seconds": 1764,
+      "transfers": 2
+    },
+    {
+      "id": "x02",
+      "name": "三圩北街",
+      "seconds": 1817,
+      "transfers": 1
+    },
+    {
+      "id": "x03",
+      "name": "朝霞路",
+      "seconds": 2022,
+      "transfers": 1
+    },
+    {
+      "id": "x04",
+      "name": "桂湾东路",
+      "seconds": 2162,
+      "transfers": 1
+    },
+    {
+      "id": "x05",
+      "name": "潮港北仓",
+      "seconds": 2170,
+      "transfers": 1
+    },
+    {
+      "id": "x06",
+      "name": "朝潮埠",
+      "seconds": 2179,
+      "transfers": 1
+    },
+    {
+      "id": "x07",
+      "name": "港西冷库",
+      "seconds": 2319,
+      "transfers": 1
+    },
+    {
+      "id": "y01",
+      "name": "锦岚人民医院",
+      "seconds": 1759.5,
+      "transfers": 2
+    },
+    {
+      "id": "y02",
+      "name": "锦岚南湖",
+      "seconds": 1927.5,
+      "transfers": 2
+    },
+    {
+      "id": "y03",
+      "name": "织霞坊",
+      "seconds": 2053.5,
+      "transfers": 2
+    },
+    {
+      "id": "y04",
+      "name": "岚岗东街",
+      "seconds": 2346.5,
+      "transfers": 2
+    },
+    {
+      "id": "y05",
+      "name": "云篱路",
+      "seconds": 2493.5,
+      "transfers": 2
+    },
+    {
+      "id": "y06",
+      "name": "龙塘农贸城",
+      "seconds": 2641.5,
+      "transfers": 2
+    },
+    {
+      "id": "z01",
+      "name": "南渡口",
+      "seconds": 2241.5,
+      "transfers": 2
+    },
+    {
+      "id": "z02",
+      "name": "茶坡南路",
+      "seconds": 2083.5,
+      "transfers": 2
+    },
+    {
+      "id": "z03",
+      "name": "陶湾镇",
+      "seconds": 1942.5,
+      "transfers": 2
+    },
+    {
+      "id": "z04",
+      "name": "窑岭东路",
+      "seconds": 1800.5,
+      "transfers": 2
+    },
+    {
+      "id": "z05",
+      "name": "岚东街",
+      "seconds": 1773.5,
+      "transfers": 2
+    },
+    {
+      "id": "k01",
+      "name": "金棕路",
+      "seconds": 2160.5,
+      "transfers": 2
+    },
+    {
+      "id": "k02",
+      "name": "汇澜东街",
+      "seconds": 2280,
+      "transfers": 1
+    },
+    {
+      "id": "k03",
+      "name": "银滩西街",
+      "seconds": 1811,
+      "transfers": 1
+    },
+    {
+      "id": "l01",
+      "name": "会展北门",
+      "seconds": 2326,
+      "transfers": 3
+    },
+    {
+      "id": "l02",
+      "name": "青弋观鸟台",
+      "seconds": 2260,
+      "transfers": 3
+    },
+    {
+      "id": "l03",
+      "name": "鹭径东口",
+      "seconds": 2393,
+      "transfers": 3
+    },
+    {
+      "id": "l04",
+      "name": "听鹭路",
+      "seconds": 2538,
+      "transfers": 3
+    },
+    {
+      "id": "l05",
+      "name": "临川植物园",
+      "seconds": 2695,
+      "transfers": 3
+    },
+    {
+      "id": "l06",
+      "name": "香樟坡",
+      "seconds": 2545,
+      "transfers": 2
+    },
+    {
+      "id": "aa01",
+      "name": "接官亭",
+      "seconds": 878,
+      "transfers": 1
+    },
+    {
+      "id": "aa02",
+      "name": "兰北医院",
+      "seconds": 1271,
+      "transfers": 1
+    },
+    {
+      "id": "aa03",
+      "name": "三秀街",
+      "seconds": 1390,
+      "transfers": 1
+    },
+    {
+      "id": "aa04",
+      "name": "桥北里",
+      "seconds": 1504.5,
+      "transfers": 2
+    },
+    {
+      "id": "aa05",
+      "name": "青弋闸",
+      "seconds": 1626.5,
+      "transfers": 2
+    },
+    {
+      "id": "aa06",
+      "name": "闸北堤",
+      "seconds": 1743.5,
+      "transfers": 2
+    },
+    {
+      "id": "ab01",
+      "name": "花坞南巷",
+      "seconds": 269,
+      "transfers": 0
+    },
+    {
+      "id": "ab02",
+      "name": "织霞桥",
+      "seconds": 520,
+      "transfers": 0
+    },
+    {
+      "id": "ab03",
+      "name": "南圩医院",
+      "seconds": 777,
+      "transfers": 0
+    },
+    {
+      "id": "ab04",
+      "name": "朱砂西里",
+      "seconds": 916,
+      "transfers": 0
+    },
+    {
+      "id": "ab05",
+      "name": "南环东路",
+      "seconds": 1074,
+      "transfers": 0
+    },
+    {
+      "id": "ac01",
+      "name": "师范南门",
+      "seconds": 1314.5,
+      "transfers": 1
+    },
+    {
+      "id": "ac02",
+      "name": "桂溪公园",
+      "seconds": 1457.5,
+      "transfers": 1
+    },
+    {
+      "id": "ac03",
+      "name": "桂湾会堂",
+      "seconds": 1736.5,
+      "transfers": 1
+    },
+    {
+      "id": "ac04",
+      "name": "沙田老街",
+      "seconds": 1867.5,
+      "transfers": 1
+    },
+    {
+      "id": "ac05",
+      "name": "沙田大道",
+      "seconds": 2010.5,
+      "transfers": 1
+    },
+    {
+      "id": "ac06",
+      "name": "货站西路",
+      "seconds": 2308.5,
+      "transfers": 1
+    },
+    {
+      "id": "ap01",
+      "name": "鹤汀机场一号航站楼",
+      "seconds": 2086,
+      "transfers": 1
+    },
+    {
+      "id": "ap02",
+      "name": "鹤汀机场二号航站楼",
+      "seconds": 2260,
+      "transfers": 1
+    },
+    {
+      "id": "tr01",
+      "name": "麦码头",
+      "seconds": 360,
+      "transfers": 0
+    },
+    {
+      "id": "tr02",
+      "name": "旧城剧场",
+      "seconds": 323,
+      "transfers": 0
+    },
+    {
+      "id": "tr03",
+      "name": "绫锦坊",
+      "seconds": 601,
+      "transfers": 0
+    },
+    {
+      "id": "tr04",
+      "name": "兰津西街",
+      "seconds": 916,
+      "transfers": 0
+    },
+    {
+      "id": "tr05",
+      "name": "兰屿西街",
+      "seconds": 1377,
+      "transfers": 0
+    },
+    {
+      "id": "tr06",
+      "name": "兰屿水市",
+      "seconds": 1712,
+      "transfers": 0
+    },
+    {
+      "id": "tr07",
+      "name": "旧盐埠",
+      "seconds": 2034,
+      "transfers": 0
+    }
+  ]
+}

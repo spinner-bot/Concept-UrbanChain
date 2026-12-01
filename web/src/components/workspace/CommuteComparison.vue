@@ -5,7 +5,7 @@ import { changeBaseline, clockTime, commuteKey, listBaselines, measureCommutes,
   type Baseline, type Measurement, type NamedCommute } from '@/api/commutes'
 import { chooseCommuteReportPath, request, type StationMeta } from '@/api/desktop'
 import { commuteReport, measurementStatus, type ReportCity } from '@/api/commuteReport'
-import { locale, t } from '@/i18n'
+import { locale, t, timeSpan } from '@/i18n'
 
 const props = defineProps<{ city?: ReportCity; scope: string; revision: number; selected: NamedCommute | null; disabled: boolean; stations: StationMeta[] }>()
 const emit = defineEmits<{ inspect: [row: Baseline]; lost: [] }>()
@@ -112,12 +112,6 @@ function closed() {
 }
 function inspect(row: Baseline) { close(); emit('inspect', row) }
 function toggle(row: Baseline) { detail.value = detail.value === row.key ? '' : row.key; confirm.value = '' }
-function timeSpan(seconds: number) {
-  const tenths = Math.round(Math.abs(seconds) * 10)
-  const m = Math.floor(tenths / 600), s = (tenths % 600) / 10
-  if (!m) return t('{n} 秒', { n: s })
-  return s ? t('{m} 分 {s} 秒', { m, s }) : t('{n} 分钟', { n: m })
-}
 function valueOf(m?: Measurement) {
   if (!m) return '—'
   return m.status === 'available' ? timeSpan(m.totalSec) : measurementStatus(m)

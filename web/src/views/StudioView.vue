@@ -123,6 +123,10 @@ const navRoutes = ref<RouteOption[]>([])
 const navDiagnosis = ref<RouteDiagnosis | null>(null)
 const navError = ref('')
 const navBusy = ref(false)
+const navDepartTime = ref('08:00')
+const reachMinutes = ref('30')
+const reachMode = ref(false)
+const reachStations = ref<number[]>([])
 const navPreference = ref('recommended')
 const navActive = ref(-1)
 const navEndpoints = ref<Record<RouteEndpoint, string | null>>({ from: null, to: null })
@@ -188,6 +192,7 @@ const navHighlight = computed<SceneHighlight | null>(() => {
   const indexFor = (id: string | null) =>
     document.value?.stations.find((station) => station.id === id)?.index
   const endpoints = { from: indexFor(navEndpoints.value.from), to: indexFor(navEndpoints.value.to) }
+  if (reachMode.value) return { stations: reachStations.value, endpoints: { from: endpoints.from } }
   const route = navRoutes.value[navActive.value]
   if (!route && endpoints.from === undefined && endpoints.to === undefined) return null
   const lines = new Set<number>()
@@ -348,6 +353,10 @@ async function bootstrap() {
   loading.value = true
   errorMessage.value = ''
   resetRouteResults()
+  reachMode.value = false
+  reachStations.value = []
+  navDepartTime.value = '08:00'
+  reachMinutes.value = '30'
   navEndpoints.value = { from: null, to: null }
   navPick.value = null
   try {
@@ -560,8 +569,8 @@ function onSelect(value: HitResult | null) {
     const endpoints = navEndpoints.value
     const order = document.value?.stations ?? []
     const hasStation = (id: string | null) => order.some((station) => station.id === id)
-    const next = navPick.value ??
-      (!hasStation(endpoints.from) ? 'from' : !hasStation(endpoints.to) ? 'to' : null)
+    const next = navPick.value ?? (reachMode.value ? 'from' :
+      !hasStation(endpoints.from) ? 'from' : !hasStation(endpoints.to) ? 'to' : null)
     if (value?.kind === 'station' && next) {
       const station = order.find((item) => item.index === value.index)
       if (station) {
@@ -1019,6 +1028,14 @@ function setNavEndpoint(endpoint: RouteEndpoint, id: string | null) {
   }
 }
 
+function setQueryMode(reach: boolean) {
+  if (reachMode.value === reach) return
+  reachMode.value = reach
+  reachStations.value = []
+  navPick.value = null
+  resetRouteResults()
+}
+
 function toggleNavPick(endpoint: RouteEndpoint) {
   navPick.value = navPick.value === endpoint ? null : endpoint
 }
@@ -1410,6 +1427,11 @@ onBeforeUnmount(() => {
       v-if="mode === 'preview' && desktop"
       class="studio-inspector"
       :document="document"
+      v-model:depart-time="navDepartTime"
+      v-model:minutes="reachMinutes"
+      :reach-mode="reachMode"
+      @query-mode="setQueryMode"
+      @reach-highlight="reachStations = $event"
       :comparison-scope="comparisonScope"
       :city="state?.meta"
       :revision="documentRevision"
@@ -1467,7 +1489,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.18.0</b>
+      <b>v5.19.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

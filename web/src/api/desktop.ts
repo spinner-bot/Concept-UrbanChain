@@ -170,6 +170,11 @@ export interface RouteOption {
   legs: RouteLeg[]
 }
 
+export interface StationReachResult {
+  status: 'available' | 'originClosed' | 'originUnserved' | 'stationMissing'
+  stations: { id: string; seconds: number; transfers: number }[]
+}
+
 export interface RouteDiagnosis {
   code: 'unknown' | 'sameStation' | 'bothUnserved' | 'originUnserved' | 'destinationUnserved'
     | 'disconnected' | 'originClosed' | 'noTimedJourney'
@@ -203,6 +208,7 @@ export interface SidecarResponse {
   metrics?: PlanMetrics
   proposalId?: string
   comparison?: PlanComparison
+  reach?: StationReachResult
   routes?: RouteOption[]
   diagnosis?: RouteDiagnosis
   preview?: boolean

@@ -1,0 +1,5 @@
+222 independent destinations from 花坞路 at 08:00 on 30 lines; elapsed wall time 4.138 s, including protocol and JSON reads.
+5 minutes: 7 other stations
+15 minutes: 41 other stations
+30 minutes: 135 other stations
+60 minutes: 222 other stations

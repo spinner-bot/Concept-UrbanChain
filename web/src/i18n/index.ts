@@ -167,6 +167,22 @@ const english: Record<string, string> = {
   '线路数据已变化，请重新编辑站序。': 'The line changed. Reopen the stop order editor.',
   '已载入当前线路，请重新编辑站序。': 'Line reloaded. Reopen the stop order editor.',
   '应用站序': 'Apply stop order',
+  '站间路线': 'Point to point',
+  '限时可达': 'Reachable stations',
+  '导航查询方式': 'Navigation mode',
+  '时限（分钟）': 'Limit (min)',
+  '选择起点和出发时刻以查看可达车站。': 'Choose an origin and departure time to see reachable stations.',
+  '请输入大于零的分钟数。': 'Enter a time limit greater than zero.',
+  '正在计算可达车站…': 'Finding reachable stations…',
+  '无法计算可达车站。': 'Could not calculate reachable stations.',
+  '起点没有线路停靠。': 'No line serves the origin.',
+  '起点车站已变更，请重新选择。': 'The origin has changed. Choose a station again.',
+  '{n} 分钟内可达 1 站': '1 station within {n} min',
+  '{n} 分钟内可达 {count} 站': '{count} stations within {n} min',
+  '此时限内没有其他车站可达。': 'No other station is reachable within this limit.',
+  '换乘 1 次': '1 transfer',
+  '换乘 {n} 次': '{n} transfers',
+  '直达': 'Direct',
   '线路运行时间': 'Line running times',
   '停站 {n} 秒': 'Dwell {n} s',
   '编辑运行时间': 'Edit running times',
@@ -582,4 +598,11 @@ export function setLocale(value: Locale) {
 
 export function toggleLocale() {
   setLocale(locale.value === 'zh' ? 'en' : 'zh')
+}
+
+export function timeSpan(seconds: number) {
+  const tenths = Math.round(Math.abs(seconds) * 10)
+  const m = Math.floor(tenths / 600), s = (tenths % 600) / 10
+  if (!m) return t('{n} 秒', { n: s })
+  return s ? t('{m} 分 {s} 秒', { m, s }) : t('{n} 分钟', { n: m })
 }

@@ -1,0 +1,58 @@
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET /assets/index-n8PmfweZ.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET /assets/index-C7v_ydk3.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET /assets/StudioView-DegRz9aE.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET /assets/StudioView-CxIyb0RW.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:03] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:03] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/index-n8PmfweZ.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/index-C7v_ydk3.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/StudioView-DegRz9aE.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/StudioView-CxIyb0RW.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/index-n8PmfweZ.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/index-C7v_ydk3.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/StudioView-CxIyb0RW.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/StudioView-DegRz9aE.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:59:06] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+hetin-landu zh: 1 小时 4 分
+出发 08:00 · 预计到达 09:04
+2 次换乘
+4 分步行
+首段预计候车 4 分钟
+市域快线
+08:04 上车 · 锦岚中心
+08:16 下车 · 鹤汀站
+3号线
+08:20 上车 · 鹤汀站
+08:50 下车 · 临空新城
+机场线
+08:55 上车 · 临空新城
+09:04 下车 · 鹤汀机场二号航站楼
+demo en: 8 min
+Departs 23:59 · Arrives 00:06 (+1d)
+0 transfers
+0 min walking
+Recommended
+Fastest
+Fewest transfers
+Least walking
+Initial wait · 2 min 30 sec
+Planned 2
+00:01 (+1d) Board · West
+00:06 (+1d) Alight · South
+demo en: 8 min
+0 transfers
+0 min walking
+Recommended
+Fastest
+Fewest transfers
+Least walking
+Planned 2
+West → South

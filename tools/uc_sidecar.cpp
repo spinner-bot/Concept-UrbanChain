@@ -338,6 +338,20 @@ JsonValue sceneJson(const CitySession& session) {
     return networkSceneJson(session.network());
 }
 
+const char* noRouteCode(uc::NoRouteReason reason) {
+    using Reason = uc::NoRouteReason;
+    switch (reason) {
+        case Reason::SameStation: return "sameStation";
+        case Reason::BothUnserved: return "bothUnserved";
+        case Reason::OriginUnserved: return "originUnserved";
+        case Reason::DestinationUnserved: return "destinationUnserved";
+        case Reason::Disconnected: return "disconnected";
+        case Reason::OriginClosed: return "originClosed";
+        case Reason::NoTimedJourney: return "noTimedJourney";
+        default: return "unknown";
+    }
+}
+
 class Responder {
 public:
     Responder(int id, const CitySession& session) : id_(id), session_(session) {}
@@ -1084,6 +1098,15 @@ int main(int argc, char** argv) {
             JsonValue root = JsonValue::makeObject();
             root.set("id", JsonValue::makeNumber(id));
             root.set("ok", JsonValue::makeBool(true));
+            if (candidates.empty()) {
+                const auto result = router.diagnoseNoRoute(network, from, to, departSec);
+                JsonValue diagnosis = JsonValue::makeObject();
+                diagnosis.set("code", JsonValue::makeString(noRouteCode(result.reason)));
+                if (result.nextOriginPeriodSec >= 0) {
+                    diagnosis.set("nextOriginPeriodSec", JsonValue::makeNumber(result.nextOriginPeriodSec));
+                }
+                root.set("diagnosis", std::move(diagnosis));
+            }
             root.set("routes", routes);
             root.set("state", stateJson(session));
             root.set("document", documentJson(session));

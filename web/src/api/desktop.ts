@@ -141,6 +141,12 @@ export interface RouteOption {
   legs: RouteLeg[]
 }
 
+export interface RouteDiagnosis {
+  code: 'unknown' | 'sameStation' | 'bothUnserved' | 'originUnserved' | 'destinationUnserved'
+    | 'disconnected' | 'originClosed' | 'noTimedJourney'
+  nextOriginPeriodSec?: number
+}
+
 export interface SidecarResponse {
   id?: number
   ok: boolean
@@ -153,6 +159,7 @@ export interface SidecarResponse {
   proposalId?: string
   comparison?: PlanComparison
   routes?: RouteOption[]
+  diagnosis?: RouteDiagnosis
   preview?: boolean
 }
 

@@ -43,6 +43,7 @@ import {
   type ElementMeta,
   type PlanMetrics,
   type PlanComparison,
+  type RouteDiagnosis,
   type RouteEndpoint,
   type RouteOption,
   type SidecarResponse,
@@ -101,6 +102,8 @@ const fps = ref(0)
 const paletteOpen = ref(false)
 const settingsOpen = ref(false)
 const navRoutes = ref<RouteOption[]>([])
+const navDiagnosis = ref<RouteDiagnosis | null>(null)
+const navError = ref('')
 const navBusy = ref(false)
 const navPreference = ref('recommended')
 const navActive = ref(-1)
@@ -857,24 +860,27 @@ async function acceptPlan() {
 
 async function onRouteSearch(value: { from: number; to: number; departSec: number }) {
   if (!desktop) return
-  const requestId = ++navRequestId
+  resetRouteResults()
+  const requestId = navRequestId
   navPick.value = null
   navBusy.value = true
   try {
     const response = await findRoutes(value.from, value.to, value.departSec)
     if (requestId !== navRequestId) return
-    applyResponse(response)
-    if (response.ok) {
-      navRoutes.value = response.routes ?? []
-      navActive.value = navRoutes.value.length > 0 ? 0 : -1
-      statusText.value = navRoutes.value.length
-        ? t('找到 {n} 条候选路线', { n: navRoutes.value.length })
-        : t('没有路线')
+    if (!applyResponse(response)) {
+      navError.value = response.error ?? t('查询失败')
+      return
     }
+    navRoutes.value = response.routes ?? []
+    navActive.value = navRoutes.value.length > 0 ? 0 : -1
+    if (!navRoutes.value.length) navDiagnosis.value = response.diagnosis ?? { code: 'unknown' }
+    statusText.value = navRoutes.value.length
+      ? t('找到 {n} 条候选路线', { n: navRoutes.value.length })
+      : t('没有路线')
   } catch (error) {
     if (requestId !== navRequestId) return
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-    statusText.value = errorMessage.value
+    navError.value = error instanceof Error ? error.message : String(error)
+    statusText.value = navError.value
   } finally {
     if (requestId === navRequestId) navBusy.value = false
   }
@@ -895,6 +901,8 @@ function onRouteSelect(index: number) {
 
 function resetRouteResults() {
   ++navRequestId
+  navDiagnosis.value = null
+  navError.value = ''
   navBusy.value = false
   navRoutes.value = []
   navActive.value = -1
@@ -1283,6 +1291,8 @@ onBeforeUnmount(() => {
       class="studio-inspector"
       :document="document"
       :routes="navRoutes"
+      :diagnosis="navDiagnosis"
+      :search-error="navError"
       :busy="navBusy"
       :preference="navPreference"
       :active-index="navActive"
@@ -1327,7 +1337,7 @@ onBeforeUnmount(() => {
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
       <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.5.0</b>
+      <b>v5.6.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

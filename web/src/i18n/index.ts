@@ -23,6 +23,18 @@ if (typeof document !== 'undefined') {
 
 // 以中文原文为键，英文为值；缺失时回退中文。
 const english: Record<string, string> = {
+  "查询失败": "Search failed",
+  "未找到行程": "No journey found",
+  "起点与终点是同一站。": "The origin and destination are the same station.",
+  "起点和终点都没有线路停靠。": "Neither station is served by a line.",
+  "起点没有线路停靠，请选择其他站点或在规划中补充线路。": "No line serves the origin. Choose another station or add service in planning mode.",
+  "终点没有线路停靠，请选择其他站点或在规划中补充线路。": "No line serves the destination. Choose another station or add service in planning mode.",
+  "两站都有线路经过，但乘客无法沿现有线路和换乘站到达。": "Both stations have service, but no chain of lines and transfers connects them.",
+  "所选时刻没有线路在起点运营。": "No line is operating at the origin at the selected time.",
+  "两站之间有线路相连，但按所选时刻未找到行程。可调整出发时间并查看换乘线路班次。": "The stations are connected, but no journey was found at this time. Try another departure time or check the transfer schedules.",
+  "当前条件下未找到行程，可更改站点或出发时刻重试。": "No journey was found. Try other stations or another departure time.",
+  "起点的下一个运营时段从 {time} 开始。": "The next service period at the origin begins at {time}.",
+  "按 {time} 重新查询": "Search again at {time}",
   保存城市: 'Save city',
   取消选择: 'Clear selection',
   "工作台查找": "Find in workspace",

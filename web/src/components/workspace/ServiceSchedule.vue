@@ -87,7 +87,7 @@ async function apply() {
   }
 }
 
-watch(() => [props.line.index, JSON.stringify(props.line.headway)], () => { draft.value = null })
+watch([() => props.line.index, () => JSON.stringify(props.line.headway)], () => { draft.value = null })
 </script>
 
 <template>

@@ -1,0 +1,15 @@
+127.0.0.1 - - [02/Dec/2026 05:05:26] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:05:26] "GET /assets/index-1Dh23jG3.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:05:26] "GET /assets/index-DkRFKLNy.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:05:26] "GET /assets/StudioView-RCAYVQGm.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:05:26] "GET /assets/StudioView-fQ61mZoK.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:05:26] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 05:05:26] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 05:05:27] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:05:27] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/023-调整既有线路站序并保留区间时间/verify_ui.py", line 97, in <module>
+    check(browser,f'http://127.0.0.1:{server.server_port}',exe,Path(tmp),out)
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/023-调整既有线路站序并保留区间时间/verify_ui.py", line 85, in check
+    assert hashes(city)==original and call('document')['state']==state and not errors,errors
+AssertionError: []

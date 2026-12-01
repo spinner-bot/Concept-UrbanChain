@@ -78,6 +78,21 @@ export interface LineMeta {
   headwaySec?: number
 }
 
+export function lineEditSource(line: LineMeta) {
+  return {
+    name: line.name,
+    stops: line.stops.map(({ id, creationId }) => ({ id, creationId })),
+    dwellSec: line.dwellSec,
+    segmentRunSec: line.segmentRunSec?.slice(),
+  }
+}
+
+export interface SectionPreview {
+  seconds: number
+  retained: boolean
+  connected: boolean
+}
+
 export interface TransferRecord {
   station: string
   fromLine: number
@@ -172,6 +187,7 @@ export interface RecoveryDraft {
 }
 
 export interface SidecarResponse {
+  sections?: SectionPreview[]
   addedEdges?: number
   measurements?: Measurement[]
   drafts?: RecoveryDraft[]

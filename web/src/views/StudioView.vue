@@ -842,18 +842,23 @@ function cancelDraft() {
   lineStops.value = []
 }
 
+async function reloadInspector() {
+  try {
+    const ok = applyResponse(await request({ type: 'document' }))
+    if (ok) ++documentRevision.value
+    return ok
+  } catch (error) {
+    statusText.value = error instanceof Error ? error.message : String(error)
+    return false
+  }
+}
+
 async function onInspectorCommand(name: string, fields: Record<string, unknown>) {
   if (!canEdit.value) return false
   clearLinePreview()
   const response = await run(name, fields)
-  if (name === 'setLineTimes' && response && !response.ok && !sessionLost.value) {
-    // A queued edit can change this line between opening the form and applying it.
-    try {
-      const current = await request({ type: 'document' })
-      if (applyResponse(current)) ++documentRevision.value
-    } catch (error) {
-      statusText.value = error instanceof Error ? error.message : String(error)
-    }
+  if ((name === 'setLineTimes' || name === 'applyLineStops') && response && !response.ok && !sessionLost.value) {
+    await reloadInspector()
   }
   if (response?.ok) {
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
@@ -1040,11 +1045,15 @@ async function changeHistory(action: 'undo' | 'redo') {
   const response = await run(action)
   if (!response?.ok) return
   const after = before && response.document?.lines[before.index]
+  const sameStops = before && after && before.stops.length === after.stops.length &&
+    before.stops.every((stop, i) => stop.id === after.stops[i].id && stop.creationId === after.stops[i].creationId)
+  const samePeriods = before && after && JSON.stringify(before.headway) === JSON.stringify(after.headway)
   const sameLineOperations = before && after && before.id === after.id && before.name === after.name &&
-    before.stops.length === after.stops.length &&
-    before.stops.every((stop, i) => stop.id === after.stops[i].id && stop.creationId === after.stops[i].creationId) &&
-    (JSON.stringify(before.headway) !== JSON.stringify(after.headway) || before.dwellSec !== after.dwellSec ||
-      JSON.stringify(before.segmentRunSec) !== JSON.stringify(after.segmentRunSec))
+    (sameStops
+      ? !samePeriods || before.dwellSec !== after.dwellSec ||
+        JSON.stringify(before.segmentRunSec) !== JSON.stringify(after.segmentRunSec)
+      : previous?.lines.length === response.document?.lines.length && before.color === after.color &&
+        samePeriods && before.dwellSec === after.dwellSec)
   const transfersAtStation = (doc?: CityDocument | null) => doc?.transfers?.filter(row => row.station === station?.id)
   const sameInterchange = station && response.document?.stations[station.index]?.id === station.id &&
     JSON.stringify(transfersAtStation(previous)) !== JSON.stringify(transfersAtStation(response.document))
@@ -1439,6 +1448,7 @@ onBeforeUnmount(() => {
       :preview-mode="previewMode"
       :save-service-periods="saveServicePeriods"
       :save-command="onInspectorCommand"
+      :reload="reloadInspector"
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"
@@ -1457,7 +1467,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.17.0</b>
+      <b>v5.18.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

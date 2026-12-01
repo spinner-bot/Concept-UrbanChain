@@ -543,12 +543,18 @@ bool Editor::setLineStations(int line, const DynamicArray<Index>& stations,
         }
     }
 
-    Line candidate = network_.lines()[static_cast<std::size_t>(line)];
+    const Line& current = network_.lines()[static_cast<std::size_t>(line)];
+    bool unchanged = current.stations().size() == stations.size();
+    for (std::size_t i = 0; unchanged && i < stations.size(); ++i) {
+        unchanged = current.stations()[i] == stations[i];
+    }
+    if (unchanged) return true;
+
+    const auto times = sectionTimesForStops(current.stations(), current.ops().segmentRunSec, stations);
+    Line candidate = current;
     candidate.setStations(stations);
     candidate.ops().segmentRunSec.clear();
-    for (std::size_t i = 1; i < stations.size(); ++i) {
-        candidate.ops().segmentRunSec.push_back(kDefaultSegmentRunSec);
-    }
+    for (std::size_t i = 0; i < times.size(); ++i) candidate.ops().segmentRunSec.push_back(times[i].seconds);
     if (stations.size() >= 2) {
         std::string validateError;
         if (!candidate.validate(network_.map(), &validateError)) {

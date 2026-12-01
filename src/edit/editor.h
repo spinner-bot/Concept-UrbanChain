@@ -91,7 +91,7 @@ public:
     bool undo();
     bool redo();
 
-    static constexpr double kDefaultSegmentRunSec = 120.0;
+    static constexpr double kDefaultSegmentRunSec = LineOps::kDefaultSegmentRunSec;
 
 private:
     struct HistoryEntry {

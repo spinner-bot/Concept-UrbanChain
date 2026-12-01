@@ -19,6 +19,7 @@ struct HeadwayPeriod {
 // 线路运营参数。v3 使用显式区段运行时间与分时段发车间隔；
 // 后续版本可在不改变 Line 的前提下扩展为连续发车间隔函数。
 struct LineOps {
+    static constexpr double kDefaultSegmentRunSec = 120.0;
     DynamicArray<double> segmentRunSec;  // 长度 = 站点数 - 1
     double dwellSec = 30.0;              // 中间站停站时间
     DynamicArray<HeadwayPeriod> headway; // 按时间升序、互不重叠
@@ -26,6 +27,15 @@ struct LineOps {
     // 返回时刻 timeSec 所在时段的发车间隔；无可用时段返回 0。
     int headwayAt(double timeSec) const;
 };
+
+struct SectionTime {
+    double seconds = LineOps::kDefaultSegmentRunSec;
+    bool retained = false;
+};
+
+DynamicArray<SectionTime> sectionTimesForStops(const DynamicArray<Index>& oldStops,
+                                               const DynamicArray<double>& oldSeconds,
+                                               const DynamicArray<Index>& newStops);
 
 // 线路：地图上的一条合法简单路径 + 运营参数。
 class Line {

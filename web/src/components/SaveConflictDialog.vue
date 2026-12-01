@@ -29,7 +29,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.save-conflict { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 24px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
+.save-conflict { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 24px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface-solid); color: var(--text); }
 .save-conflict::backdrop { background: rgb(3 8 18 / 62%); }
 h2 { margin: 0 0 12px; font-size: 18px; }
 p { margin: 8px 0; line-height: 1.55; font-size: 13px; color: var(--text-2); }

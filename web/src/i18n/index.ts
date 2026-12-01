@@ -426,7 +426,6 @@ const english: Record<string, string> = {
   扫描中: 'Scanning local city packages',
   共个城市包: 'packages',
   本地城市包副标题: 'Connect new stations to their {n} nearest neighbors.',
-  'city library unavailable': '城市库当前不可用',
   城市库副标题: 'Local city packages appear here. This build focuses on the v5 vertical slice.',
   开始创作副标题: 'Start from a blank map, draw streets, rivers and urban fabric; grow explainable lines from real demand.',
   设置: 'Settings',

@@ -113,6 +113,8 @@ def verify(binary, temp, output):
         gui.line(js)
         assert inspect(js)['segmentRunSec']==[240,90]
         click(js,'.locale-toggle')
+        click(js,'.theme-toggle')
+        wait_for(lambda: js("return document.documentElement.dataset.theme==='light'"),'Light theme not applied')
         window=subprocess.check_output(['xdotool','search','--onlyvisible','--name','^Concept UrbanChain$'],text=True).splitlines()[-1]
         subprocess.run(['xdotool','windowsize',window,'1000','780'],check=True)
         wait_for(lambda: js('return innerWidth<=1000'),'Window did not resize')

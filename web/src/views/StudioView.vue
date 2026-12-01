@@ -1322,6 +1322,7 @@ onBeforeUnmount(() => {
       :busy="busy"
       :preview-mode="previewMode"
       :save-service-periods="saveServicePeriods"
+      :save-command="onInspectorCommand"
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"

@@ -23,6 +23,15 @@ if (typeof document !== 'undefined') {
 
 // 以中文原文为键，英文为值；缺失时回退中文。
 const english: Record<string, string> = {
+  "换乘步行时间": "Transfer walking time",
+  "当前核心未提供换乘时间详情。": "This core does not provide transfer details.",
+  "第一条线路": "First line",
+  "第二条线路": "Second line",
+  "默认换乘步行为 {n} 秒": "Default transfer walk: {n} s",
+  "（秒）": "(s)",
+  "请输入大于或等于零的秒数。": "Enter a non-negative time in seconds.",
+  "取消修改": "Cancel changes",
+  "应用换乘时间": "Apply transfer times",
   "查询失败": "Search failed",
   "未找到行程": "No journey found",
   "起点与终点是同一站。": "The origin and destination are the same station.",

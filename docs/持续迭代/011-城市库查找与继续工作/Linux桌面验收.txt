@@ -1,0 +1,1 @@
+Linux Tauri / WebKitGTK: filtered 3 disk-backed cities to harbor-west, opened it with the C++ sidecar, returned to the library, verified the displayed ID and reopened the same city.

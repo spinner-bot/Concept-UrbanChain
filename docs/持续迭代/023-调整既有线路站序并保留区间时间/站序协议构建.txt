@@ -1,0 +1,36 @@
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[  1%] Built target uc_city_rename_probe_autogen
+[ 11%] Built target uc_core
+[ 11%] Built target uc_tests_autogen_timestamp_deps
+[ 15%] Built target uc_city_rename_probe
+[ 20%] Built target uc_scene
+[ 29%] Built target uc_plan
+[ 29%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 40%] Built target uc_v5
+[ 40%] Built target uc_ui_autogen_timestamp_deps
+[ 42%] Built target uc_tests_autogen
+[ 42%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 42%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 44%] Built target uc_city_export
+[ 45%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 47%] Built target plan_lab
+[ 48%] Built target uc_ui_autogen
+[ 50%] Built target uc_scene_tests_autogen
+[ 54%] Built target uc_tests
+[ 54%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 55%] Built target uc_nav_tests_autogen
+[ 56%] Built target uc_plan_tests_autogen
+[ 57%] Built target uc_v5_tests_autogen
+[ 62%] Built target uc_scene_tests
+[ 67%] Built target uc_nav_tests
+[ 78%] Built target uc_ui
+[ 82%] Built target uc_v5_tests
+[ 87%] Built target uc_plan_tests
+[ 87%] Built target urbanchain_autogen_timestamp_deps
+[ 88%] Built target urbanchain_autogen
+[ 93%] Built target urbanchain
+[ 93%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 94%] Built target uc_ui_tests_autogen
+[ 98%] Built target uc_ui_tests
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

@@ -1,0 +1,1 @@
+Confirmed both original times on reversal, four directional journey checks, old and guarded no-ops preserving redo, stale identity/source and disconnected rejections, previews without edits, local insertion, bypass, preserved transfers and disk reopen.

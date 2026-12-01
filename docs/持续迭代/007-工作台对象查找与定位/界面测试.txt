@@ -1,0 +1,15 @@
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET /assets/index-Cn8iKQeM.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET /assets/index-D2ueLvcs.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET /assets/StudioView-lVeiPetx.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET /assets/StudioView-CeE_XddI.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:54] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 01:47:54] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 01:47:55] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:55] "GET /assets/index-D2ueLvcs.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:55] "GET /assets/index-Cn8iKQeM.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:55] "GET /assets/StudioView-CeE_XddI.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 01:47:55] "GET /assets/StudioView-lVeiPetx.js HTTP/1.1" 200 -
+Same-name stations, exact normalized ID, IME, keyboard, centered station, line bounds, preserved endpoints, English commands and read-only fallback passed.

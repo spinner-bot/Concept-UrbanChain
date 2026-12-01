@@ -32,12 +32,14 @@ const roleColors: Record<StyleRole, { fill?: string; stroke?: string; width?: nu
   selectedBackground: { stroke: '#3ce6d2' },
 }
 
-export function fitCamera(snapshot: SceneSnapshot, width: number, height: number): Camera {
+export function fitCamera(
+  snapshot: Pick<SceneSnapshot, 'bounds'>, width: number, height: number, maxScale = Infinity,
+): Camera {
   const [minX, minY] = snapshot.bounds.min
   const [maxX, maxY] = snapshot.bounds.max
   const spanX = Math.max(1, maxX - minX)
   const spanY = Math.max(1, maxY - minY)
-  const scale = Math.min((width * 0.82) / spanX, (height * 0.82) / spanY)
+  const scale = Math.min((width * 0.82) / spanX, (height * 0.82) / spanY, maxScale)
   const cx = (minX + maxX) / 2
   const cy = (minY + maxY) / 2
   return {

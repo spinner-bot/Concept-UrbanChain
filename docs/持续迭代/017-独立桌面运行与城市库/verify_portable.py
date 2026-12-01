@@ -53,6 +53,7 @@ def verify(cases, screenshot):
         home(js)
         assert call(js, 'city_root') == str(library)
         assert call(js, 'list_cities') == [] and has(js, '.library-no-results','城市库为空')
+        assert js("return document.querySelector('.version-pill').textContent.trim()") == 'v5.12.0'
         assert not js("return !!document.querySelector('.secondary-action')")
         click(js, '.primary-action')
         wait_for(lambda: has(js,'.stage-badge','新城市已创建'), 'Creation failed')
@@ -87,6 +88,7 @@ def verify(cases, screenshot):
         home(js)
         assert len(call(js,'list_cities')) == 2
         if screenshot:
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent / '015-异常退出后的草稿恢复'))
             from verify_native import screenshot as take_screenshot
             take_screenshot(screenshot)
         close(js)
@@ -108,6 +110,7 @@ def verify(cases, screenshot):
         home(js)
         assert call(js,'city_root') == str(previous/'cities')
         assert call(js,'list_cities')[0]['name'] == '两站测试线'
+        assert has(js,'.secondary-action','打开「两站测试线」')
         assert len(call(js,'list_legacy_files')) == 1 and len(call(js,'list_package_files')) == 1
         click(js,'.city-card:not(.empty)')
         wait_for(lambda: has(js,'.stage-badge','城市已载入'), 'Existing library failed to load')

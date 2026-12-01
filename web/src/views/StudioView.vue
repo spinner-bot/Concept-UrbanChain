@@ -1163,7 +1163,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="studio-shell">
     <header class="topbar" data-tauri-drag-region>
-      <RouterLink class="brand brand-link" to="/">
+      <RouterLink class="brand brand-link" to="/" :aria-label="t('返回城市库')">
         <div class="brand-mark">UC</div>
         <div class="brand-copy">
           <strong>Concept UrbanChain</strong>
@@ -1407,6 +1407,9 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
+.crumbs { overflow: hidden; }
+.crumbs b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
 .crumbs a {
   color: var(--text-3);
   text-decoration: none;
@@ -1593,6 +1596,10 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1080px) {
+  .topbar { gap: 10px; padding-inline: 10px; }
+  .topbar-actions { gap: 4px; }
+  .brand-link { min-width: 0; padding-right: 10px; }
+  .brand-copy { display: none; }
   .studio-shell {
     grid-template-columns: minmax(0, 1fr) 300px;
   }

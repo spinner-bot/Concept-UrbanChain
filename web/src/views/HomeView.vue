@@ -39,6 +39,7 @@ const importOpen = ref(false)
 const importDialog = ref<HTMLDialogElement | null>(null)
 const importing = ref('')
 const choosing = ref(false)
+const externalButton = ref<HTMLButtonElement | null>(null)
 const importBusy = computed(() => choosing.value || !!importing.value)
 let disposed = false
 onBeforeUnmount(() => { disposed = true })
@@ -147,6 +148,10 @@ async function importFromComputer() {
     importError.value = t(error instanceof Error ? error.message : String(error))
   } finally {
     choosing.value = false
+    if (importOpen.value && !disposed) {
+      await nextTick()
+      externalButton.value?.focus()
+    }
   }
 }
 
@@ -385,7 +390,7 @@ onMounted(async () => {
           <button type="button" class="import-close" :disabled="importBusy" :aria-label="t('关闭')" @click="closeImport">×</button>
         </header>
         <p class="import-hint">{{ t('导入城市包说明') }}</p>
-        <button v-if="isDesktop()" type="button" class="ghost-action import-external" autofocus
+        <button v-if="isDesktop()" ref="externalButton" type="button" class="ghost-action import-external" autofocus
           :disabled="importBusy" @click="importFromComputer">
           <FolderOpen :size="15" /> {{ t('从计算机选择文件…') }}
         </button>

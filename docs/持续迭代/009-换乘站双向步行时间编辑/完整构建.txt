@@ -1,0 +1,42 @@
+-- Configuring done (0.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: /data/Users/sqs/urbanchain-iterations-build
+[ 11%] Built target uc_core
+[ 16%] Built target uc_scene
+[ 16%] Built target uc_tests_autogen_timestamp_deps
+[ 25%] Built target uc_v5
+[ 35%] Built target uc_plan
+[ 35%] Built target uc_ui_autogen_timestamp_deps
+[ 35%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 36%] Automatic MOC for target uc_tests
+[ 36%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 36%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 36%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 36%] Built target uc_tests_autogen
+[ 38%] Built target uc_city_export
+[ 42%] Built target uc_sidecar
+[ 43%] Built target plan_lab
+[ 45%] Automatic MOC for target uc_ui
+[ 50%] Built target uc_tests
+[ 51%] Automatic MOC for target uc_scene_tests
+[ 52%] Automatic MOC for target uc_v5_tests
+[ 52%] Built target uc_ui_autogen
+[ 53%] Automatic MOC for target uc_nav_tests
+[ 53%] Built target uc_scene_tests_autogen
+[ 53%] Built target uc_v5_tests_autogen
+[ 55%] Automatic MOC for target uc_plan_tests
+[ 55%] Built target uc_nav_tests_autogen
+[ 60%] Built target uc_scene_tests
+[ 60%] Built target uc_plan_tests_autogen
+[ 66%] Built target uc_v5_tests
+[ 77%] Built target uc_ui
+[ 82%] Built target uc_nav_tests
+[ 82%] Built target urbanchain_autogen_timestamp_deps
+[ 87%] Built target uc_plan_tests
+[ 88%] Automatic MOC for target urbanchain
+[ 88%] Built target urbanchain_autogen
+[ 93%] Built target urbanchain
+[ 93%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 95%] Automatic MOC for target uc_ui_tests
+[ 95%] Built target uc_ui_tests_autogen
+[100%] Built target uc_ui_tests

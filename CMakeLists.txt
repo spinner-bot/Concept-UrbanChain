@@ -155,6 +155,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME uc_route_diagnostics
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/route_diagnostics.py"
                 "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_transfer_pair
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/transfer_pair.py"
+                "$<TARGET_FILE:uc_sidecar>")
 endif()
 
 if(TARGET uc_ui_tests)

@@ -9,7 +9,7 @@ namespace uc {
 Line::Line(int id, std::string name, std::uint32_t color)
     : id_(id), name_(static_cast<std::string&&>(name)), color_(color) {}
 
-int LineOps::headwayAt(int timeSec) const {
+int LineOps::headwayAt(double timeSec) const {
     for (std::size_t i = 0; i < headway.size(); ++i) {
         const HeadwayPeriod& period = headway[i];
         if (timeSec >= period.startSec && timeSec < period.endSec) {

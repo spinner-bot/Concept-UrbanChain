@@ -73,7 +73,16 @@ export interface LineMeta {
   headwaySec?: number
 }
 
+export interface TransferRecord {
+  station: string
+  fromLine: number
+  toLine: number
+  seconds: number
+}
+
 export interface CityDocument {
+  defaultTransferSec?: number
+  transfers?: TransferRecord[]
   elements: ElementMeta[]
   stations: StationMeta[]
   lines: LineMeta[]

@@ -24,6 +24,7 @@ import type { HitResult } from '@/scene/types'
 import { useStationLabels } from '@/composables/useStationLabels'
 import LabelFontFields from './LabelFontFields.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
+import TransferTimes from './TransferTimes.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -34,6 +35,7 @@ const props = defineProps<{
   advanced: boolean
   metrics: PlanMetrics | null
   busy: boolean
+  saveCommand: (name: string, fields: Record<string, unknown>) => Promise<boolean>
   saveServicePeriods: (line: number, rows: ServicePeriod[]) => Promise<boolean>
   previewMode: 'off' | 'turbo' | 'fast' | 'balanced'
 }>()
@@ -441,6 +443,8 @@ function renameElement(element: ElementMeta, event: Event) {
               :default-size="stationLabelSize"
               @change="emit('command', 'setLabelFont', { kind: 'station', index: selectedStation.index, labelFont: $event })"
             />
+            <TransferTimes v-if="document" :key="selectedStation.id" :station="selectedStation"
+              :city="document" :save="saveCommand" />
             <button type="button" class="danger-button" @click="removeStation(selectedStation)">
               <Trash2 :size="13" /> {{ t('删除站点') }}
             </button>

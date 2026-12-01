@@ -33,6 +33,7 @@ int buildNearestEdges(Map& map, int nearestX);
 std::string mapToJson(const Map& map);
 std::string stationsToJson(const Map& map, int nearestX);
 std::string networkToJson(const Network& network);
+JsonValue transfersToJson(const Network& network);
 JsonValue headwayToJson(const DynamicArray<HeadwayPeriod>& periods);
 std::string manifestToJson(const CityMeta& meta);
 

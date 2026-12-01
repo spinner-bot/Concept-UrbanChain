@@ -24,7 +24,7 @@ struct LineOps {
     DynamicArray<HeadwayPeriod> headway; // 按时间升序、互不重叠
 
     // 返回时刻 timeSec 所在时段的发车间隔；无可用时段返回 0。
-    int headwayAt(int timeSec) const;
+    int headwayAt(double timeSec) const;
 };
 
 // 线路：地图上的一条合法简单路径 + 运营参数。

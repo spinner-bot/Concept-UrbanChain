@@ -937,7 +937,9 @@ function onRouteClear() {
 async function changeHistory(action: 'undo' | 'redo') {
   if (!desktop) return
   const selected = selection.value
-  const before = selected?.kind === 'line' ? document.value?.lines[selected.index] : null
+  const previous = document.value
+  const before = selected?.kind === 'line' ? previous?.lines[selected.index] : null
+  const station = selected?.kind === 'station' ? previous?.stations[selected.index] : null
   const response = await run(action)
   if (!response?.ok) return
   const after = before && response.document?.lines[before.index]
@@ -945,7 +947,10 @@ async function changeHistory(action: 'undo' | 'redo') {
     before.stops.length === after.stops.length &&
     before.stops.every((stop, i) => stop.id === after.stops[i].id) &&
     JSON.stringify(before.headway) !== JSON.stringify(after.headway)
-  if (selection.value === selected && !sameService) selection.value = null
+  const transfersAtStation = (doc?: CityDocument | null) => doc?.transfers?.filter(row => row.station === station?.id)
+  const sameInterchange = station && response.document?.stations[station.index]?.id === station.id &&
+    JSON.stringify(transfersAtStation(previous)) !== JSON.stringify(transfersAtStation(response.document))
+  if (selection.value === selected && !sameService && !sameInterchange) selection.value = null
   resetRouteResults()
   statusText.value = t(action === 'undo' ? '已撤销' : '已重做')
 }
@@ -1322,6 +1327,7 @@ onBeforeUnmount(() => {
       :busy="busy"
       :preview-mode="previewMode"
       :save-service-periods="saveServicePeriods"
+      :save-command="onInspectorCommand"
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"
@@ -1337,7 +1343,7 @@ onBeforeUnmount(() => {
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
       <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.6.0</b>
+      <b>v5.7.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

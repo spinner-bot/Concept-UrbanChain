@@ -279,6 +279,8 @@ JsonValue documentJson(const CitySession& session) {
         lines.push(lineToJson(network, static_cast<int>(i)));
     }
     doc.set("lines", lines);
+    doc.set("defaultTransferSec", JsonValue::makeNumber(uc::kDefaultTransferSeconds));
+    doc.set("transfers", uc::v5::transfersToJson(network));
     return doc;
 }
 
@@ -397,13 +399,13 @@ bool requireField(const JsonValue& command, const char* key, const JsonValue** o
     return true;
 }
 
-bool readSeconds(const JsonValue& row, const char* key, int& seconds) {
+bool readNonNegativeInt(const JsonValue& row, const char* key, int& result) {
     const JsonValue* value = row.find(key);
     const double n = value ? value->numberOr(-1) : -1;
     if (!std::isfinite(n) || n < 0 || n > std::numeric_limits<int>::max() || n != std::floor(n)) {
         return false;
     }
-    seconds = static_cast<int>(n);
+    result = static_cast<int>(n);
     return true;
 }
 
@@ -652,6 +654,34 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
         updated.setColor(color);
         return editor.replaceLine(line, static_cast<Line&&>(updated), &commandError);
     }
+    if (name == "setTransferPair") {
+        const Network& network = session.network();
+        const Index station = network.map().findStation(stringField(command, "station", ""));
+        int from = -1, to = -1;
+        if (station == uc::kInvalidIndex || !readNonNegativeInt(command, "fromLine", from) ||
+            !readNonNegativeInt(command, "toLine", to) || from == to ||
+            !network.line(from) || !network.line(to) ||
+            !network.line(from)->containsStation(station) || !network.line(to)->containsStation(station)) {
+            commandError = "both distinct lines must stop at the selected station";
+            return false;
+        }
+        uc::DynamicArray<uc::TransferRecord> changes;
+        for (const bool forward : {true, false}) {
+            const auto* field = command.find(forward ? "forwardSeconds" : "reverseSeconds");
+            if (!field) continue;
+            const double seconds = field->numberOr(-1);
+            if (!std::isfinite(seconds) || seconds < 0) {
+                commandError = "transfer time must be a non-negative number";
+                return false;
+            }
+            changes.push_back({station, forward ? from : to, forward ? to : from, seconds});
+        }
+        if (changes.empty()) {
+            commandError = "specify a transfer time";
+            return false;
+        }
+        return editor.setTransferTimes(changes, &commandError);
+    }
     if (name == "setServicePeriods") {
         const int line = intField(command, "line", -1);
         const JsonValue* rows = command.find("headway");
@@ -665,8 +695,8 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
         for (std::size_t i = 0; i < rows->array.size(); ++i) {
             const JsonValue* row = rows->array[i];
             uc::HeadwayPeriod period{};
-            if (!readSeconds(*row, "start", period.startSec) || !readSeconds(*row, "end", period.endSec) ||
-                !readSeconds(*row, "headway", period.headwaySec)) {
+            if (!readNonNegativeInt(*row, "start", period.startSec) || !readNonNegativeInt(*row, "end", period.endSec) ||
+                !readNonNegativeInt(*row, "headway", period.headwaySec)) {
                 commandError = "service periods require non-negative integer seconds";
                 return false;
             }

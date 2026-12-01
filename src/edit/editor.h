@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "core/network.h"
@@ -21,9 +22,9 @@ public:
     bool load(const std::string& mapPath, const std::string& linePath, std::string* error);
     bool save(const std::string& mapPath, const std::string& linePath, std::string* error);
 
-    bool isDirty() const { return dirty_; }
-    void markClean() { dirty_ = false; }
-    void markDirty() { dirty_ = true; }
+    bool isDirty() const { return savedPosition_ != undo_.size(); }
+    void markClean() { savedPosition_ = undo_.size(); }
+    void markDirty() { savedPosition_.reset(); }
     bool validate(std::string* error) const;
 
     // 站点
@@ -90,6 +91,7 @@ private:
     bool checkStation(Index station, std::string* error) const;
     bool checkLine(int line, std::string* error) const;
     void pushUndo();
+    void commitEdit();
     void rollbackUndo();
     // 同高程线状要素相交时插入共享顶点（隐式 Junction）。
     void resolveJunctions(int element);
@@ -97,7 +99,8 @@ private:
     Network network_;
     DynamicArray<Network> undo_;
     DynamicArray<Network> redo_;
-    bool dirty_ = false;
+    // Undo and redo move the cursor. A successful branch can abandon the saved state.
+    std::optional<std::size_t> savedPosition_ = 0;
 };
 
 }  // namespace uc

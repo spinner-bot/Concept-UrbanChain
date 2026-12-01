@@ -119,10 +119,7 @@ void applySplitPoints(BackgroundFeature& feature, std::vector<SegmentHit>& hits)
 }  // namespace
 
 void Editor::newDocument() {
-    network_ = Network();
-    undo_.clear();
-    redo_.clear();
-    dirty_ = false;
+    resetNetwork(Network{});
 }
 
 bool Editor::load(const std::string& mapPath, const std::string& linePath,
@@ -134,10 +131,7 @@ bool Editor::load(const std::string& mapPath, const std::string& linePath,
     if (!io::loadLines(linePath, staged, error)) {
         return false;
     }
-    network_ = static_cast<Network&&>(staged);
-    undo_.clear();
-    redo_.clear();
-    dirty_ = false;
+    resetNetwork(std::move(staged));
     return true;
 }
 
@@ -153,7 +147,7 @@ bool Editor::save(const std::string& mapPath, const std::string& linePath,
     if (!io::saveLines(linePath, network_, error)) {
         return false;
     }
-    dirty_ = false;
+    markClean();
     return true;
 }
 
@@ -196,7 +190,7 @@ Index Editor::addStation(const std::string& name, double x, double y, std::strin
         fail(error, "failed to add station");
         return kInvalidIndex;
     }
-    dirty_ = true;
+    commitEdit();
     return index;
 }
 
@@ -216,7 +210,7 @@ Index Editor::addStationConnected(const std::string& name, double x, double y, i
         return kInvalidIndex;
     }
     network_.map().connectStationToNearest(index, nearestX);
-    dirty_ = true;
+    commitEdit();
     return index;
 }
 
@@ -229,7 +223,7 @@ bool Editor::moveStation(Index station, double x, double y, std::string* error) 
         rollbackUndo();
         return fail(error, "failed to move station");
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -242,7 +236,7 @@ bool Editor::renameStation(Index station, const std::string& name, std::string* 
         rollbackUndo();
         return fail(error, "failed to rename station");
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -252,7 +246,7 @@ bool Editor::setStationLabelFont(Index station, const LabelFont& font, std::stri
     }
     pushUndo();
     network_.map().setStationLabelFont(station, font);
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -263,7 +257,7 @@ bool Editor::setBackgroundLabelFont(int element, const LabelFont& font, std::str
     }
     pushUndo();
     features[static_cast<std::size_t>(element)].labelFont = font;
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -349,7 +343,7 @@ bool Editor::removeStation(Index station, std::string* error) {
 
     pushUndo();
     network_ = static_cast<Network&&>(staged);
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -368,7 +362,7 @@ bool Editor::addEdge(Index from, Index to, double cost, double length, std::stri
         rollbackUndo();
         return fail(error, "failed to add edge");
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -398,7 +392,7 @@ bool Editor::setEdgeWeight(Index from, Index to, double cost, double length,
         rollbackUndo();
         return fail(error, "failed to update edge");
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -425,7 +419,7 @@ bool Editor::removeEdge(Index from, Index to, std::string* error) {
         rollbackUndo();
         return fail(error, "failed to remove edge");
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -436,7 +430,7 @@ int Editor::addLine(const std::string& name, std::uint32_t color, std::string* e
     line.ops().dwellSec = 30.0;
     line.ops().headway.push_back(HeadwayPeriod{0, 86400, 300});
     const int index = network_.addLine(static_cast<Line&&>(line));
-    dirty_ = true;
+    commitEdit();
     (void)error;
     return index;
 }
@@ -468,7 +462,7 @@ int Editor::addLineWithStops(const std::string& name, std::uint32_t color,
         line.ops().segmentRunSec.push_back(kDefaultSegmentRunSec);
     }
     const int index = network_.addLine(static_cast<Line&&>(line));
-    dirty_ = true;
+    commitEdit();
     return index;
 }
 
@@ -481,7 +475,7 @@ bool Editor::removeLine(int line, std::string* error) {
         rollbackUndo();
         return fail(error, "failed to remove line");
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -506,7 +500,7 @@ bool Editor::appendStop(int line, Index station, std::string* error) {
     if (target.stationCount() >= 2) {
         target.ops().segmentRunSec.push_back(kDefaultSegmentRunSec);
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -522,7 +516,7 @@ bool Editor::removeLastStop(int line, std::string* error) {
     if (!target.ops().segmentRunSec.empty()) {
         target.ops().segmentRunSec.pop_back();
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -560,7 +554,7 @@ bool Editor::setLineStations(int line, const DynamicArray<Index>& stations,
 
     pushUndo();
     network_.lines()[static_cast<std::size_t>(line)] = static_cast<Line&&>(candidate);
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -576,7 +570,7 @@ bool Editor::replaceLine(int line, Line updated, std::string* error) {
     pushUndo();
     network_.lines()[static_cast<std::size_t>(line)] =
         static_cast<Line&&>(updated);
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -593,7 +587,7 @@ bool Editor::setLines(DynamicArray<Line> lines, std::string* error) {
     for (std::size_t i = 0; i < lines.size(); ++i) {
         network_.addLine(static_cast<Line&&>(lines[i]));
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -614,7 +608,7 @@ bool Editor::setTransferTime(Index station, int fromLine, int toLine, double sec
         rollbackUndo();
         return fail(error, "failed to set transfer time");
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -644,12 +638,20 @@ bool Editor::setTransferTimes(const DynamicArray<TransferRecord>& records,
         network_.setTransferTime(record.station, record.fromLine, record.toLine,
                                  record.seconds);
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
 void Editor::pushUndo() {
     undo_.push_back(network_);
+}
+
+void Editor::commitEdit() {
+    // pushUndo has already advanced the cursor by one. The former future is lost
+    // only when the edit succeeds; a rejected edit retains its redo and savepoint.
+    if (savedPosition_ && *savedPosition_ >= undo_.size()) {
+        savedPosition_.reset();
+    }
     redo_.clear();
 }
 
@@ -666,7 +668,6 @@ bool Editor::undo() {
     redo_.push_back(static_cast<Network&&>(network_));
     network_ = static_cast<Network&&>(undo_.back());
     undo_.pop_back();
-    dirty_ = true;
     return true;
 }
 
@@ -677,7 +678,6 @@ bool Editor::redo() {
     undo_.push_back(static_cast<Network&&>(network_));
     network_ = static_cast<Network&&>(redo_.back());
     redo_.pop_back();
-    dirty_ = true;
     return true;
 }
 
@@ -755,7 +755,7 @@ int Editor::addBackground(BackgroundFeature feature, std::string* error) {
     network_.map().addBackgroundFeature(feature);
     const int index = static_cast<int>(network_.map().backgroundFeatures().size()) - 1;
     resolveJunctions(index);
-    dirty_ = true;
+    commitEdit();
     return index;
 }
 
@@ -774,7 +774,7 @@ bool Editor::replaceBackground(int index, BackgroundFeature feature, std::string
     pushUndo();
     network_.map().backgroundFeatures()[static_cast<std::size_t>(index)] = feature;
     resolveJunctions(index);
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -785,7 +785,7 @@ bool Editor::removeBackground(int index, std::string* error) {
     }
     pushUndo();
     network_.map().backgroundFeatures().erase(static_cast<std::size_t>(index));
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -802,7 +802,7 @@ bool Editor::moveBackgroundVertex(int element, int vertex, double x, double y,
     }
     pushUndo();
     feature.points[static_cast<std::size_t>(vertex)] = Vec2{x, y};
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -832,7 +832,7 @@ bool Editor::insertBackgroundVertex(int element, int afterVertex, double x, doub
         }
         feature.widths[position] = width;
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -856,7 +856,7 @@ bool Editor::removeBackgroundVertex(int element, int vertex, std::string* error)
     if (!feature.widths.empty() && vertex < static_cast<int>(feature.widths.size())) {
         feature.widths.erase(static_cast<std::size_t>(vertex));
     }
-    dirty_ = true;
+    commitEdit();
     return true;
 }
 
@@ -864,7 +864,7 @@ int Editor::rebuildNearestEdges(int nearestX) {
     pushUndo();
     const int added = network_.map().connectNearestStations(nearestX);
     if (added > 0) {
-        dirty_ = true;
+        commitEdit();
     } else {
         rollbackUndo();
     }
@@ -875,7 +875,7 @@ void Editor::resetNetwork(Network network) {
     network_ = static_cast<Network&&>(network);
     undo_.clear();
     redo_.clear();
-    dirty_ = false;
+    markClean();
 }
 
 }  // namespace uc

@@ -46,7 +46,11 @@ add_library(uc_v5 STATIC
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)
 if(WIN32)
-    target_link_libraries(uc_v5 PRIVATE Cabinet)
+    target_link_libraries(uc_v5 PRIVATE cabinet)
+    if(MINGW)
+        # The compression API declarations require the Windows 8 SDK level.
+        target_compile_definitions(uc_v5 PRIVATE _WIN32_WINNT=0x0602)
+    endif()
 endif()
 
 add_library(uc_scene STATIC

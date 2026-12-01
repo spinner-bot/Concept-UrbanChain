@@ -61,7 +61,7 @@ std::uint32_t readU32(const std::vector<std::uint8_t>& data, std::size_t offset)
 }
 
 #ifdef _WIN32
-bool compressMszip(const std::vector<std::uint8_t>& input,
+bool compressMszip(std::vector<std::uint8_t>& input,
                    std::vector<std::uint8_t>* output, std::string* error) {
     COMPRESSOR_HANDLE compressor = nullptr;
     if (!CreateCompressor(COMPRESS_ALGORITHM_MSZIP, nullptr, &compressor)) {
@@ -94,7 +94,7 @@ bool compressMszip(const std::vector<std::uint8_t>& input,
     return true;
 }
 
-bool decompressMszip(const std::vector<std::uint8_t>& input,
+bool decompressMszip(std::vector<std::uint8_t>& input,
                      std::vector<std::uint8_t>* output, std::string* error) {
     DECOMPRESSOR_HANDLE decompressor = nullptr;
     if (!CreateDecompressor(COMPRESS_ALGORITHM_MSZIP, nullptr, &decompressor)) {
@@ -127,7 +127,7 @@ bool decompressMszip(const std::vector<std::uint8_t>& input,
     return true;
 }
 #else
-bool compressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
+bool compressMszip(std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
                    std::string* error) {
     if (error != nullptr) {
         *error = "compression is unavailable on this platform";
@@ -135,7 +135,7 @@ bool compressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
     return false;
 }
 
-bool decompressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
+bool decompressMszip(std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
                      std::string* error) {
     if (error != nullptr) {
         *error = "compression is unavailable on this platform";
@@ -257,7 +257,7 @@ bool writeCuc5File(const std::string& filePath, const Network& network, const Ci
                                  network.map(), resolved.nearestX)));
     payload.set("network", JsonValue::makeString(networkToJson(network)));
     const std::string payloadText = jsonToString(payload);
-    const std::vector<std::uint8_t> raw(payloadText.begin(), payloadText.end());
+    std::vector<std::uint8_t> raw(payloadText.begin(), payloadText.end());
 
     std::vector<std::uint8_t> stored = raw;
     bool compressed = false;

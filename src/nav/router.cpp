@@ -52,13 +52,12 @@ void computeTables(const Network& network, Index origin, double departTimeSec,
         }
     };
 
-    const int departSec = static_cast<int>(std::floor(departTimeSec));
     for (int lineIndex = 0; lineIndex < lineCount; ++lineIndex) {
         const Line& line = network.lines()[static_cast<std::size_t>(lineIndex)];
         if (!line.containsStation(origin)) {
             continue;
         }
-        const int headway = line.ops().headwayAt(departSec);
+        const int headway = line.ops().headwayAt(departTimeSec);
         if (headway <= 0) {
             continue;
         }
@@ -105,8 +104,7 @@ void computeTables(const Network& network, Index origin, double departTimeSec,
             }
             const double walk =
                 network.transferTime(station, lineIndex, other) + penalty.extraTransferSec;
-            const int arrivalAtPlatform =
-                static_cast<int>(std::floor(item.key + walk));
+            const double arrivalAtPlatform = item.key + walk;
             const int headway = target.ops().headwayAt(arrivalAtPlatform);
             if (headway <= 0) {
                 continue;
@@ -319,7 +317,7 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
             walk += transferWalk;
             time += transferWalk;
         }
-        const int headway = line->ops().headwayAt(static_cast<int>(std::floor(time)));
+        const int headway = line->ops().headwayAt(time);
         if (headway <= 0) {
             return false;
         }

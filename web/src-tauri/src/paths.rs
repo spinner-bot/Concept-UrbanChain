@@ -55,7 +55,9 @@ impl RuntimePaths {
         Ok(path)
     }
 
-    pub(crate) fn import_roots(&self) -> impl Iterator<Item = &PathBuf> {
-        std::iter::once(&self.data).chain(self.examples.iter())
+    pub(crate) fn import_roots<'a>(&'a self, selected: Option<&'a Path>) -> impl Iterator<Item = &'a Path> {
+        let root = selected.filter(|path| *path != self.data.join("cities"))
+            .unwrap_or(&self.data);
+        std::iter::once(root).chain(self.examples.as_deref().filter(|path| *path != root))
     }
 }

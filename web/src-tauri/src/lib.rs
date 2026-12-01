@@ -247,6 +247,9 @@ async fn list_cities(state: tauri::State<'_, AppState>, directory: Option<String
         Some(value) if !value.trim().is_empty() => PathBuf::from(value),
         _ => state.paths.cities()?,
     };
+    if root.join("manifest.json").is_file() && root.join("network.cuc5n").is_file() {
+        return Err("选中了单个城市，请选择包含城市文件夹的目录".to_owned());
+    }
     let entries = std::fs::read_dir(&root)
         .map_err(|error| format!("cannot read city directory {}: {error}", root.display()))?;
     let mut cities = Vec::new();
@@ -263,8 +266,28 @@ async fn list_cities(state: tauri::State<'_, AppState>, directory: Option<String
 }
 
 #[tauri::command]
-fn city_root(state: tauri::State<'_, AppState>) -> Result<String, String> {
-    Ok(state.paths.cities()?.to_string_lossy().into_owned())
+fn city_root(state: tauri::State<'_, AppState>, directory: Option<PathBuf>, path_only: Option<bool>) -> Result<String, String> {
+    let root = if let Some(selected) = directory {
+        std::fs::read_dir(&selected)
+            .map_err(|error| format!("cannot open city library {}: {error}", selected.display()))?;
+        selected
+    } else if path_only == Some(true) {
+        state.paths.data.join("cities")
+    } else {
+        state.paths.cities()?
+    };
+    Ok(root.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn choose_library_directory(window: tauri::Window, title: String, directory: Option<PathBuf>) -> Result<Option<String>, String> {
+    let mut dialog = rfd::AsyncFileDialog::new().set_parent(&window).set_title(title);
+    if let Some(path) = directory.filter(|p| p.is_dir()) {
+        dialog = dialog.set_directory(path);
+    }
+    let Some(folder) = dialog.pick_folder().await else { return Ok(None) };
+    folder.path().to_str().map(|path| Some(path.to_owned()))
+        .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned())
 }
 
 #[derive(Deserialize)]
@@ -357,9 +380,9 @@ fn collect_packages(directory: &Path, depth: u32, output: &mut Vec<PackageFile>)
 }
 
 #[tauri::command]
-async fn list_package_files(state: tauri::State<'_, AppState>) -> Result<Vec<PackageFile>, String> {
+async fn list_package_files(state: tauri::State<'_, AppState>, directory: Option<PathBuf>) -> Result<Vec<PackageFile>, String> {
     let mut packages = Vec::new();
-    for root in state.paths.import_roots() {
+    for root in state.paths.import_roots(directory.as_deref()) {
         collect_packages(root, 4, &mut packages);
     }
     packages.sort_by(|left, right| left.name.cmp(&right.name));
@@ -409,9 +432,9 @@ fn collect_legacy(directory: &Path, depth: u32, output: &mut Vec<LegacyFile>) {
 }
 
 #[tauri::command]
-async fn list_legacy_files(state: tauri::State<'_, AppState>) -> Result<Vec<LegacyFile>, String> {
+async fn list_legacy_files(state: tauri::State<'_, AppState>, directory: Option<PathBuf>) -> Result<Vec<LegacyFile>, String> {
     let mut files = Vec::new();
-    for root in state.paths.import_roots() {
+    for root in state.paths.import_roots(directory.as_deref()) {
         collect_legacy(root, 4, &mut files);
     }
     files.sort_by(|left, right| left.name.cmp(&right.name));
@@ -437,6 +460,7 @@ pub fn run() {
             preview_plan,
             list_cities,
             city_root,
+            choose_library_directory,
             choose_package_path,
             list_package_files,
             list_legacy_files

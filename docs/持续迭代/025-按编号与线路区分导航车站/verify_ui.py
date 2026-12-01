@@ -61,7 +61,8 @@ def check(browser, url, exe, temp, out):
         expect(opts.nth(7)).to_have_attribute('aria-selected','true')
         assert opts.nth(7).evaluate("""e=>{const box=e.closest('.station-results').getBoundingClientRect();
             const r=e.getBoundingClientRect();return r.top>=box.top && r.bottom<=box.bottom+1}""")
-        page.locator('.search-card').screenshot(path=str(out/'键盘选中第八站.png'))
+        expect(page.locator('.station-results')).to_have_css('background-color','rgb(13, 21, 36)')
+        page.locator('.station-results').screenshot(path=str(out/'键盘选中第八站.png'))
         origin.press('Enter')
         expect(page.locator('#nav-from-detail')).to_have_text('S8 · 环城线 · 支线')
         expect(origin).to_have_value('中央')

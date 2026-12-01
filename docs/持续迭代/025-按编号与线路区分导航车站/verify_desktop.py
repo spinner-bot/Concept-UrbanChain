@@ -37,6 +37,7 @@ def verify(binary,temp,out):
         assert 'S3 · 无线路停靠' in options(js,'#nav-from')[2]
         for _ in range(7): key('Down')
         gui.wait_for(lambda: 'S8 · 环城线 · 支线' in gui.read(js,'#nav-from-results [aria-selected=true]'),'Wrong active station')
+        assert js("return getComputedStyle(document.querySelector('.station-results')).backgroundColor==='rgb(13, 21, 36)'")
         gui.capture.screenshot(out/'第八个同名车站.png')
         key('Return')
         assert gui.read(js,'#nav-from-detail')=='S8 · 环城线 · 支线'
@@ -69,6 +70,7 @@ def verify(binary,temp,out):
         gui.wait_for(lambda:len(options(js,'#nav-from'))==9,'List unavailable')
         assert js("""const e=document.querySelector('.station-results');const b=e.getBoundingClientRect();
             return b.left>=0 && b.right<=innerWidth && b.bottom<=innerHeight && e.scrollWidth<=e.clientWidth""")
+        assert js("return getComputedStyle(document.querySelector('.station-results')).backgroundColor==='rgb(255, 255, 255)'")
         gui.capture.screenshot(out/'英文窄窗选站.png')
         key('Escape')
         key('Tab')
@@ -81,7 +83,7 @@ def verify(binary,temp,out):
         gui.open_city(js)
         gui.click(js,'.open-commutes')
         gui.wait_for(lambda:bool(gui.read(js,'.trip-delta')),'Persisted commute missing')
-        assert 'Same' in gui.read(js,'.trip-delta') or '相同' in gui.read(js,'.trip-delta') or 'Unchanged' in gui.read(js,'.trip-delta'),gui.read(js,'.trip-delta')
+        gui.wait_for(lambda:gui.read(js,'.trip-delta') in ('Same duration','耗时相同'),'Commute changed after restart')
         gui.click(js,'.trip-details')
         assert '支线' in gui.read(js,'.expanded')
         gui.click(js,'.close-comparison')

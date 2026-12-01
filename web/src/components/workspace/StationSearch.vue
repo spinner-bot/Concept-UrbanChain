@@ -159,7 +159,7 @@ function onBlur() {
   padding: 7px 8px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--surface-1);
+  background: var(--surface-solid);
   color: var(--text);
   font-size: 12px;
 }
@@ -176,7 +176,7 @@ function onBlur() {
   overscroll-behavior: contain;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--surface-1);
+  background: var(--surface-solid);
   box-shadow: 0 8px 18px #0004;
 }
 .station-results button, .station-results p {
@@ -197,7 +197,8 @@ function onBlur() {
 .selected-station-detail { padding-inline: 2px; }
 .station-results button:hover, .station-results button[aria-selected='true'] {
   border-radius: 5px;
-  color: var(--accent);
+  color: var(--text);
   background: var(--accent-soft);
+  box-shadow: inset 2px 0 var(--accent);
 }
 </style>

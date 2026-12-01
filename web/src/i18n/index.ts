@@ -145,6 +145,7 @@ const english: Record<string, string> = {
   '首段预计候车 {time}': 'Initial wait · {time}',
   '{time}（+{n} 天）': '{time} (+{n}d)',
   '{n} 秒': '{n} sec',
+  '{m} 分 {s} 秒': '{m} min {s} sec',
   隐藏地图: 'Hide map',
   实时预览: 'Live preview',
   半透明预览开关: 'Semi-transparent live preview',

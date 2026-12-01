@@ -133,8 +133,21 @@ function hasTimeline(route: RouteOption): route is RouteOption & { departTime: n
 }
 
 function firstWait(route: RouteOption & { departTime: number }): string {
-  const seconds = route.legs[0].boardTime - route.departTime
-  return seconds < 60 ? t('{n} 秒', { n: Math.round(seconds) }) : formatDuration(seconds)
+  const seconds = Math.round(route.legs[0].boardTime - route.departTime)
+  const minutes = Math.floor(seconds / 60)
+  if (minutes === 0) return t('{n} 秒', { n: seconds })
+  if (seconds % 60 === 0) return t('{n} 分钟', { n: minutes })
+  return t('{m} 分 {s} 秒', { m: minutes, s: seconds % 60 })
+}
+
+function lineBadgeStyle(index: number) {
+  const background = lineOf(index)?.color ?? '#3ce6d2'
+  const rgb = [1, 3, 5].map(start => {
+    const channel = parseInt(background.slice(start, start + 2), 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722
+  return { background, color: luminance > 0.179 ? '#000' : '#fff' }
 }
 
 function lineOf(index: number) {
@@ -267,7 +280,7 @@ function tagsFor(index: number): string[] {
             <div v-for="(leg, legIndex) in item.route.legs" :key="legIndex" class="leg-row">
               <span
                 class="leg-line"
-                :style="{ background: lineOf(leg.line)?.color ?? '#3ce6d2' }"
+                :style="lineBadgeStyle(leg.line)"
               >
                 {{ lineOf(leg.line)?.name ?? `L${leg.line + 1}` }}
               </span>
@@ -627,8 +640,7 @@ function tagsFor(index: number): string[] {
 .leg-line {
   padding: 2px 7px;
   border-radius: 5px;
-  color: #071018;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
 }
 

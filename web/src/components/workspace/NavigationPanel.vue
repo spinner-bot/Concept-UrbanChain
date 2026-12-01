@@ -11,7 +11,7 @@ import {
   Search,
   TrainFront,
 } from 'lucide-vue-next'
-import type { CityDocument, RouteEndpoint, RouteOption } from '@/api/desktop'
+import type { CityDocument, RouteDiagnosis, RouteEndpoint, RouteOption } from '@/api/desktop'
 import { t } from '@/i18n'
 import StationSearch from './StationSearch.vue'
 import ServiceSchedule from './ServiceSchedule.vue'
@@ -19,6 +19,8 @@ import ServiceSchedule from './ServiceSchedule.vue'
 const props = defineProps<{
   document: CityDocument | null
   routes: RouteOption[]
+  diagnosis: RouteDiagnosis | null
+  searchError: string
   busy: boolean
   preference: string
   selectedLine: number | null
@@ -53,7 +55,7 @@ function selectServiceLine(event: Event) {
 const from = computed(() => stations.value.find((station) => station.id === props.endpoints.from) ?? null)
 const to = computed(() => stations.value.find((station) => station.id === props.endpoints.to) ?? null)
 const sameStation = computed(() => from.value !== null && from.value.id === to.value?.id)
-const canSearch = computed(() => !!from.value && !!to.value && !sameStation.value && !props.busy)
+const canSearch = computed(() => !!from.value && !!to.value && !sameStation.value && !!departTime.value && !props.busy)
 const endpointFields = [
   { key: 'from', label: '搜索起点', mapLabel: '在地图上选起点' },
   { key: 'to', label: '搜索终点', mapLabel: '在地图上选终点' },
@@ -167,10 +169,35 @@ function stationName(index: number) {
   return stations.value.find((station) => station.index === index)?.name ?? `S${index}`
 }
 
+const reasons: Record<RouteDiagnosis['code'], string> = {
+  sameStation: '起点与终点是同一站。',
+  bothUnserved: '起点和终点都没有线路停靠。',
+  originUnserved: '起点没有线路停靠，请选择其他站点或在规划中补充线路。',
+  destinationUnserved: '终点没有线路停靠，请选择其他站点或在规划中补充线路。',
+  disconnected: '两站都有线路经过，但乘客无法沿现有线路和换乘站到达。',
+  originClosed: '所选时刻没有线路在起点运营。',
+  noTimedJourney: '两站之间有线路相连，但按所选时刻未找到行程。可调整出发时间并查看换乘线路班次。',
+  unknown: '当前条件下未找到行程，可更改站点或出发时刻重试。',
+}
+const nextPeriod = computed(() => {
+  const seconds = props.diagnosis?.nextOriginPeriodSec
+  if (seconds === undefined || !Number.isInteger(seconds) || seconds < 0) return null
+  const hh = String(Math.floor(seconds / 3600)).padStart(2, '0')
+  const mm = String(Math.floor(seconds / 60) % 60).padStart(2, '0')
+  const ss = seconds % 60 ? ':' + String(seconds % 60).padStart(2, '0') : ''
+  return { clock: hh + ':' + mm + ss, sameDay: seconds < 86400 }
+})
+
+function retryAtOpening() {
+  if (!nextPeriod.value?.sameDay) return
+  departTime.value = nextPeriod.value.clock
+  search()
+}
+
 function search() {
   if (!from.value || !to.value || !canSearch.value) return
-  const [hours, minutes] = departTime.value.split(':').map(Number)
-  const departSec = (hours || 0) * 3600 + (minutes || 0) * 60
+  const [hours, minutes, seconds = 0] = departTime.value.split(':').map(Number)
+  const departSec = hours * 3600 + minutes * 60 + seconds
   emit('search', { from: from.value.index, to: to.value.index, departSec })
 }
 
@@ -223,7 +250,7 @@ function tagsFor(index: number): string[] {
         <div class="search-row">
           <label class="time-field">
             <Clock3 :size="13" />
-            <input v-model="departTime" type="time" @change="emit('clear')" />
+            <input v-model="departTime" type="time" step="1" @change="emit('clear')" />
           </label>
           <button type="button" class="swap" :aria-label="t('交换起终点')" :title="t('交换起终点')" @click="emit('swapEndpoints')">
             <ArrowLeftRight :size="13" />
@@ -304,6 +331,17 @@ function tagsFor(index: number): string[] {
           </div>
         </button>
       </div>
+      <div v-else-if="searchError" class="empty-hint" role="alert">{{ t('查询失败') }} · {{ searchError }}</div>
+      <div v-else-if="diagnosis" class="empty-hint route-diagnosis" role="status">
+        <strong>{{ t('未找到行程') }}</strong>
+        <p>{{ t(reasons[diagnosis.code] ?? reasons.unknown) }}</p>
+        <template v-if="nextPeriod">
+          <p>{{ t('起点的下一个运营时段从 {time} 开始。', { time: nextPeriod.clock }) }}</p>
+          <button v-if="nextPeriod.sameDay" type="button" @click="retryAtOpening">
+            {{ t('按 {time} 重新查询', { time: nextPeriod.clock }) }}
+          </button>
+        </template>
+      </div>
       <div v-else class="empty-hint">
         {{ busy ? t('正在搜索候选路线…') : t('选择起终点并查询，地图会高亮涉及线路、站点与换乘站。') }}
       </div>
@@ -326,6 +364,10 @@ function tagsFor(index: number): string[] {
 </template>
 
 <style scoped>
+.route-diagnosis p { margin: 4px 0; }
+.route-diagnosis strong { color: var(--text); }
+.route-diagnosis button { margin-top: 5px; border: 1px solid var(--border-strong); border-radius: 5px; padding: 5px 8px; color: var(--accent); }
+
 .service-select { display: grid; gap: 4px; color: var(--text-2); font-size: 12px; }
 .service-select select { width: 100%; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 5px; }
 

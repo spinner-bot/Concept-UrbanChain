@@ -45,6 +45,7 @@ const selectionError = ref('')
 const defaultPath = ref('')
 const switching = ref(false)
 const recovering = ref(false)
+const libraryButton = ref<HTMLButtonElement | null>(null)
 const canWrite = computed(() => !scanning.value && !switching.value && !libraryError.value)
 const changeDisabled = computed(() => scanning.value || switching.value || recovering.value || importOpen.value)
 const importOpen = ref(false)
@@ -131,6 +132,7 @@ async function refreshCities() {
 
 async function changeLibrary(useDefault = false) {
   if (changeDisabled.value) return
+  const trigger = document.activeElement
   switching.value = true
   selectionError.value = ''
   try {
@@ -150,6 +152,11 @@ async function changeLibrary(useDefault = false) {
     selectionError.value = t(error instanceof Error ? error.message : String(error))
   } finally {
     switching.value = false
+    await nextTick()
+    if (!disposed) {
+      const button = trigger instanceof HTMLButtonElement && trigger.isConnected ? trigger : libraryButton.value
+      button?.focus()
+    }
   }
 }
 
@@ -344,7 +351,7 @@ onMounted(refreshCities)
               <Upload :size="15" />
               {{ t('导入城市包') }}
             </button>
-            <button v-if="isDesktop()" class="ghost-action select-library" type="button" :disabled="changeDisabled" @click="changeLibrary()">
+            <button v-if="isDesktop()" ref="libraryButton" class="ghost-action select-library" type="button" :disabled="changeDisabled" @click="changeLibrary()">
               <FolderOpen :size="15" aria-hidden="true" /> {{ t('选择城市库…') }}
             </button>
             <button v-if="libraryPath && libraryPath !== defaultPath" class="ghost-action default-library" type="button"

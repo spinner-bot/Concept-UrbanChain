@@ -93,6 +93,7 @@ const proposal = ref<{ id: string; comparison: PlanComparison; metrics: PlanMetr
 const planError = ref('')
 let planGeneration = 0
 const errorMessage = ref('')
+const recoveryWarning = ref('')
 const statusText = ref('')
 let disposed = false
 let closeRequested = false
@@ -231,10 +232,12 @@ const modeLabel = computed(() => {
 
 function applyResponse(response: SidecarResponse, fit = false): boolean {
   if (!response.ok) {
-    errorMessage.value = response.error ?? '操作失败'
+    errorMessage.value = response.error === 'workspace session ended'
+      ? t('编辑进程已退出，请返回城市库查看恢复草稿。') : response.error ?? t('操作失败')
     statusText.value = errorMessage.value
     return false
   }
+  if (response.recoveryWarning !== undefined) recoveryWarning.value = response.recoveryWarning
   if (response.scene) scene.value = response.scene
   if (response.document) document.value = response.document
   if (response.state) {
@@ -1362,7 +1365,10 @@ onBeforeUnmount(() => {
       <span>{{ t(modeLabel) }}</span>
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
-      <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
+      <span v-if="recoveryWarning" class="recovery-warning" role="alert" :title="recoveryWarning">
+        {{ t('恢复草稿未能更新，请手动保存。') }}
+      </span>
+      <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
       <b>v5.9.1</b>
     </footer>
 
@@ -1387,6 +1393,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.recovery-warning { color: var(--amber); }
 .studio-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;

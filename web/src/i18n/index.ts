@@ -23,6 +23,19 @@ if (typeof document !== 'undefined') {
 
 // 以中文原文为键，英文为值；缺失时回退中文。
 const english: Record<string, string> = {
+  '可恢复的编辑草稿': 'Recoverable drafts',
+  '恢复会在城市库中创建独立副本。': 'Restoring creates a separate copy in your city library.',
+  '恢复为副本': 'Restore as copy',
+  '恢复副本后缀': ' (Recovered)',
+  '丢弃草稿': 'Discard draft',
+  '确认丢弃': 'Confirm discard',
+  '保留草稿': 'Keep draft',
+  '无法读取的草稿': 'Unreadable draft',
+  '无法读取恢复草稿': 'Unable to read recovery drafts',
+  '无法移除恢复草稿': 'Unable to remove the recovery draft',
+  '恢复草稿未能更新，请手动保存。': 'Recovery draft could not be updated. Save your city manually.',
+  '编辑进程已退出，请返回城市库查看恢复草稿。': 'The editing process ended. Return to the city library to check for a recovery draft.',
+  '草稿编号': 'Draft ID',
   "换乘步行时间": "Transfer walking time",
   "当前核心未提供换乘时间详情。": "This core does not provide transfer details.",
   "第一条线路": "First line",
@@ -400,6 +413,7 @@ const english: Record<string, string> = {
 }
 
 const chinese: Record<string, string> = {
+  恢复副本后缀: '（恢复）',
   分时发车输入说明: '输入时:分或时:分:秒。24:00 表示次日零点，时段空档内没有发车。',
   请输入时刻格式: '请输入时:分或时:分:秒格式的时刻。',
   方案对照口径: '两案按相同的 08:00 运营参数和出行需求估算。平均用时按需求加权，仅计可达站对。没有可达行程时显示「—」。',

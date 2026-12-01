@@ -27,6 +27,7 @@ import {
   type LegacyFile,
   type PackageFile,
 } from '@/api/desktop'
+import RecoveryPanel from '@/components/RecoveryPanel.vue'
 import WindowControls from '@/components/WindowControls.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import { locale, t, toggleLocale } from '@/i18n'
@@ -230,6 +231,7 @@ onMounted(async () => {
     </header>
 
     <main class="home-main">
+      <RecoveryPanel v-if="isDesktop()" @recovered="id => router.push(studioLocation(id))" />
       <section class="hero">
         <div class="hero-copy">
           <div class="eyebrow"><span /> TRANSIT STUDIO · 5</div>

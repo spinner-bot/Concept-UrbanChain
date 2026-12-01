@@ -3,6 +3,7 @@ import { nextTick, ref, watch } from 'vue'
 import { AlertTriangle } from 'lucide-vue-next'
 import { finishLeave, useSessionGuard } from '@/composables/useSessionGuard'
 import { t } from '@/i18n'
+import { request } from '@/api/desktop'
 
 const { leaveReason, getSaveHandler } = useSessionGuard()
 const dialog = ref<HTMLDialogElement | null>(null)
@@ -25,6 +26,23 @@ watch(leaveReason, async reason => {
 
 function cancel() {
   if (!busy.value) finishLeave(false)
+}
+
+async function discard() {
+  if (busy.value) return
+  busy.value = true
+  errorMessage.value = ''
+  try {
+    const result = await request({ type: 'discardActiveDraft' })
+    if (!result.ok && !result.error?.startsWith('unknown request type')) {
+      throw new Error(result.error || t('无法移除恢复草稿'))
+    }
+    finishLeave(true)
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    busy.value = false
+  }
 }
 
 async function save() {
@@ -58,9 +76,9 @@ async function save() {
       <p v-if="errorMessage" class="exit-error" role="alert">{{ errorMessage }}</p>
       <div class="exit-actions">
         <button type="button" class="exit-primary" :disabled="busy" @click="save">
-          {{ busy ? t('正在保存…') : leaveReason === 'close' ? t('保存并退出') : t('保存并离开') }}
+          {{ leaveReason === 'close' ? t('保存并退出') : t('保存并离开') }}
         </button>
-        <button type="button" class="exit-danger" :disabled="busy" @click="finishLeave(true)">
+        <button type="button" class="exit-danger" :disabled="busy" @click="discard">
           {{ leaveReason === 'close' ? t('不保存退出') : t('放弃改动并离开') }}
         </button>
         <button ref="keepEditing" type="button" class="exit-ghost" :disabled="busy" @click="cancel">

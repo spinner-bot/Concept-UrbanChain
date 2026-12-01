@@ -156,7 +156,18 @@ export interface RouteDiagnosis {
   nextOriginPeriodSec?: number
 }
 
+export interface RecoveryDraft {
+  key: string
+  cityId: string
+  name: string
+  updatedAt: number
+  readable: boolean
+}
+
 export interface SidecarResponse {
+  drafts?: RecoveryDraft[]
+  cityId?: string
+  recoveryWarning?: string
   id?: number
   ok: boolean
   error?: string

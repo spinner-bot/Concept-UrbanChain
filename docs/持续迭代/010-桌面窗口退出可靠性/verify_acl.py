@@ -6,13 +6,13 @@ from pathlib import Path
 import re
 import sys
 import tarfile
-import tomllib
 
 
 def check(archive, capabilities, old=False):
     repo = Path(__file__).resolve().parents[3]
-    lock = tomllib.loads((repo / "web/src-tauri/Cargo.lock").read_text())
-    tauri = next(p for p in lock["package"] if p["name"] == "tauri")
+    lock = (repo / "web/src-tauri/Cargo.lock").read_text()
+    block = next(block for block in lock.split("[[package]]") if '\nname = "tauri"\n' in block)
+    tauri = dict(re.findall(r'^([a-z]+) = "([^"]+)"$', block, re.MULTILINE))
     digest = sha256(archive.read_bytes()).hexdigest()
     assert digest == tauri["checksum"]
     with tarfile.open(archive) as crate:

@@ -20,6 +20,8 @@ import type {
   WorkspaceState,
 } from '@/api/desktop'
 import type { HitResult } from '@/scene/types'
+import { useStationLabels } from '@/composables/useStationLabels'
+import LabelFontFields from './LabelFontFields.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -44,6 +46,7 @@ const emit = defineEmits<{
 const elements = computed(() => props.document?.elements ?? [])
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+const { stationLabelSize } = useStationLabels()
 
 const collapsedGroups = ref<string[]>([])
 
@@ -209,7 +212,7 @@ function renameElement(element: ElementMeta, event: Event) {
         <div class="section-label">
           <span>{{ t('元素') }} · {{ elements.length }}</span>
         </div>
-        <div class="element-groups">
+        <div class="element-groups" :class="{ 'bounded-list': selectedElement }">
           <div v-for="group in groupedElements" :key="group.key" class="element-group">
             <button type="button" class="group-head" @click="toggleGroup(group.key)">
               <component
@@ -324,6 +327,12 @@ function renameElement(element: ElementMeta, event: Event) {
                 @change="onElementNumber(selectedElement, 'level', $event)"
               />
             </label>
+            <LabelFontFields
+              :key="selectedElement.id"
+              :font="selectedElement.labelFont"
+              :default-size="9"
+              @change="emit('command', 'setLabelFont', { kind: 'background', index: selectedElement.index, labelFont: $event })"
+            />
             <div class="inline-toggles">
               <label class="switch">
                 <input
@@ -374,7 +383,7 @@ function renameElement(element: ElementMeta, event: Event) {
             <option value="balanced">Balanced</option>
           </select>
         </div>
-        <div class="item-list">
+        <div class="item-list" :class="{ 'bounded-list': selectedStation }">
           <button
             v-for="station in stations"
             :key="station.index"
@@ -423,6 +432,12 @@ function renameElement(element: ElementMeta, event: Event) {
                 />
               </label>
             </div>
+            <LabelFontFields
+              :key="selectedStation.id"
+              :font="selectedStation.labelFont"
+              :default-size="stationLabelSize"
+              @change="emit('command', 'setLabelFont', { kind: 'station', index: selectedStation.index, labelFont: $event })"
+            />
             <button type="button" class="danger-button" @click="removeStation(selectedStation)">
               <Trash2 :size="13" /> {{ t('删除站点') }}
             </button>
@@ -732,6 +747,11 @@ function renameElement(element: ElementMeta, event: Event) {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.bounded-list {
+  max-height: min(25vh, 240px);
+  overflow-y: auto;
 }
 
 .item-row {

@@ -1,4 +1,4 @@
-import type { SceneSnapshot } from '@/scene/types'
+import type { LabelFont, SceneSnapshot } from '@/scene/types'
 
 export interface CitySummary {
   id: string
@@ -38,6 +38,7 @@ export interface ElementMeta {
   color?: string
   width?: number
   points: [number, number][]
+  labelFont?: LabelFont
 }
 
 export interface StationMeta {
@@ -46,6 +47,7 @@ export interface StationMeta {
   name: string
   x: number
   y: number
+  labelFont?: LabelFont
 }
 
 export interface LineStop {
@@ -105,6 +107,8 @@ export interface RouteLeg {
   alightTime: number
   distance: number
 }
+
+export type RouteEndpoint = 'from' | 'to'
 
 export interface RouteOption {
   totalSec: number

@@ -25,9 +25,10 @@ import {
   type PackageFile,
 } from '@/api/desktop'
 import WindowControls from '@/components/WindowControls.vue'
-import { locale, setLocale, t, toggleLocale } from '@/i18n'
+import SettingsDialog from '@/components/SettingsDialog.vue'
+import { locale, t, toggleLocale } from '@/i18n'
 
-const { theme, setTheme, toggleTheme } = useTheme()
+const { theme, toggleTheme } = useTheme()
 const router = useRouter()
 const cities = ref<CityInfo[]>([])
 const scanning = ref(true)
@@ -316,35 +317,7 @@ onMounted(async () => {
       </section>
     </main>
 
-    <div v-if="settingsOpen" class="import-backdrop" @click.self="settingsOpen = false">
-      <div class="import-card settings-card">
-        <header>
-          <div>
-            <span class="eyebrow small"><span /> SETTINGS</span>
-            <h3>{{ t('设置') }}</h3>
-          </div>
-          <button type="button" class="import-close" @click="settingsOpen = false">×</button>
-        </header>
-        <div class="settings-row">
-          <span>{{ t('语言') }}</span>
-          <div class="segmented">
-            <button type="button" :class="{ active: locale === 'zh' }" @click="setLocale('zh')">中文</button>
-            <button type="button" :class="{ active: locale === 'en' }" @click="setLocale('en')">English</button>
-          </div>
-        </div>
-        <div class="settings-row">
-          <span>{{ t('主题') }}</span>
-          <div class="segmented">
-            <button type="button" :class="{ active: theme === 'dark' }" @click="setTheme('dark')">{{ t('深色') }}</button>
-            <button type="button" :class="{ active: theme === 'light' }" @click="setTheme('light')">{{ t('浅色') }}</button>
-          </div>
-        </div>
-        <div class="settings-about">
-          <strong>{{ t('关于') }}</strong>
-          <p>{{ t('关于说明') }}</p>
-        </div>
-      </div>
-    </div>
+    <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
 
     <div v-if="importOpen" class="import-backdrop" @click.self="importOpen = false">
       <div class="import-card">
@@ -871,58 +844,6 @@ onMounted(async () => {
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.05em;
-}
-
-.settings-card {
-  width: min(430px, calc(100vw - 40px));
-}
-
-.settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--text-2);
-}
-
-.segmented {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-
-.segmented button {
-  padding: 5px 10px;
-  border-radius: 6px;
-  color: var(--text-3);
-  font-size: 10.5px;
-}
-
-.segmented button.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.settings-about {
-  padding-top: 14px;
-}
-
-.settings-about strong {
-  font-size: 11px;
-  color: var(--text-2);
-}
-
-.settings-about p {
-  margin: 6px 0 0;
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--text-3);
 }
 
 .import-backdrop {

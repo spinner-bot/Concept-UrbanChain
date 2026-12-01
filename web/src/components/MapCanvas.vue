@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useStationLabels } from '@/composables/useStationLabels'
 import type { Camera, HitResult, SceneSnapshot } from '@/scene/types'
 import {
   drawScene,
@@ -55,6 +56,7 @@ const emit = defineEmits<{
 }>()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const { stationLabelSize } = useStationLabels()
 const panning = ref(false)
 const cursorStyle = computed(() => {
   if (props.tool === 'select') return 'default'
@@ -223,6 +225,7 @@ function draw() {
       props.selection,
       props.background,
       props.highlight,
+      stationLabelSize.value,
     )
   } else {
     ctx.clearRect(0, 0, width, height)
@@ -408,7 +411,10 @@ watch(
 )
 
 watch(
-  () => [props.selection, props.draft, props.editPoints, props.highlight],
+  () => [
+    props.selection, props.draft, props.editPoints, props.highlight, props.background,
+    stationLabelSize.value,
+  ],
   () => scheduleDraw(),
   { deep: true },
 )

@@ -12,10 +12,12 @@ import {
   Redo2,
   Save,
   Search,
+  Settings,
   Sun,
   Undo2,
 } from 'lucide-vue-next'
 import MapCanvas from '@/components/MapCanvas.vue'
+import SettingsDialog from '@/components/SettingsDialog.vue'
 import WindowControls from '@/components/WindowControls.vue'
 import InspectorPanel from '@/components/workspace/InspectorPanel.vue'
 import NavigationPanel from '@/components/workspace/NavigationPanel.vue'
@@ -40,6 +42,7 @@ import {
   type CityDocument,
   type ElementMeta,
   type PlanMetrics,
+  type RouteEndpoint,
   type RouteOption,
   type SidecarResponse,
   type WorkspaceState,
@@ -87,11 +90,15 @@ const zoom = ref(1)
 const pointer = ref({ x: 0, y: 0 })
 const fps = ref(0)
 const paletteOpen = ref(false)
+const settingsOpen = ref(false)
 const paletteQuery = ref('')
 const navRoutes = ref<RouteOption[]>([])
 const navBusy = ref(false)
 const navPreference = ref('recommended')
 const navActive = ref(-1)
+const navEndpoints = ref<Record<RouteEndpoint, string | null>>({ from: null, to: null })
+const navPick = ref<RouteEndpoint | null>(null)
+let navRequestId = 0
 const hideMap = ref(false)
 const previewScene = ref<SceneSnapshot | null>(null)
 const previewMetrics = ref<PlanMetrics | null>(null)
@@ -148,17 +155,20 @@ const activeScene = computed(() => {
 })
 
 const navHighlight = computed<SceneHighlight | null>(() => {
-  if (navActive.value < 0) return null
+  if (!desktop || mode.value !== 'preview') return null
+  const indexFor = (id: string | null) =>
+    document.value?.stations.find((station) => station.id === id)?.index
+  const endpoints = { from: indexFor(navEndpoints.value.from), to: indexFor(navEndpoints.value.to) }
   const route = navRoutes.value[navActive.value]
-  if (!route) return null
+  if (!route && endpoints.from === undefined && endpoints.to === undefined) return null
   const lines = new Set<number>()
   const stations = new Set<number>()
-  for (const leg of route.legs) {
+  for (const leg of route?.legs ?? []) {
     lines.add(leg.line)
     stations.add(leg.fromStation)
     stations.add(leg.toStation)
   }
-  return { lines: [...lines], stations: [...stations] }
+  return { lines: [...lines], stations: [...stations], endpoints }
 })
 
 const draftHint = computed(() => {
@@ -299,8 +309,9 @@ async function run(
 async function bootstrap() {
   loading.value = true
   errorMessage.value = ''
-  navRoutes.value = []
-  navActive.value = -1
+  resetRouteResults()
+  navEndpoints.value = { from: null, to: null }
+  navPick.value = null
   try {
     if (!desktop) {
       const city = await findCity(
@@ -411,7 +422,10 @@ function setMode(next: Mode) {
   cancelDraft()
   selection.value = null
   activeToolId.value = 'select'
-  if (next !== 'preview') navActive.value = -1
+  if (next !== 'preview') {
+    resetRouteResults()
+    navPick.value = null
+  }
   mode.value = next
   if (next === 'plan') {
     statusText.value = t('规划模式站点与线路编辑')
@@ -438,6 +452,23 @@ function onToolSelect(preset: ToolPreset) {
 }
 
 function onSelect(value: HitResult | null) {
+  if (desktop && mode.value === 'preview') {
+    const endpoints = navEndpoints.value
+    const order = document.value?.stations ?? []
+    const hasStation = (id: string | null) => order.some((station) => station.id === id)
+    const next = navPick.value ??
+      (!hasStation(endpoints.from) ? 'from' : !hasStation(endpoints.to) ? 'to' : null)
+    if (value?.kind === 'station' && next) {
+      const station = order.find((item) => item.index === value.index)
+      if (station) {
+        setNavEndpoint(next, station.id)
+        selection.value = null
+        statusText.value = `${t(next === 'from' ? '起点' : '终点')} · ${station.name}`
+      }
+      return
+    }
+    if (navPick.value) return
+  }
   selection.value = value
   if (!value) {
     statusText.value = t('已取消选择')
@@ -759,9 +790,12 @@ async function runPlanner(options: PlanOptions) {
 
 async function onRouteSearch(value: { from: number; to: number; departSec: number }) {
   if (!desktop) return
+  const requestId = ++navRequestId
+  navPick.value = null
   navBusy.value = true
   try {
     const response = await findRoutes(value.from, value.to, value.departSec)
+    if (requestId !== navRequestId) return
     applyResponse(response)
     if (response.ok) {
       navRoutes.value = response.routes ?? []
@@ -771,10 +805,11 @@ async function onRouteSearch(value: { from: number; to: number; departSec: numbe
         : t('没有路线')
     }
   } catch (error) {
+    if (requestId !== navRequestId) return
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
   } finally {
-    navBusy.value = false
+    if (requestId === navRequestId) navBusy.value = false
   }
 }
 
@@ -791,9 +826,36 @@ function onRouteSelect(index: number) {
   }
 }
 
-function onRouteClear() {
+function resetRouteResults() {
+  ++navRequestId
+  navBusy.value = false
   navRoutes.value = []
   navActive.value = -1
+}
+
+function setNavEndpoint(endpoint: RouteEndpoint, id: string | null) {
+  navPick.value = null
+  if (navEndpoints.value[endpoint] !== id) {
+    navEndpoints.value[endpoint] = id
+    resetRouteResults()
+    statusText.value = t('预览模式')
+  }
+}
+
+function toggleNavPick(endpoint: RouteEndpoint) {
+  navPick.value = navPick.value === endpoint ? null : endpoint
+}
+
+function swapNavEndpoints() {
+  const { from, to } = navEndpoints.value
+  navEndpoints.value = { from: to, to: from }
+  navPick.value = null
+  resetRouteResults()
+  statusText.value = t('预览模式')
+}
+
+function onRouteClear() {
+  resetRouteResults()
   statusText.value = t('已清除路线')
 }
 
@@ -875,6 +937,7 @@ function runAction(action: { run: () => void }) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (settingsOpen.value) return
   const target = event.target as HTMLElement | null
   const editing =
     target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT'
@@ -903,6 +966,7 @@ function onKeydown(event: KeyboardEvent) {
   }
   if (event.key === 'Escape') {
     if (paletteOpen.value) paletteOpen.value = false
+    else if (navPick.value) navPick.value = null
     else if (draft.value) cancelDraft()
     else selection.value = null
     return
@@ -1049,6 +1113,9 @@ onBeforeUnmount(() => {
           <span>{{ t('命令') }}</span>
           <kbd>Ctrl K</kbd>
         </button>
+        <button class="icon-button" type="button" :aria-label="t('设置')" :title="t('设置')" @click="settingsOpen = true">
+          <Settings :size="15" />
+        </button>
         <button
           class="theme-toggle"
           type="button"
@@ -1147,11 +1214,16 @@ onBeforeUnmount(() => {
       :preference="navPreference"
       :active-index="navActive"
       :map-visible="!hideMap"
+      :endpoints="navEndpoints"
+      :map-pick="navPick"
       @search="onRouteSearch"
       @preference="(value) => (navPreference = value)"
       @select-route="onRouteSelect"
       @clear="onRouteClear"
       @toggle-map="hideMap = !hideMap"
+      @set-endpoint="setNavEndpoint"
+      @pick-on-map="toggleNavPick"
+      @swap-endpoints="swapNavEndpoints"
     />
     <InspectorPanel
       v-else
@@ -1181,6 +1253,8 @@ onBeforeUnmount(() => {
       <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
       <b>v5.1.4</b>
     </footer>
+
+    <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
 
     <PlanDialog
       :open="planOpen"

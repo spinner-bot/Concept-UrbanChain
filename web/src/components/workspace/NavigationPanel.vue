@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import {
   ArrowLeftRight,
   Clock3,
+  Crosshair,
   Eye,
   EyeOff,
   Footprints,
@@ -10,8 +11,9 @@ import {
   Search,
   TrainFront,
 } from 'lucide-vue-next'
-import type { CityDocument, RouteOption } from '@/api/desktop'
+import type { CityDocument, RouteEndpoint, RouteOption } from '@/api/desktop'
 import { t } from '@/i18n'
+import StationSearch from './StationSearch.vue'
 
 const props = defineProps<{
   document: CityDocument | null
@@ -20,6 +22,8 @@ const props = defineProps<{
   preference: string
   activeIndex: number
   mapVisible: boolean
+  endpoints: Record<RouteEndpoint, string | null>
+  mapPick: RouteEndpoint | null
 }>()
 
 const emit = defineEmits<{
@@ -28,14 +32,23 @@ const emit = defineEmits<{
   (event: 'selectRoute', value: number): void
   (event: 'clear'): void
   (event: 'toggleMap'): void
+  (event: 'setEndpoint', endpoint: RouteEndpoint, id: string | null): void
+  (event: 'pickOnMap', endpoint: RouteEndpoint): void
+  (event: 'swapEndpoints'): void
 }>()
 
-const from = ref(0)
-const to = ref(1)
 const departTime = ref('08:00')
 
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+const from = computed(() => stations.value.find((station) => station.id === props.endpoints.from) ?? null)
+const to = computed(() => stations.value.find((station) => station.id === props.endpoints.to) ?? null)
+const sameStation = computed(() => from.value !== null && from.value.id === to.value?.id)
+const canSearch = computed(() => !!from.value && !!to.value && !sameStation.value && !props.busy)
+const endpointFields = [
+  { key: 'from', label: '搜索起点', mapLabel: '在地图上选起点' },
+  { key: 'to', label: '搜索终点', mapLabel: '在地图上选终点' },
+] as const
 
 const preferences = [
   { id: 'recommended', label: '推荐' },
@@ -122,17 +135,11 @@ function stationName(index: number) {
   return stations.value.find((station) => station.index === index)?.name ?? `S${index}`
 }
 
-function swap() {
-  const value = from.value
-  from.value = to.value
-  to.value = value
-}
-
 function search() {
-  if (from.value === to.value) return
+  if (!from.value || !to.value || !canSearch.value) return
   const [hours, minutes] = departTime.value.split(':').map(Number)
   const departSec = (hours || 0) * 3600 + (minutes || 0) * 60
-  emit('search', { from: from.value, to: to.value, departSec })
+  emit('search', { from: from.value.index, to: to.value.index, departSec })
 }
 
 function tagsFor(index: number): string[] {
@@ -156,37 +163,45 @@ function tagsFor(index: number): string[] {
     </div>
 
     <div class="panel-body">
-      <div class="search-card">
-        <div class="endpoint">
-          <span class="dot origin" />
-          <select v-model.number="from" :aria-label="t('起点')">
-            <option v-for="station in stations" :key="station.index" :value="station.index">
-              {{ station.name }}
-            </option>
-          </select>
-        </div>
-        <div class="endpoint">
-          <span class="dot target" />
-          <select v-model.number="to" :aria-label="t('终点')">
-            <option v-for="station in stations" :key="station.index" :value="station.index">
-              {{ station.name }}
-            </option>
-          </select>
-          <button type="button" class="swap" :title="t('交换起终点')" @click="swap">
-            <ArrowLeftRight :size="13" />
+      <form class="search-card" @submit.prevent="search">
+        <div v-for="field in endpointFields" :key="field.key" class="endpoint">
+          <span class="dot" :class="field.key === 'from' ? 'origin' : 'target'" />
+          <StationSearch
+            :id="`nav-${field.key}`"
+            :label="t(field.label)"
+            :station="field.key === 'from' ? from : to"
+            :stations="stations"
+            @select="emit('setEndpoint', field.key, $event)"
+          />
+          <button
+            type="button"
+            class="map-pick"
+            :aria-label="t(field.mapLabel)"
+            :title="t(field.mapLabel)"
+            :aria-pressed="mapPick === field.key"
+            @click="emit('pickOnMap', field.key)"
+          >
+            <Crosshair :size="16" />
           </button>
         </div>
+        <p v-if="mapPick" class="endpoint-hint" role="status">
+          {{ t(mapPick === 'from' ? '点击地图上的起点站' : '点击地图上的终点站') }}
+        </p>
+        <p v-else-if="sameStation" class="endpoint-hint" role="status">{{ t('起终点需要选择不同的站') }}</p>
         <div class="search-row">
           <label class="time-field">
             <Clock3 :size="13" />
-            <input v-model="departTime" type="time" />
+            <input v-model="departTime" type="time" @change="emit('clear')" />
           </label>
-          <button type="button" class="search-button" :disabled="busy || from === to" @click="search">
+          <button type="button" class="swap" :aria-label="t('交换起终点')" :title="t('交换起终点')" @click="emit('swapEndpoints')">
+            <ArrowLeftRight :size="13" />
+          </button>
+          <button type="submit" class="search-button" :disabled="!canSearch">
             <Search :size="14" />
             {{ busy ? t('计算中…') : t('查询路线') }}
           </button>
         </div>
-      </div>
+      </form>
 
       <button type="button" class="map-toggle" :class="{ off: !mapVisible }" @click="emit('toggleMap')">
         <component :is="mapVisible ? Eye : EyeOff" :size="14" />
@@ -333,35 +348,21 @@ function tagsFor(index: number): string[] {
   box-shadow: 0 0 8px rgba(255, 200, 87, 0.5);
 }
 
-.endpoint select {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 8px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--surface-1);
-  color: var(--text);
-  font-size: 11.5px;
-}
-
-.endpoint select:focus {
-  outline: 0;
-  border-color: var(--accent);
-}
-
-.swap {
-  width: 24px;
-  height: 24px;
+.swap, .map-pick {
+  width: 29px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 6px;
   color: var(--text-3);
 }
 
-.swap:hover {
+.map-pick { height: 29px; border: 1px solid var(--border); }
+.swap:hover, .map-pick:hover, .map-pick[aria-pressed='true'] {
   color: var(--accent);
   background: var(--accent-soft);
 }
+.endpoint-hint { margin: 1px 0; color: var(--text-2); font-size: 11px; }
 
 .search-row {
   display: flex;

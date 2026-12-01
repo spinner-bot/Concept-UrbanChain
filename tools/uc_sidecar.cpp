@@ -78,6 +78,7 @@ bool elementFromJson(const JsonValue& value, uc::BackgroundFeature* element,
         return false;
     }
     uc::BackgroundFeature parsed;
+    parsed.labelFont = uc::v5::readLabelFont(value);
     parsed.id = stringField(value, "id", "");
     parsed.name = stringField(value, "name", "");
     parsed.preset = stringField(value, "preset", "");
@@ -149,6 +150,7 @@ JsonValue elementToJson(const uc::BackgroundFeature& element) {
     value.set("visible", JsonValue::makeBool(element.visible));
     value.set("locked", JsonValue::makeBool(element.locked));
     value.set("pointCount", JsonValue::makeNumber(static_cast<double>(element.points.size())));
+    uc::v5::writeLabelFont(value, element.labelFont);
     if (element.hasColor) {
         value.set("color", JsonValue::makeString(colorHex(element.color)));
     }
@@ -174,6 +176,7 @@ JsonValue stationToJson(const Network& network, Index index) {
     value.set("name", JsonValue::makeString(station.name));
     value.set("x", JsonValue::makeNumber(station.position.x));
     value.set("y", JsonValue::makeNumber(station.position.y));
+    uc::v5::writeLabelFont(value, station.labelFont);
     return value;
 }
 
@@ -357,6 +360,24 @@ bool applyCommand(CitySession& session, const JsonValue& command, std::string* m
     }
     if (name == "removeStation") {
         return editor.removeStation(intField(command, "index", -1), &commandError);
+    }
+    if (name == "setLabelFont") {
+        const int index = intField(command, "index", -1);
+        const std::string kind = stringField(command, "kind", "");
+        const auto& map = session.network().map();
+        if (kind == "station" && index >= 0 && index < map.stationCount()) {
+            return editor.setStationLabelFont(
+                index, uc::v5::readLabelFont(command, map.station(index).labelFont),
+                &commandError);
+        }
+        if (kind == "background" && index >= 0 &&
+            static_cast<std::size_t>(index) < map.backgroundFeatures().size()) {
+            return editor.setBackgroundLabelFont(
+                index, uc::v5::readLabelFont(command, map.backgroundFeatures()[index].labelFont),
+                &commandError);
+        }
+        commandError = "invalid label target";
+        return false;
     }
     if (name == "setNearestX") {
         session.rebuildNearestEdges(intField(command, "value", 1));

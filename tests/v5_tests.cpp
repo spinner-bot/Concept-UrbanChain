@@ -174,6 +174,8 @@ void testCityDirectory() {
     std::filesystem::remove_all(dir, ec);
 
     uc::Network network = makeNetwork();
+    network.map().setStationLabelFont(0, uc::LabelFont{"Noto Sans CJK SC", 20, 700});
+    network.map().backgroundFeatures()[0].labelFont = uc::LabelFont{"Noto Serif CJK SC", 28, 400};
     uc::v5::CityMeta meta;
     meta.id = "test-city";
     meta.name = "Test City";
@@ -191,6 +193,16 @@ void testCityDirectory() {
     CHECK(loaded.map().backgroundFeatures().size() == 2);
     CHECK(loaded.map().stationCount() == 3);
     CHECK(loaded.lines().size() == 1);
+    const auto& stationFont = loaded.map().station(0).labelFont;
+    CHECK(stationFont.family == "Noto Sans CJK SC");
+    CHECK(stationFont.sizePx == 20);
+    CHECK(stationFont.weight == 700);
+    CHECK(loaded.map().station(1).labelFont.empty());
+    const auto& backgroundFont = loaded.map().backgroundFeatures()[0].labelFont;
+    CHECK(backgroundFont.family == "Noto Serif CJK SC");
+    CHECK(backgroundFont.sizePx == 28);
+    CHECK(backgroundFont.weight == 400);
+    CHECK(loaded.map().backgroundFeatures()[1].labelFont.empty());
     std::filesystem::remove_all(dir, ec);
 }
 

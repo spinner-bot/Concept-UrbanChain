@@ -4,6 +4,7 @@
 #include <string>
 
 #include "core/network.h"
+#include "v5/json.h"
 
 namespace uc {
 namespace v5 {
@@ -33,6 +34,9 @@ std::string mapToJson(const Map& map);
 std::string stationsToJson(const Map& map, int nearestX);
 std::string networkToJson(const Network& network);
 std::string manifestToJson(const CityMeta& meta);
+
+void writeLabelFont(JsonValue& object, const LabelFont& font);
+LabelFont readLabelFont(const JsonValue& object, LabelFont font = {});
 
 bool mapFromJson(const std::string& text, Map& map, std::string* error);
 bool stationsFromJson(const std::string& text, Map& map, int* nearestX, std::string* error);

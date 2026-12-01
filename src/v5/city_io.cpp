@@ -1,6 +1,7 @@
 #include "v5/city_io.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -9,7 +10,6 @@
 #include "core/background.h"
 #include "io/line_io.h"
 #include "io/map_io.h"
-#include "v5/json.h"
 
 namespace uc {
 namespace v5 {
@@ -110,6 +110,7 @@ std::string mapToJsonImpl(const Map& map) {
         element.set("level", JsonValue::makeNumber(feature.level));
         element.set("visible", JsonValue::makeBool(feature.visible));
         element.set("locked", JsonValue::makeBool(feature.locked));
+        writeLabelFont(element, feature.labelFont);
         if (feature.hasColor) {
             element.set("color", JsonValue::makeString(colorHex(feature.color)));
         }
@@ -150,6 +151,7 @@ std::string stationsToJsonImpl(const Map& map, int nearestX) {
         item.set("name", JsonValue::makeString(station.name));
         item.set("x", JsonValue::makeNumber(station.position.x));
         item.set("y", JsonValue::makeNumber(station.position.y));
+        writeLabelFont(item, station.labelFont);
         stations->push(item);
     }
     root.set("stations", stations);
@@ -237,6 +239,50 @@ std::string stationsToJson(const Map& map, int nearestX) {
 }
 std::string networkToJson(const Network& network) { return networkToJsonImpl(network); }
 
+void writeLabelFont(JsonValue& object, const LabelFont& font) {
+    if (font.empty()) {
+        return;
+    }
+    JsonValue field = JsonValue::makeObject();
+    if (!font.family.empty()) {
+        field.set("family", JsonValue::makeString(font.family));
+    }
+    if (font.sizePx != 0) {
+        field.set("sizePx", JsonValue::makeNumber(font.sizePx));
+    }
+    if (font.weight != 0) {
+        field.set("weight", JsonValue::makeNumber(font.weight));
+    }
+    object.set("labelFont", field);
+}
+
+LabelFont readLabelFont(const JsonValue& object, LabelFont font) {
+    const JsonValue* field = object.find("labelFont");
+    if (field == nullptr) {
+        return font;
+    }
+    if (field->isNull()) {
+        return {};
+    }
+    const JsonValue* family = field->find("family");
+    if (family != nullptr && family->isString() &&
+        std::none_of(family->string.begin(), family->string.end(),
+                     [](unsigned char c) { return c < 0x20; })) {
+        font.family = family->string;
+    }
+    auto readNumber = [field](const char* key, int current, int min, int max) {
+        const JsonValue* member = field->find(key);
+        const double value = member == nullptr ? current : member->numberOr(current);
+        if (value == 0 || (value >= min && value <= max)) {
+            return static_cast<int>(std::lround(value));
+        }
+        return current;
+    };
+    font.sizePx = readNumber("sizePx", font.sizePx, 8, 48);
+    font.weight = readNumber("weight", font.weight, 100, 900);
+    return font;
+}
+
 std::string manifestToJson(const CityMeta& meta) {
     JsonValue root = JsonValue::makeObject();
     root.set("format", JsonValue::makeString("cuc5"));
@@ -271,6 +317,7 @@ bool mapFromJson(const std::string& text, Map& map, std::string* error) {
             continue;
         }
         BackgroundFeature feature;
+        feature.labelFont = readLabelFont(element);
         const JsonValue* id = element.find("id");
         feature.id = id != nullptr ? id->stringOr("") : "";
         const JsonValue* name = element.find("name");
@@ -355,6 +402,7 @@ bool stationsFromJson(const std::string& text, Map& map, int* nearestX, std::str
             continue;
         }
         Station station;
+        station.labelFont = readLabelFont(item);
         const JsonValue* id = item.find("id");
         station.id = id != nullptr ? id->stringOr("") : "";
         if (station.id.empty()) {

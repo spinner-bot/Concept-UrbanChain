@@ -1,0 +1,1 @@
+All-pairs check, fractional waiting, origin excluded, transfer, out-of-service and isolated stations, stale identity, read-only state exact 300/300.5s, unsaved edits, midnight, and a 53s two-transfer route across a headway change passed.

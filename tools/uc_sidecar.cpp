@@ -1333,6 +1333,46 @@ int main(int argc, char** argv) {
             std::cout << uc::v5::jsonToString(root) << std::endl;
             continue;
         }
+        if (type == "stationReach") {
+            const auto& network = session.network();
+            const auto& map = network.map();
+            int depart = -1;
+            const auto originId = stringField(request, "originId", "");
+            if (originId.empty() || !readNonNegativeInt(request, "departSec", depart) || depart >= 86400) {
+                responder.fail("invalid origin or departure time");
+                continue;
+            }
+            const auto origin = map.findStation(originId);
+            const char* status = "stationMissing";
+            JsonValue rows = JsonValue::makeArray();
+            if (origin != uc::kInvalidIndex &&
+                map.station(origin).creationId == stringField(request, "originCreationId", "")) {
+                const uc::Router router;
+                const auto service = router.originService(network, origin, depart);
+                status = !service.served ? "originUnserved" : service.open ? "available" : "originClosed";
+                if (service.open) {
+                    const auto journeys = router.findRoutesFrom(network, origin, depart);
+                    for (std::size_t i = 0; i < journeys.size(); ++i) {
+                        const auto& journey = journeys[i];
+                        if (static_cast<Index>(i) == origin || !journey.found) continue;
+                        JsonValue row = JsonValue::makeObject();
+                        row.set("id", JsonValue::makeString(map.station(static_cast<Index>(i)).id));
+                        row.set("seconds", JsonValue::makeNumber(journey.arriveTime - depart));
+                        row.set("transfers", JsonValue::makeNumber(journey.transfers));
+                        rows.push(std::move(row));
+                    }
+                }
+            }
+            JsonValue reach = JsonValue::makeObject();
+            reach.set("status", JsonValue::makeString(status));
+            reach.set("stations", std::move(rows));
+            JsonValue reply = JsonValue::makeObject();
+            reply.set("id", JsonValue::makeNumber(id));
+            reply.set("ok", JsonValue::makeBool(true));
+            reply.set("reach", std::move(reach));
+            std::cout << uc::v5::jsonToString(reply) << std::endl;
+            continue;
+        }
         if (type == "measureCommutes") {
             JsonValue results = JsonValue::makeArray();
             if (!measureCommutes(session.network(), request.find("journeys"), results)) {

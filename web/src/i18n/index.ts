@@ -23,6 +23,11 @@ if (typeof document !== 'undefined') {
 
 // 以中文原文为键，英文为值；缺失时回退中文。
 const english: Record<string, string> = {
+  '城市文件已发生变化': 'The city files have changed',
+  '原位置的文件已更新、移走或被占用。可将当前编辑存为独立城市并打开副本。': 'The original files changed, moved, or the destination is already in use. You can save your edits as a separate city and open that copy.',
+  '保存并打开副本': 'Save and open a copy',
+  '（编辑副本）': ' (Edited copy)',
+  'city library unavailable': 'City library unavailable',
   "加入通勤对照": "Add to comparison",
   "已加入通勤对照": "Added to comparison",
   "缩短": "Faster",
@@ -421,6 +426,7 @@ const english: Record<string, string> = {
   扫描中: 'Scanning local city packages',
   共个城市包: 'packages',
   本地城市包副标题: 'Connect new stations to their {n} nearest neighbors.',
+  'city library unavailable': '城市库当前不可用',
   城市库副标题: 'Local city packages appear here. This build focuses on the v5 vertical slice.',
   开始创作副标题: 'Start from a blank map, draw streets, rivers and urban fabric; grow explainable lines from real demand.',
   设置: 'Settings',
@@ -480,6 +486,7 @@ const chinese: Record<string, string> = {
   方案对照口径: '两案按相同的 08:00 运营参数和出行需求估算。平均用时按需求加权，仅计可达站对。没有可达行程时显示「—」。',
   开始创作副标题:
     '从一张空白地图开始，绘制街道、河流与城市肌理；在站点之间推演走廊，让规划算法沿着真实需求生长出一张可解释的线网。',
+  'city library unavailable': '城市库当前不可用',
   城市库副标题: '本机城市包会出现在这里，点击卡片进入工作台。',
   导入城市包说明: '从计算机选择城市包，或从下方打开本机的城市包和旧地图。每次导入都会创建独立副本。',
   规划计算说明: '规划在 C++ 核心中异步执行，界面保持响应。Deep 档位可能需要数秒。',

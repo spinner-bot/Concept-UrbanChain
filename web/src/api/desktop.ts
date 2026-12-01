@@ -317,8 +317,8 @@ export async function loadCity(path: string): Promise<SidecarResponse> {
   return request({ type: 'loadCity', path })
 }
 
-export async function saveCity(path: string): Promise<SidecarResponse> {
-  return request({ type: 'saveCity', path })
+export async function saveCity(path: string, newOnly = false): Promise<SidecarResponse> {
+  return request({ type: 'saveCity', path, newOnly })
 }
 
 export async function newCity(id: string, name: string): Promise<SidecarResponse> {

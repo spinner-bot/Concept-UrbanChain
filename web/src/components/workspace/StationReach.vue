@@ -86,7 +86,7 @@ onBeforeUnmount(() => { ++sequence; emit('highlight', []) })
         <li v-for="row in visible" :key="row.id">
           <button type="button" @click="emit('inspect', row.station)">
             <span class="station"><b>{{ row.station.name }}</b><small v-if="duplicateNames.has(row.station.name)">{{ row.id }}</small>
-              <small>{{ row.transfers ? t('换乘 {n} 次', {n: row.transfers}) : t('直达') }}</small></span>
+              <small>{{ row.transfers === 1 ? t('换乘 1 次') : row.transfers ? t('换乘 {n} 次', {n: row.transfers}) : t('直达') }}</small></span>
             <span class="journey-time">{{ timeSpan(row.seconds) }}</span><ChevronRight :size="13" aria-hidden="true" />
           </button>
         </li>

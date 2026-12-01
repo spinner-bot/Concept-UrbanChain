@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   ArrowLeftRight,
   Clock3,
@@ -55,7 +55,21 @@ const emit = defineEmits<{
 
 const departTime = defineModel<string>('departTime', { required: true })
 const minutes = defineModel<string>('minutes', { required: true })
-const searchButton = ref<HTMLButtonElement>()
+const panel = ref<HTMLElement>()
+const pointModeButton = ref<HTMLButtonElement>()
+let focusJourney = false
+
+function focusReadyJourney() {
+  if (!focusJourney || props.busy || !panel.value) return
+  focusJourney = false
+  if (panel.value.ownerDocument.activeElement === pointModeButton.value) {
+    const target = panel.value.querySelector<HTMLButtonElement>('.route-card') ??
+      panel.value.querySelector<HTMLButtonElement>('.search-button')
+    target?.focus()
+  }
+}
+
+watch(() => props.busy, focusReadyJourney, { flush: 'post' })
 const departure = computed(() => {
   if (!departTime.value) return null
   const [hours, mins, seconds = 0] = departTime.value.split(':').map(Number)
@@ -232,7 +246,9 @@ async function inspectReach(station: StationMeta) {
   emit('preference', 'time')
   emit('search', { from: from.value.index, to: station.index, departSec: departure.value })
   await nextTick()
-  searchButton.value?.focus()
+  pointModeButton.value?.focus()
+  focusJourney = true
+  focusReadyJourney()
 }
 
 function inspectCommute(row: Baseline) {
@@ -257,7 +273,7 @@ function tagsFor(index: number): string[] {
 </script>
 
 <template>
-  <aside class="nav-panel">
+  <aside ref="panel" class="nav-panel">
     <div class="panel-head">
       <div>
         <span class="eyebrow">NAVIGATION</span>
@@ -268,7 +284,7 @@ function tagsFor(index: number): string[] {
 
     <div class="panel-body">
       <div class="query-modes" role="group" :aria-label="t('导航查询方式')">
-        <button type="button" :aria-pressed="!reachMode" @click="emit('queryMode', false)">{{ t('站间路线') }}</button>
+        <button ref="pointModeButton" type="button" :aria-pressed="!reachMode" @click="emit('queryMode', false)">{{ t('站间路线') }}</button>
         <button type="button" :aria-pressed="reachMode" @click="emit('queryMode', true)">{{ t('限时可达') }}</button>
       </div>
       <form class="search-card" @submit.prevent="!reachMode && search()">
@@ -307,7 +323,7 @@ function tagsFor(index: number): string[] {
           <label v-if="reachMode" class="reach-limit">{{ t('时限（分钟）') }}
             <input type="number" step="any" min="0" :value="minutes" @input="minutes = ($event.target as HTMLInputElement).value" />
           </label>
-          <button v-else ref="searchButton" type="submit" class="search-button" :disabled="!canSearch">
+          <button v-else type="submit" class="search-button" :disabled="!canSearch">
             <Search :size="14" />
             {{ busy ? t('计算中…') : t('查询路线') }}
           </button>

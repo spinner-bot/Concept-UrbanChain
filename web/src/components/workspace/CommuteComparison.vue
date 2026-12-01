@@ -21,6 +21,7 @@ const exporting = ref(false)
 const reportButton = ref<HTMLButtonElement>()
 const exportedPath = ref('')
 const exportError = ref('')
+let returnReportFocus = false
 const detail = ref('')
 const confirm = ref<'remove' | 'replace' | ''>('')
 let generation = 0
@@ -49,7 +50,10 @@ async function refresh() {
   } catch (reason) {
     if (run === generation) showError(reason)
   } finally {
-    if (run === generation) reading.value = false
+    if (run === generation) {
+      reading.value = false
+      void restoreReportFocus()
+    }
   }
 }
 
@@ -101,6 +105,7 @@ function close() {
 function closed() {
   ++generation
   open.value = false
+  returnReportFocus = false
   reading.value = false
   confirm.value = ''
   void nextTick(() => trigger.value?.focus())
@@ -170,6 +175,14 @@ const hasCurrent = computed(() => rows.value.length > 0 && Object.keys(current.v
 const canExport = computed(() => hasCurrent.value && !!props.city && !props.disabled && !reading.value &&
   !saving.value && !exporting.value && !error.value)
 
+async function restoreReportFocus() {
+  await nextTick()
+  if (!returnReportFocus || !alive || !open.value || reading.value || exporting.value) return
+  returnReportFocus = false
+  if (reportButton.value && !reportButton.value.disabled) reportButton.value.focus()
+  else dialog.value?.querySelector<HTMLButtonElement>('.close-comparison')?.focus()
+}
+
 async function exportReport() {
   if (!canExport.value || !props.city) return
   const scope = props.scope
@@ -194,15 +207,19 @@ async function exportReport() {
     exportError.value = reason instanceof Error ? reason.message : String(reason)
   } finally {
     exporting.value = false
-    await nextTick()
-    if (alive && open.value) reportButton.value?.focus()
+    returnReportFocus = true
+    await restoreReportFocus()
   }
 }
 
 function recordedTime(row: Baseline) {
   return new Date(row.recordedAt).toLocaleString(locale.value === 'zh' ? 'zh-CN' : 'en')
 }
-function focusRefresh() { if (!saving.value && !reading.value) void refresh() }
+function focusRefresh() {
+  if (saving.value || reading.value) return
+  if (reportButton.value === dialog.value?.ownerDocument.activeElement) returnReportFocus = true
+  void refresh()
+}
 watch(() => props.scope, () => { rows.value = []; detail.value = ''; void refresh() }, { immediate: true })
 watch(() => props.revision, () => { if (open.value) void refresh() })
 onMounted(() => window.addEventListener('focus', focusRefresh))

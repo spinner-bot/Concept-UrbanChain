@@ -1,5 +1,7 @@
 #include "v5/city_directory.h"
 
+#include <algorithm>
+#include <array>
 #include <fstream>
 #include <stdexcept>
 
@@ -150,6 +152,28 @@ bool readFiles(const fs::path& root, CityFiles& files) {
     return journal;
 }
 
+// Compare the exact bytes read by this workspace. Timestamps, sizes and
+// manifest-only changes cannot identify all edits made by older applications.
+bool matchesSavedFiles(const fs::path& root, const CityFiles& expected) {
+    std::array<char, 32768> buffer;
+    for (const auto& part : components) {
+        const auto path = root / part.name;
+        const auto& text = expected.*part.text;
+        if (!fs::is_regular_file(path) || fs::file_size(path) != text.size()) return false;
+        std::ifstream input(path, std::ios::binary);
+        if (!input) throw std::runtime_error("cannot read " + path.u8string());
+        for (size_t offset = 0; offset < text.size();) {
+            const size_t count = std::min(buffer.size(), text.size() - offset);
+            if (!input.read(buffer.data(), static_cast<std::streamsize>(count))) {
+                throw std::runtime_error("cannot read " + path.u8string());
+            }
+            if (!std::equal(buffer.data(), buffer.data() + count, text.data() + offset)) return false;
+            offset += count;
+        }
+    }
+    return true;
+}
+
 bool readConsistently(const fs::path& root, CityFiles& files) {
     CityFileLock lock;
     if (!lock.acquire(root, false)) {
@@ -186,12 +210,23 @@ bool readCityFiles(const fs::path& root, CityFiles& files, std::string* error) {
     }
 }
 
-bool publishCityFiles(const fs::path& root, const CityFiles& files, std::string* error) {
+bool publishCityFiles(const fs::path& root, const CityFiles& files, std::string* error,
+                      const CityFiles* expected, bool newOnly) {
     try {
-        fs::create_directories(root);
+        if (expected) {
+            if (!fs::is_directory(root)) throw std::runtime_error(cityChangedOnDisk);
+        } else {
+            fs::create_directories(root);
+        }
         CityFileLock lock;
         lock.acquire(root, true);
         recover(root);
+        if (expected && !matchesSavedFiles(root, *expected)) throw std::runtime_error(cityChangedOnDisk);
+        if (newOnly) {
+            for (const auto& part : components) {
+                if (present(root / part.name)) throw std::runtime_error(cityChangedOnDisk);
+            }
+        }
         const auto work = root / workName;
         const auto active = root / activeName;
         try {

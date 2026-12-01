@@ -609,7 +609,7 @@ bool manifestFromJson(const std::string& text, CityMeta* meta, std::string* erro
 }
 
 bool loadCity(const std::string& directory, Network& network, CityMeta* meta,
-              std::string* error) {
+              std::string* error, CityFiles* loaded) {
     const std::filesystem::path root = std::filesystem::u8path(directory);
     CityFiles files;
     if (!readCityFiles(root, files, error)) return false;
@@ -625,20 +625,23 @@ bool loadCity(const std::string& directory, Network& network, CityMeta* meta,
     if (meta != nullptr) {
         *meta = local;
     }
+    if (loaded) *loaded = std::move(files);
     return true;
 }
 
 bool saveCity(const std::string& directory, const Network& network, const CityMeta& meta,
-              std::string* error) {
+              std::string* error, const CityFiles* expected, CityFiles* written, bool newOnly) {
     CityMeta resolved = meta;
     resolved.stationCount = network.map().stationCount();
     resolved.lineCount = static_cast<int>(network.lines().size());
     if (resolved.nearestX <= 0) {
         resolved.nearestX = defaultNearestX(resolved.stationCount);
     }
-    return publishCityFiles(std::filesystem::u8path(directory),
-                            {mapToJson(network.map()), stationsToJson(network.map(), resolved.nearestX),
-                             networkToJson(network), manifestToJson(resolved)}, error);
+    CityFiles files{mapToJson(network.map()), stationsToJson(network.map(), resolved.nearestX),
+                    networkToJson(network), manifestToJson(resolved)};
+    if (!publishCityFiles(std::filesystem::u8path(directory), files, error, expected, newOnly)) return false;
+    if (written) *written = std::move(files);
+    return true;
 }
 
 bool importLegacy(const std::string& mapPath, const std::string& linePath, Network& network,

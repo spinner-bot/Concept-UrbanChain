@@ -1,5 +1,6 @@
 #include "core/network.h"
 
+#include <cmath>
 #include <utility>
 
 #include "ds/sort.h"
@@ -44,7 +45,9 @@ const Line* Network::line(int index) const {
 }
 
 bool Network::setTransferTime(Index station, int fromLine, int toLine, double seconds) {
-    if (station < 0 || fromLine < 0 || toLine < 0 || fromLine == toLine || seconds < 0.0) {
+    if (station < 0 || station >= map_.stationCount() || fromLine < 0 || toLine < 0 ||
+        fromLine >= (1 << 21) || toLine >= (1 << 21) || fromLine == toLine ||
+        !std::isfinite(seconds) || seconds < 0.0) {
         return false;
     }
     transfers_.set(transferKey(station, fromLine, toLine), seconds);

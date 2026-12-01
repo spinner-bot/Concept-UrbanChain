@@ -64,6 +64,22 @@ def verify(executable, root, baseline):
         assert link.is_symlink() and read_name(package) == "链接"
         assert package.stat().st_mode & 0o777 == 0o640
         link.unlink()
+        previous = package.read_bytes()
+        package.chmod(0o440)
+        with client(executable) as call:
+            call("newCity", name="只读")
+            assert call("exportCuc5", ok=False, path=str(package))["error"]
+        assert package.read_bytes() == previous
+        package.chmod(0o640)
+    if os.name == "nt":
+        # An open CRT handle does not share deletion on Windows.
+        with package.open("rb") as held, client(executable) as call:
+            previous = held.read()
+            call("newCity", name="持有句柄")
+            assert call("exportCuc5", ok=False, path=str(package))["error"]
+        assert package.read_bytes() == previous
+        export("解锁重试")
+        assert read_name(package) == "解锁重试"
     directory = root / "已有目录.cuc5"
     directory.mkdir()
     sentinel = directory / "保留"
@@ -76,11 +92,12 @@ def verify(executable, root, baseline):
         names = [f"提交-{i}" for i in range(16)]
         jobs = [pool.submit(export,name) for name in names]
         for job in jobs:
-            read_name(package)
+            if os.name != "nt":
+                read_name(package)
             job.result()
     assert read_name(package) in names
     assert set(root.iterdir()) == {package, directory}
-    print("First export, replacement, retry, directory preservation, concurrent readers/writers and staging cleanup passed.")
+    print("First export, replacement, retry, directory preservation, concurrent publication and staging cleanup passed.")
 
 
 if __name__ == "__main__":

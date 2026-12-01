@@ -424,7 +424,7 @@ function renameElement(element: ElementMeta, event: Event) {
         </div>
 
         <template v-if="selectedStation">
-          <div ref="stationHeading" class="section-label station-heading" tabindex="-1">{{ t('站点属性') }}</div>
+          <div ref="stationHeading" class="section-label station-heading" tabindex="-1"><span>{{ t('站点属性') }}</span><span>{{ selectedStation.id }}</span></div>
           <div class="detail-card">
             <label class="field">
               <span>{{ t('名称') }}</span>

@@ -453,6 +453,7 @@ const english: Record<string, string> = {
   '折线草稿': 'Polyline draft · {n} points · double-click / right-click / Enter to finish · Backspace removes the last point',
   '多边形草稿': 'Polygon draft · {n} points · double-click / right-click / Enter to finish · Backspace removes the last point',
   交换起终点: 'Swap origin and destination',
+  '另有 {n} 条线路': '+{n} more',
   '客运连通检查': 'Passenger connectivity',
   '无法检查当前线网。': 'Could not check the current network.',
   '正在检查客运连通性…': 'Checking passenger connectivity…',

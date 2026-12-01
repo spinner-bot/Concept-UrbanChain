@@ -79,8 +79,9 @@ function locate(station: StationMeta) {
           <h3 v-if="report.groups.length">{{ t('互通片区（{n}）', { n: report.groups.length }) }}</h3>
           <details v-for="(group, index) in report.groups" :key="group.stations[0].id" class="service-group">
             <summary>{{ t('片区 {n} · {count} 站', { n: index + 1, count: group.stations.length }) }}
-              <small>{{ group.lines.join(' · ') }}</small>
+              <small>{{ group.lines.slice(0, 2).join(' · ') }}<template v-if="group.lines.length > 2"> · {{ t('另有 {n} 条线路', { n: group.lines.length - 2 }) }}</template></small>
             </summary>
+            <p v-if="group.lines.length > 2" class="more-lines">{{ group.lines.slice(2).join(' · ') }}</p>
             <ul>
               <li v-for="station in group.stations" :key="station.id">
                 <button type="button" :title="t('定位车站并打开属性')" @click="locate(station)">
@@ -104,7 +105,8 @@ function locate(station: StationMeta) {
 .report { padding: 0 10px 10px; font-size: 12px; }
 .report p { margin: 4px 0; }
 .coverage { font-weight: 650; font-variant-numeric: tabular-nums; }
-.report-hint, .component-list small { color: var(--text-2); font-size: 11px; }
+.more-lines { padding-inline-start: 14px; overflow-wrap: anywhere; }
+.report-hint, .more-lines, .component-list small { color: var(--text-2); font-size: 11px; }
 .component-list { max-height: 38vh; overflow-y: auto; margin-top: 8px; overscroll-behavior: contain; }
 .component-list h3 { font-size: 12px; margin: 7px 0 4px; }
 .component-list details { border-top: 1px solid var(--border); }

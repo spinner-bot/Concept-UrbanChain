@@ -14,7 +14,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 
-def check_page(browser, port, process, city, locale, output):
+def check_page(browser, port, process, city, locale, output, legacy=False):
     def invoke(cmd, args):
         if cmd == "list_cities":
             return [{**json.loads((city / "manifest.json").read_text(encoding="utf-8")),
@@ -22,7 +22,12 @@ def check_page(browser, port, process, city, locale, output):
         if cmd == "uc_request":
             process.stdin.write(args["payload"] + "\n")
             process.stdin.flush()
-            return process.stdout.readline()
+            reply = json.loads(process.stdout.readline())
+            if legacy:
+                for route in reply.get("routes", []):
+                    route.pop("departTime")
+                    route.pop("arriveTime")
+            return json.dumps(reply)
         if cmd == "plugin:event|listen":
             return 1
         return None
@@ -55,7 +60,11 @@ def check_page(browser, port, process, city, locale, output):
     cards = page.locator(".route-card")
     expect(cards).to_have_count(1 if overnight else 3)
     active = page.locator('.route-card[aria-pressed="true"]')
-    if not overnight:
+    if legacy:
+        expect(active.locator(".route-time")).to_have_count(0)
+        expect(active.locator(".leg-times")).to_have_count(0)
+        expect(active.locator(".leg-stations")).to_contain_text("West")
+    elif not overnight:
         cards.nth(2).click()
         expect(active.locator(".route-time")).to_contain_text("09:04")
         expect(active.locator(".leg-times")).to_have_count(3)
@@ -70,7 +79,8 @@ def check_page(browser, port, process, city, locale, output):
         expect(active.locator(".first-wait")).to_contain_text("Initial wait")
         expect(active.locator(".leg-times")).to_contain_text("Board")
         expect(active.locator(".leg-times")).to_contain_text("Alight")
-    active.screenshot(path=str(output / f"{city.name}-{locale}.png"))
+    if not legacy:
+        active.screenshot(path=str(output / f"{city.name}-{locale}.png"))
     print(f"{city.name} {locale}: {active.inner_text()}")
     assert not errors, errors
     context.close()
@@ -90,6 +100,7 @@ if __name__ == "__main__":
             browser = pw.chromium.launch(executable_path=str(chromium))
             for city, locale in (("hetin-landu", "zh"), ("demo", "en")):
                 check_page(browser, server.server_port, process, cities / city, locale, output)
+            check_page(browser, server.server_port, process, cities / "demo", "en", output, legacy=True)
             browser.close()
         finally:
             process.stdin.close()

@@ -1,0 +1,2 @@
+Sequential stale save, dirty and undo/redo, reserved copy ID, failed copy retry, independent subsequent save, same-size same-time external change, moved source, new-ID collision and separate library all passed.
+Two legacy-directory readers raced their first write. Exactly one save succeeded, the other retained its edits, and the reopened file matched the winning window.

@@ -11,6 +11,7 @@ namespace uc {
 namespace v5 {
 
 using ::uc::CityMeta;
+struct CityFiles;
 
 // 默认邻边数：1 + 站点数 / 10。
 int defaultNearestX(int stationCount);
@@ -37,9 +38,10 @@ bool manifestFromJson(const std::string& text, CityMeta* meta, std::string* erro
 
 // 城市目录：manifest.json + map.cuc5m + stations.cuc5s + network.cuc5n。
 bool loadCity(const std::string& directory, Network& network, CityMeta* meta,
-              std::string* error);
+              std::string* error, CityFiles* loaded = nullptr);
 bool saveCity(const std::string& directory, const Network& network, const CityMeta& meta,
-              std::string* error);
+              std::string* error, const CityFiles* expected = nullptr, CityFiles* written = nullptr,
+              bool newOnly = false);
 
 // 旧格式只读导入：cuc3m 系列 + cuc3l。成功后调用方负责生成 v5 数据。
 bool importLegacy(const std::string& mapPath, const std::string& linePath, Network& network,

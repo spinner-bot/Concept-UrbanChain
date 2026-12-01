@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Download,
   Globe2,
@@ -16,6 +16,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import MapCanvas from '@/components/MapCanvas.vue'
+import SaveConflictDialog from '@/components/SaveConflictDialog.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import WindowControls from '@/components/WindowControls.vue'
 import InspectorPanel from '@/components/workspace/InspectorPanel.vue'
@@ -57,6 +58,7 @@ import { locale, t, toggleLocale } from '@/i18n'
 import {
   beginEdit,
   confirmLeave,
+  finishLeave,
   destroyCurrentWindow,
   useSessionGuard,
   waitForPendingEdits,
@@ -68,6 +70,7 @@ type Mode = 'create' | 'plan' | 'preview'
 type StaticCityScene = SceneSnapshot & Pick<SidecarResponse, 'state' | 'document'>
 
 const route = useRoute()
+const router = useRouter()
 const { theme, toggleTheme } = useTheme()
 const desktop = isDesktop()
 const sessionLost = ref(false)
@@ -87,6 +90,10 @@ const draftPresetId = ref<string | null>(null)
 const lineStops = ref<number[]>([])
 const loading = ref(true)
 const exporting = ref(false)
+const saving = ref(false)
+const conflictPath = ref('')
+const conflictError = ref('')
+const saveButton = ref<HTMLButtonElement | null>(null)
 const canExport = computed(() => desktop && !sessionLost.value && !!state.value && !loading.value && !exporting.value)
 const busy = ref(false)
 const planOpen = ref(false)
@@ -437,17 +444,27 @@ async function exportPackage(destination: 'city' | 'choose' = 'city') {
 }
 
 async function saveDocument() {
-  if (!desktop || sessionLost.value || loading.value || !state.value) return false
+  if (!desktop || sessionLost.value || loading.value || !state.value || saving.value || conflictPath.value) return false
+  saving.value = true
   if (pendingEdits.value) await waitForPendingEdits()
-  if (disposed) return false
+  const finished = beginEdit()
   try {
+    if (disposed) return false
     const root = await cityRoot(workspaceLibrary.value)
     let path = cityPath.value
     if (!path) {
       const id = state.value?.meta.id || cityId.value || 'untitled'
       path = `${root}/${id}`
     }
-    const response = await saveCity(path)
+    const response = await saveCity(path, !cityPath.value)
+    if (disposed) return false
+    if (!response.ok && response.error === 'city changed on disk') {
+      if (leaveReason.value) finishLeave(false)
+      conflictError.value = ''
+      conflictPath.value = path
+      statusText.value = t('城市文件已发生变化')
+      return false
+    }
     if (applyResponse(response)) {
       cityPath.value = path
       if (!disposed) rememberOpenedCity(response.state?.meta.id || cityId.value, workspaceLibrary.value)
@@ -457,8 +474,47 @@ async function saveDocument() {
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
+  } finally {
+    saving.value = false
+    finished()
   }
   return false
+}
+
+async function dismissConflict() {
+  conflictPath.value = ''
+  await nextTick()
+  saveButton.value?.focus()
+}
+
+async function saveConflictCopy() {
+  if (saving.value || !conflictPath.value) return
+  saving.value = true
+  conflictError.value = ''
+  const finished = beginEdit()
+  let copyId = ''
+  try {
+    const library = await cityRoot(workspaceLibrary.value)
+    const reply = await request({ type: 'saveConflictCopy', library, suffix: t('（编辑副本）') })
+    if (disposed) return
+    if (!applyResponse(reply) || !reply.state?.meta.id) {
+      conflictError.value = t(reply.error || '保存失败')
+      if (sessionLost.value) conflictPath.value = ''
+      return
+    }
+    copyId = reply.state.meta.id
+    cityPath.value = library + '/' + copyId
+    rememberOpenedCity(copyId, library)
+    conflictPath.value = ''
+  } catch (error) {
+    conflictError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    saving.value = false
+    finished()
+  }
+  if (copyId && !disposed) {
+    await router.replace({ path: '/studio', query: { city: copyId, mode: mode.value } })
+  }
 }
 
 function setMode(next: Mode) {
@@ -1049,7 +1105,7 @@ async function locateObject(target: HitResult) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (settingsOpen.value || planOpen.value || paletteOpen.value || leaveReason.value) return
+  if (conflictPath.value || settingsOpen.value || planOpen.value || paletteOpen.value || leaveReason.value) return
   const target = event.target as HTMLElement | null
   const editing =
     target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT'
@@ -1147,6 +1203,7 @@ onMounted(() => {
     void (async () => {
       const { getCurrentWindow } = await import('@tauri-apps/api/window')
       const unlisten = await getCurrentWindow().onCloseRequested(async (event) => {
+        if (conflictPath.value) { event.preventDefault(); return }
         if (!dirty.value && !pendingEdits.value) return
         event.preventDefault()
         if (closeRequested) return
@@ -1220,7 +1277,7 @@ onBeforeUnmount(() => {
         <button class="icon-button" type="button" :title="t('重做') + ' (Ctrl+Shift+Z)'" :disabled="!state?.canRedo" @click="changeHistory('redo')">
           <Redo2 :size="15" />
         </button>
-        <button class="save-button" type="button" :disabled="!desktop || sessionLost" @click="saveDocument">
+        <button ref="saveButton" class="save-button" type="button" :disabled="!desktop || sessionLost || saving" @click="saveDocument">
           <Save :size="14" />
           {{ t('保存') }}
         </button>
@@ -1389,7 +1446,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.14.0</b>
+      <b>v5.15.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
@@ -1407,6 +1464,8 @@ onBeforeUnmount(() => {
       @run="runPlanner"
     />
 
+    <SaveConflictDialog v-if="conflictPath" :path="conflictPath" :busy="saving" :error="conflictError"
+      @cancel="dismissConflict" @copy="saveConflictCopy" />
     <WorkspaceFinder v-if="paletteOpen" :commands="paletteActions" :city="document" :scene="scene"
       :include-network="mode !== 'create'" @close="paletteOpen = false" @locate="locateObject" />
   </div>

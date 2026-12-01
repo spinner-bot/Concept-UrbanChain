@@ -1,0 +1,1 @@
+Development build: opened a city with a trailing slash, moved the city away, and saved to its original path without the slash. The removed city was recreated.

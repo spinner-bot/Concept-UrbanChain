@@ -34,7 +34,8 @@ def session(exe, drafts):
                 process.stdin.write(json.dumps(dict(type=kind, **fields), ensure_ascii=False) + "\n")
                 process.stdin.flush()
                 reply = json.loads(process.stdout.readline())
-                assert reply["ok"] == ok, (kind, reply.get("error"))
+                if ok is not None:
+                    assert reply["ok"] == ok, (kind, reply.get("error"))
                 return reply
             yield process, call
         finally:

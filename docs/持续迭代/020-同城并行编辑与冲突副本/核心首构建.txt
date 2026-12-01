@@ -1,0 +1,47 @@
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[ 10%] Built target uc_core
+[ 11%] Built target uc_city_rename_probe_autogen
+[ 16%] Built target uc_scene
+[ 25%] Built target uc_plan
+[ 26%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_directory.cpp.o
+[ 26%] Built target uc_tests_autogen_timestamp_deps
+[ 27%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_io.cpp.o
+[ 27%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 28%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.o
+[ 33%] Built target uc_city_rename_probe
+[ 34%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/recovery_drafts.cpp.o
+[ 35%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_package.cpp.o
+[ 37%] Built target plan_lab
+[ 39%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/package.cpp.o
+[ 39%] Built target uc_ui_autogen_timestamp_deps
+[ 40%] Built target uc_tests_autogen
+[ 40%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 41%] Built target uc_nav_tests_autogen
+[ 41%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 42%] Built target uc_ui_autogen
+[ 43%] Built target uc_scene_tests_autogen
+[ 48%] Built target uc_tests
+[ 52%] Built target uc_nav_tests
+[ 54%] Built target uc_plan_tests_autogen
+[ 58%] Built target uc_scene_tests
+[ 70%] Built target uc_ui
+[ 74%] Built target uc_plan_tests
+[ 74%] Built target urbanchain_autogen_timestamp_deps
+[ 75%] Built target urbanchain_autogen
+[ 80%] Built target urbanchain
+[ 80%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 81%] Built target uc_ui_tests_autogen
+[ 86%] Built target uc_ui_tests
+[ 87%] Linking CXX static library libuc_v5.a
+[ 89%] Built target uc_v5
+[ 89%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 90%] Building CXX object CMakeFiles/uc_city_export.dir/tools/uc_city_export.cpp.o
+[ 91%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 93%] Built target uc_v5_tests_autogen
+[ 94%] Building CXX object CMakeFiles/uc_v5_tests.dir/tests/v5_tests.cpp.o
+[ 95%] Linking CXX executable uc_city_export
+[ 95%] Built target uc_city_export
+[ 96%] Linking CXX executable uc_v5_tests
+[ 98%] Built target uc_v5_tests
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

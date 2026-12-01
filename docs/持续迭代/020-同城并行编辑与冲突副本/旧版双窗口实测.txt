@@ -1,0 +1,18 @@
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2105175 comm="/work/UrbanChain-libraries/unpacked/Concept-UrbanC" label="unconfined")
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2105181 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2105188 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2105181 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2105203): WARNING **: 20:24:23.011: error: Could not connect: No such file or directory
+
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2105181): WARNING **: 20:24:23.027: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][96875.022160] pw.context   | [       context.c:  115 try_load_conf()] 0x55974a7f1840: can't load config client.conf: No such file or directory
+[E][96875.022186] pw.context   | [       context.c:  282 pw_context_new()] 0x55974a7f1840: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2105181): WARNING **: 20:24:23.038: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2105171]: [session uid=1000 pid=2105171] Successfully activated service 'org.freedesktop.portal.Desktop'
+5.14.0, two actual packaged workspaces. Both reported saved and clean. After window A renamed the line, the file contained 甲窗口已保存线路. Window B changed only its nearest count to 4 and saved. The disk line reverted to '东西线' and nearestX became 4.

@@ -976,11 +976,20 @@ int main(int argc, char** argv) {
         }
         if (type == "saveCity") {
             const std::string path = stringField(request, "path", "");
-            if (!session.saveDirectory(path, &error)) {
+            if (!session.saveDirectory(path, &error, boolField(request, "newOnly", false))) {
                 responder.fail(error);
                 continue;
             }
             responder.ok("city saved", true, true, drafts.capture(session));
+            continue;
+        }
+        if (type == "saveConflictCopy") {
+            const auto library = stringField(request, "library", "");
+            if (!session.saveConflictCopy(library, stringField(request, "suffix", " (Copy)"), &error)) {
+                responder.fail(error);
+                continue;
+            }
+            responder.ok("city copy saved", true, true, drafts.capture(session));
             continue;
         }
         if (type == "exportCuc5") {

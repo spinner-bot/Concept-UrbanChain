@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "concept-urbanchain-desktop"
-version = "5.3.1"
+version = "5.4.0"
 dependencies = [
  "serde",
  "serde_json",

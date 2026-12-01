@@ -1045,11 +1045,15 @@ async function changeHistory(action: 'undo' | 'redo') {
   const response = await run(action)
   if (!response?.ok) return
   const after = before && response.document?.lines[before.index]
+  const sameStops = before && after && before.stops.length === after.stops.length &&
+    before.stops.every((stop, i) => stop.id === after.stops[i].id && stop.creationId === after.stops[i].creationId)
+  const samePeriods = before && after && JSON.stringify(before.headway) === JSON.stringify(after.headway)
   const sameLineOperations = before && after && before.id === after.id && before.name === after.name &&
-    before.stops.length === after.stops.length &&
-    before.stops.every((stop, i) => stop.id === after.stops[i].id && stop.creationId === after.stops[i].creationId) &&
-    (JSON.stringify(before.headway) !== JSON.stringify(after.headway) || before.dwellSec !== after.dwellSec ||
-      JSON.stringify(before.segmentRunSec) !== JSON.stringify(after.segmentRunSec))
+    (sameStops
+      ? !samePeriods || before.dwellSec !== after.dwellSec ||
+        JSON.stringify(before.segmentRunSec) !== JSON.stringify(after.segmentRunSec)
+      : previous?.lines.length === response.document?.lines.length && before.color === after.color &&
+        samePeriods && before.dwellSec === after.dwellSec)
   const transfersAtStation = (doc?: CityDocument | null) => doc?.transfers?.filter(row => row.station === station?.id)
   const sameInterchange = station && response.document?.stations[station.index]?.id === station.id &&
     JSON.stringify(transfersAtStation(previous)) !== JSON.stringify(transfersAtStation(response.document))

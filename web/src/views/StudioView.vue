@@ -100,6 +100,10 @@ let disposed = false
 let closeRequested = false
 let unlistenClose: (() => void) | null = null
 const cityPath = ref('')
+const unsavedLibrary = ref('')
+const documentRevision = ref(0)
+const comparisonScope = computed(() => (cityPath.value || (unsavedLibrary.value && cityId.value
+  ? unsavedLibrary.value + '/' + cityId.value : '')).replaceAll('\\', '/'))
 const cityId = ref('')
 const cityName = ref('尚未载入城市')
 const zoom = ref(1)
@@ -318,7 +322,7 @@ async function run(
   const finishEdit = beginEdit()
   try {
     const response = await sendCommand(name, fields)
-    if (response.ok) metrics.value = null
+    if (response.ok) { metrics.value = null; documentRevision.value++ }
     applyResponse(response)
     return response
   } catch (error) {
@@ -357,6 +361,9 @@ async function bootstrap() {
       return
     }
 
+    if (route.query.new === '1' || !route.query.city) {
+      void cityRoot().then(path => { if (!disposed) unsavedLibrary.value = path }).catch(() => {})
+    }
     const wantsNew = route.query.new === '1'
     if (wantsNew) {
       const id = `city-${Date.now().toString(36)}`
@@ -863,6 +870,7 @@ async function acceptPlan() {
     if (!response.ok) throw new Error(response.error === 'stale plan proposal'
       ? t('城市已变化，请重新计算候选。') : response.error)
     applyResponse(response)
+    documentRevision.value++
     metrics.value = selected.metrics
     selection.value = null
     resetRouteResults()
@@ -1324,6 +1332,10 @@ onBeforeUnmount(() => {
       v-if="mode === 'preview' && desktop"
       class="studio-inspector"
       :document="document"
+      :comparison-scope="comparisonScope"
+      :revision="documentRevision"
+      :lost-session="sessionLost"
+      @lost="applyResponse({ ok: false, error: 'workspace session ended' })"
       :routes="navRoutes"
       :diagnosis="navDiagnosis"
       :search-error="navError"
@@ -1375,7 +1387,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.10.0</b>
+      <b>v5.11.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

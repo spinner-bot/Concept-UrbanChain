@@ -4,7 +4,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
-#include <random>
+#include "core/object_id.h"
 #include <stdexcept>
 
 namespace uc::v5 {
@@ -14,14 +14,6 @@ constexpr char ownerMarker[] = ".urbanchain-draft-v1";
 
 bool validKey(const std::string& key) {
     return key.size() == 32 && key.find_first_not_of("0123456789abcdef") == std::string::npos;
-}
-
-std::string newKey() {
-    std::random_device random;
-    std::uniform_int_distribution<unsigned> nibble(0, 15);
-    std::string key(32, '0');
-    for (char& c : key) c = "0123456789abcdef"[nibble(random)];
-    return key;
 }
 
 long long modifiedMillis(const fs::path& path) {
@@ -63,7 +55,7 @@ void RecoveryDrafts::reserve() {
     CityFileLock index;
     index.acquire(root_, true);
     fs::path slot;
-    do { slot = root_ / ("draft-" + newKey()); } while (!fs::create_directory(slot));
+    do { slot = root_ / ("draft-" + newObjectId()); } while (!fs::create_directory(slot));
     std::ofstream owner(slot / ownerMarker, std::ios::binary);
     owner.close();
     if (!owner) throw std::runtime_error("cannot initialize recovery draft");

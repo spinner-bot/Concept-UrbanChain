@@ -13,6 +13,7 @@ struct Station {
     Vec2 position;
     int type = 0;      // 站点类型预留：地下 / 地面 / 高架等
     LabelFont labelFont{};
+    std::string creationId;  // 区分删除后复用了同一外部编号的新站。
 };
 
 }  // namespace uc

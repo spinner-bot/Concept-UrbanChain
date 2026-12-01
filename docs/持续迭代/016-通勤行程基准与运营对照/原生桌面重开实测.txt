@@ -1,0 +1,18 @@
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=1968700 comm="/work/UrbanChain-commutes/desktop " label="unconfined")
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=1968707 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=1968713 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=1968707 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:1968728): WARNING **: 19:37:38.373: error: Could not connect: No such file or directory
+
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:1968707): WARNING **: 19:37:38.390: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][94070.344408] pw.context   | [       context.c:  115 try_load_conf()] 0x55b540e93d90: can't load config client.conf: No such file or directory
+[E][94070.344429] pw.context   | [       context.c:  282 pw_context_new()] 0x55b540e93d90: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:1968707): WARNING **: 19:37:38.399: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[1968695]: [session uid=1000 pid=1968695] Successfully activated service 'org.freedesktop.portal.Desktop'
+Two independent Linux Tauri launches under an isolated user profile: a pinned 08:00:05 trip survived a native clean close; the normal route core returned the same elapsed time and 150 seconds of waiting.

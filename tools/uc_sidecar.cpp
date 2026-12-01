@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <limits>
@@ -179,6 +180,7 @@ JsonValue stationToJson(const Network& network, Index index) {
     JsonValue value = JsonValue::makeObject();
     value.set("index", JsonValue::makeNumber(index));
     value.set("id", JsonValue::makeString(station.id));
+    if (!station.creationId.empty()) value.set("creationId", JsonValue::makeString(station.creationId));
     value.set("name", JsonValue::makeString(station.name));
     value.set("x", JsonValue::makeNumber(station.position.x));
     value.set("y", JsonValue::makeNumber(station.position.y));
@@ -353,6 +355,50 @@ const char* noRouteCode(uc::NoRouteReason reason) {
         case Reason::NoTimedJourney: return "noTimedJourney";
         default: return "unknown";
     }
+}
+
+// Every row sees the same in-memory network and the same fastest candidate as route.
+bool measureCommutes(const Network& network, const JsonValue* journeys, JsonValue& results) {
+    if (!journeys || !journeys->isArray()) return false;
+    const auto& map = network.map();
+    uc::Router router;
+    for (std::size_t i = 0; i < journeys->array.size(); ++i) {
+        const auto& row = *journeys->array[i];
+        const auto fromId = stringField(row, "fromId", "");
+        const auto toId = stringField(row, "toId", "");
+        const double time = numberField(row, "departSec", -1.0);
+        if (fromId.empty() || toId.empty() || !std::isfinite(time) || time < 0 ||
+            time >= 86400 || std::floor(time) != time) return false;
+
+        const Index from = map.findStation(fromId);
+        const Index to = map.findStation(toId);
+        JsonValue result = JsonValue::makeObject();
+        if (from == uc::kInvalidIndex || to == uc::kInvalidIndex ||
+            map.station(from).creationId != stringField(row, "fromCreationId", "") ||
+            map.station(to).creationId != stringField(row, "toCreationId", "")) {
+            result.set("status", JsonValue::makeString("stationMissing"));
+        } else {
+            const auto candidates = router.findCandidates(network, from, to, time, 1);
+            if (candidates.empty()) {
+                result.set("status", JsonValue::makeString(noRouteCode(
+                    router.diagnoseNoRoute(network, from, to, time).reason)));
+            } else {
+                const auto& best = candidates[0];
+                result.set("status", JsonValue::makeString("available"));
+                result.set("totalSec", JsonValue::makeNumber(best.totalSec));
+                result.set("waitSec", JsonValue::makeNumber(std::max(0.0, best.totalSec - best.rideSec - best.walkSec)));
+                result.set("walkSec", JsonValue::makeNumber(best.walkSec));
+                result.set("transfers", JsonValue::makeNumber(best.journey.transfers));
+                JsonValue lines = JsonValue::makeArray();
+                for (std::size_t leg = 0; leg < best.journey.legs.size(); ++leg) {
+                    lines.push(JsonValue::makeString(network.line(best.journey.legs[leg].line)->name()));
+                }
+                result.set("lines", std::move(lines));
+            }
+        }
+        results.push(std::move(result));
+    }
+    return true;
 }
 
 class Responder {
@@ -1138,6 +1184,19 @@ int main(int argc, char** argv) {
             root.set("state", stateJson(session));
             root.set("document", documentJson(session));
             std::cout << uc::v5::jsonToString(root) << std::endl;
+            continue;
+        }
+        if (type == "measureCommutes") {
+            JsonValue results = JsonValue::makeArray();
+            if (!measureCommutes(session.network(), request.find("journeys"), results)) {
+                responder.fail("invalid commute journeys or departure time");
+                continue;
+            }
+            JsonValue reply = JsonValue::makeObject();
+            reply.set("id", JsonValue::makeNumber(id));
+            reply.set("ok", JsonValue::makeBool(true));
+            reply.set("measurements", std::move(results));
+            std::cout << uc::v5::jsonToString(reply) << std::endl;
             continue;
         }
         if (type == "route") {

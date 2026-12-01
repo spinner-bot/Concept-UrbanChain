@@ -1,4 +1,5 @@
 #include "edit/editor.h"
+#include "core/object_id.h"
 
 #include <algorithm>
 #include <cmath>
@@ -184,6 +185,7 @@ bool Editor::checkLine(int line, std::string* error) const {
 Index Editor::addStation(const std::string& name, double x, double y, std::string* error) {
     Station station;
     station.id = nextStationId();
+    station.creationId = newObjectId();
     station.name = name.empty() ? station.id : name;
     station.position = Vec2{x, y};
 
@@ -202,6 +204,7 @@ Index Editor::addStationConnected(const std::string& name, double x, double y, i
                                   std::string* error) {
     Station station;
     station.id = nextStationId();
+    station.creationId = newObjectId();
     station.name = name.empty() ? station.id : name;
     station.position = Vec2{x, y};
 

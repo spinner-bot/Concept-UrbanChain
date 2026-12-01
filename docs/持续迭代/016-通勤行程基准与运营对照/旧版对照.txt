@@ -1,0 +1,1 @@
+5.10.0 required six individual queries; peak travel time fell, evening and early trips became unreachable; batch comparison unavailable.

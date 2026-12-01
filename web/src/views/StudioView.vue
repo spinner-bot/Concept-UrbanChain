@@ -29,6 +29,7 @@ import { useTheme } from '@/composables/useTheme'
 import { findCity, rememberOpenedCity } from '@/api/cities'
 import {
   cityRoot,
+  choosePackagePath,
   exportCuc5,
   findRoutes,
   previewPlan,
@@ -395,19 +396,28 @@ async function bootstrap() {
   }
 }
 
-async function exportPackage() {
+async function exportPackage(destination: 'city' | 'choose' = 'city') {
   if (!canExport.value) return
   exporting.value = true
   try {
-    if (!await saveDocument() || disposed) return
     const id = state.value?.meta.id || cityId.value || 'untitled'
-    const path = `${cityPath.value}/${id}.cuc5`
+    let path: string
+    if (destination === 'choose') {
+      const selected = await choosePackagePath('save', t('城市包另存为…'), `${id}.cuc5`)
+      if (!selected || disposed) return
+      if (pendingEdits.value) await waitForPendingEdits()
+      if (disposed) return
+      path = selected
+    } else {
+      if (!await saveDocument() || disposed) return
+      path = `${cityPath.value}/${id}.cuc5`
+    }
     const response = await exportCuc5(path)
     if (applyResponse(response)) {
       statusText.value = `${t('已导出城市包')} ${path}`
     }
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
+    errorMessage.value = t(error instanceof Error ? error.message : String(error))
     statusText.value = errorMessage.value
   } finally {
     exporting.value = false
@@ -980,6 +990,7 @@ const paletteActions = computed(() => {
     { id: 'theme', label: '切换主题', hint: '', run: toggleTheme },
     { id: 'save', available: desktop, label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
     { id: 'export', available: canExport.value, label: '导出 .cuc5 城市包', hint: '', run: () => void exportPackage() },
+    { id: 'save-package-as', available: canExport.value, label: '城市包另存为…', hint: '', run: () => void exportPackage('choose') },
     { id: 'undo', available: desktop && state.value?.canUndo === true, label: '撤销', hint: 'Ctrl Z', run: () => void changeHistory('undo') },
     { id: 'redo', available: desktop && state.value?.canRedo === true, label: '重做', hint: 'Ctrl ⇧ Z', run: () => void changeHistory('redo') },
     {
@@ -1152,7 +1163,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="studio-shell">
     <header class="topbar" data-tauri-drag-region>
-      <RouterLink class="brand brand-link" to="/">
+      <RouterLink class="brand brand-link" to="/" :aria-label="t('返回城市库')">
         <div class="brand-mark">UC</div>
         <div class="brand-copy">
           <strong>Concept UrbanChain</strong>
@@ -1198,9 +1209,11 @@ onBeforeUnmount(() => {
           <Save :size="14" />
           {{ t('保存') }}
         </button>
-        <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!canExport" @click="exportPackage">
+        <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!canExport" @click="exportPackage()">
           <Download :size="15" />
         </button>
+        <button v-if="desktop" class="save-as-button" type="button" :title="t('城市包另存为…')"
+          :disabled="!canExport" @click="exportPackage('choose')">{{ t('另存为…') }}</button>
         <button class="command-button" type="button" :title="t('工作台查找')" @click="paletteOpen = true">
           <Search :size="14" />
           <span>{{ t('查找') }}</span>
@@ -1350,7 +1363,7 @@ onBeforeUnmount(() => {
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
       <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.8.1</b>
+      <b>v5.9.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
@@ -1393,6 +1406,9 @@ onBeforeUnmount(() => {
 .brand-link:hover .brand-copy strong {
   color: var(--accent);
 }
+
+.crumbs { overflow: hidden; }
+.crumbs b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .crumbs a {
   color: var(--text-3);
@@ -1580,6 +1596,10 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1080px) {
+  .topbar { gap: 10px; padding-inline: 10px; }
+  .topbar-actions { gap: 4px; }
+  .brand-link { min-width: 0; padding-right: 10px; }
+  .brand-copy { display: none; }
   .studio-shell {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
@@ -1587,4 +1607,10 @@ onBeforeUnmount(() => {
     display: none;
   }
 }
+.save-as-button {
+  white-space: nowrap; padding: 4px 6px; border-radius: 5px;
+  color: var(--text-2); font-size: 12px;
+}
+.save-as-button:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
+.save-as-button:disabled { opacity: .4; }
 </style>

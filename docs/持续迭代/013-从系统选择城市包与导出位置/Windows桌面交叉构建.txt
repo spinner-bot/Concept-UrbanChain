@@ -1,0 +1,6 @@
+   Compiling concept-urbanchain-desktop v5.9.0 (/work/UrbanChain-picker/web/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 4.27s
+
+PE x86-64: concept-urbanchain-desktop.exe
+Size: 47338117
+SHA-256: bcf15db915a243b0aa24362d1564eebf5c5e84e216b4411a1046581f5de9259b

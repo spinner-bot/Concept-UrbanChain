@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, useRouter } from 'vue-router'
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   ArrowRight,
   FolderOpen,
@@ -16,12 +16,14 @@ import {
 import { useTheme } from '@/composables/useTheme'
 import { lastOpenedCity, listCities, type CityInfo } from '@/api/cities'
 import {
+  choosePackagePath,
   cityRoot,
   importToLibrary,
   isDesktop,
   listCities as listDesktopCities,
   listLegacyFiles,
   listPackageFiles,
+  type ImportSource,
   type LegacyFile,
   type PackageFile,
 } from '@/api/desktop'
@@ -34,7 +36,13 @@ const router = useRouter()
 const cities = ref<CityInfo[]>([])
 const scanning = ref(true)
 const importOpen = ref(false)
+const importDialog = ref<HTMLDialogElement | null>(null)
 const importing = ref('')
+const choosing = ref(false)
+const externalButton = ref<HTMLButtonElement | null>(null)
+const importBusy = computed(() => choosing.value || !!importing.value)
+let disposed = false
+onBeforeUnmount(() => { disposed = true })
 const packages = ref<PackageFile[]>([])
 const legacyFiles = ref<LegacyFile[]>([])
 const importError = ref('')
@@ -102,9 +110,17 @@ async function refreshCities() {
   }
 }
 
+function closeImport() {
+  importDialog.value?.close()
+  importOpen.value = false
+}
+
 async function openImport() {
   importOpen.value = true
   importError.value = ''
+  await nextTick()
+  if (!importDialog.value || !importOpen.value) return
+  importDialog.value.showModal()
   if (!isDesktop()) {
     importError.value = t('导入需桌面端')
     return
@@ -121,7 +137,25 @@ function studioLocation(city: string) {
   return { path: '/studio', query: { city } }
 }
 
-async function runImport(file: PackageFile | LegacyFile) {
+async function importFromComputer() {
+  if (!isDesktop() || importBusy.value) return
+  choosing.value = true
+  importError.value = ''
+  try {
+    const path = await choosePackagePath('open', t('选择城市包'))
+    if (path && importOpen.value && !disposed) await runImport({ path })
+  } catch (error) {
+    importError.value = t(error instanceof Error ? error.message : String(error))
+  } finally {
+    choosing.value = false
+    if (importOpen.value && !disposed) {
+      await nextTick()
+      externalButton.value?.focus()
+    }
+  }
+}
+
+async function runImport(file: ImportSource) {
   if (!isDesktop() || importing.value) return
   importing.value = 'mapPath' in file ? file.mapPath : file.path
   importError.value = ''
@@ -134,7 +168,7 @@ async function runImport(file: PackageFile | LegacyFile) {
         : response.error ?? t('导入失败')
       return
     }
-    importOpen.value = false
+    closeImport()
     await refreshCities()
     await router.push(studioLocation(id))
   } catch (error) {
@@ -179,7 +213,7 @@ onMounted(async () => {
         </div>
       </div>
       <div class="home-nav-actions">
-        <span class="version-pill">v5.8.1 · preview build</span>
+        <span class="version-pill">v5.9.0 · preview build</span>
         <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
           <Settings :size="16" />
         </button>
@@ -345,23 +379,28 @@ onMounted(async () => {
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
 
-    <div v-if="importOpen" class="import-backdrop" @click.self="importOpen = false">
+    <dialog v-if="importOpen" ref="importDialog" class="import-backdrop" aria-labelledby="import-title"
+      @cancel.prevent="!importBusy && closeImport()" @click.self="!importBusy && closeImport()">
       <div class="import-card">
         <header>
           <div>
             <span class="eyebrow small"><span /> IMPORT</span>
-            <h3>{{ t('导入城市包') }}</h3>
+            <h3 id="import-title">{{ t('导入城市包') }}</h3>
           </div>
-          <button type="button" class="import-close" @click="importOpen = false">×</button>
+          <button type="button" class="import-close" :disabled="importBusy" :aria-label="t('关闭')" @click="closeImport">×</button>
         </header>
         <p class="import-hint">{{ t('导入城市包说明') }}</p>
+        <button v-if="isDesktop()" ref="externalButton" type="button" class="ghost-action import-external" autofocus
+          :disabled="importBusy" @click="importFromComputer">
+          <FolderOpen :size="15" /> {{ t('从计算机选择文件…') }}
+        </button>
         <div class="import-list">
           <button
             v-for="item in packages"
             :key="item.path"
             type="button"
             class="import-row"
-            :disabled="Boolean(importing)"
+            :disabled="importBusy"
             @click="runImport(item)"
           >
             <span class="import-name">{{ item.name }}</span>
@@ -378,7 +417,7 @@ onMounted(async () => {
               :key="item.mapPath"
               type="button"
               class="import-row"
-              :disabled="Boolean(importing)"
+              :disabled="importBusy"
               @click="runImport(item)"
             >
               <span class="import-name">{{ item.name }}</span>
@@ -387,9 +426,9 @@ onMounted(async () => {
             </button>
           </div>
         </template>
-        <p v-if="importError" class="import-error">{{ importError }}</p>
+        <p v-if="importError" class="import-error" role="alert">{{ importError }}</p>
       </div>
-    </div>
+    </dialog>
 
     <footer class="home-footer">
       <span>Concept UrbanChain 5 · {{ t('课程设计项目') }}</span>
@@ -896,17 +935,16 @@ onMounted(async () => {
 }
 
 .import-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  background: rgba(3, 6, 12, 0.62);
-  backdrop-filter: blur(8px);
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: transparent; color: var(--text);
 }
+.import-backdrop[open] { display: grid; place-items: center; }
+.import-backdrop::backdrop { background: rgba(3, 6, 12, .62); backdrop-filter: blur(8px); }
 
 .import-card {
   width: min(480px, calc(100vw - 40px));
+  max-height: calc(100dvh - 32px); overflow-y: auto;
   padding: 22px;
   border-radius: 16px;
   border: 1px solid var(--border-strong);
@@ -947,6 +985,8 @@ onMounted(async () => {
   font-size: 11px;
   line-height: 1.6;
 }
+
+.import-external { margin-bottom: 12px; }
 
 .import-list {
   display: flex;

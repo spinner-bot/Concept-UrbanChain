@@ -293,7 +293,14 @@ export async function listLegacyFiles(): Promise<LegacyFile[]> {
   return invoke<LegacyFile[]>('list_legacy_files')
 }
 
-export async function importToLibrary(file: PackageFile | LegacyFile, library: string): Promise<SidecarResponse> {
+export async function choosePackagePath(mode: 'open' | 'save', title: string, suggestedName?: string): Promise<string | null> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<string | null>('choose_package_path', { mode, title, suggestedName })
+}
+
+export type ImportSource = Pick<PackageFile, 'path'> | LegacyFile
+
+export async function importToLibrary(file: ImportSource, library: string): Promise<SidecarResponse> {
   if ('mapPath' in file) {
     return request({ type: 'importToLibrary', format: 'legacy', path: file.mapPath, lines: file.linesPath, library })
   }

@@ -1,0 +1,12 @@
+127.0.0.1 - - [02/Dec/2026 02:11:33] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 02:11:33] "GET /assets/index-4PHHprNW.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 02:11:33] "GET /assets/index-D-3uC_uq.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 02:11:34] "GET /assets/StudioView-BId_7gL7.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 02:11:34] "GET /assets/StudioView-CPUyqVjw.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 02:11:34] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 02:11:34] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 02:11:34] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 02:11:34] "GET /favicon.ico HTTP/1.1" 404 -
+Tauri 2.13.0 sha256=ad570590a6620bd7a767910958cdc581308bef2ccae4a2b794f0347aa5169b75, destroy default=false; local main explicitly allows destroy=True.
+Main-window destroy calls accepted: 3 denied: 0
+Clean close, cancel, failed save, retry, discard and duplicate events tested.

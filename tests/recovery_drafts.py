@@ -216,6 +216,29 @@ def verify_faults(exe, root):
     print("Corrupt snapshot isolated; interrupted restore reused its receipt; warning and retry preserved edits; concurrent restore published once.")
 
 
+def verify_planning(exe, root):
+    source = Path(__file__).resolve().parents[1] / "data/cities/demo"
+    drafts, library = root / "plans", root / "copies"
+    for mode in ("applyPlan", "applyPreview", "plan"):
+        with session(exe, drafts) as (process, call):
+            original = call("loadCity", path=str(source))["document"]
+            token = call("preparePlan", speed="full", maxLines=3)["proposalId"]
+            call("planPreview", speed="full", maxLines=3)
+            assert not list(drafts.glob("draft-*"))
+            changed = call(mode, **({"proposalId": token} if mode == "applyPlan" else
+                                   {"speed": "full", "maxLines": 3} if mode == "plan" else {}))
+            assert changed["state"]["dirty"] and not changed["recoveryWarning"]
+            assert call("command", command={"op": "undo"})["document"] == original
+            restored = call("command", command={"op": "redo"})["document"]
+            process.kill()
+            process.wait()
+        with session(exe, drafts) as (_, call):
+            item, = call("listDrafts")["drafts"]
+            copy = call("recoverDraft", key=item["key"], library=str(library))
+            assert call("loadCity", path=str(library / copy["cityId"]))["document"] == restored
+    print("Planning preview made no draft; accepted proposal, applied preview, direct plan and undo/redo recovered correctly.")
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         baseline = "--baseline" in sys.argv
@@ -223,3 +246,4 @@ if __name__ == "__main__":
         if not baseline:
             verify_lifetime(sys.argv[1], Path(tmp))
             verify_faults(sys.argv[1], Path(tmp))
+            verify_planning(sys.argv[1], Path(tmp))

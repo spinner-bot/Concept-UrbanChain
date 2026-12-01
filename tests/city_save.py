@@ -57,6 +57,18 @@ def verify_write_failure(exe, root, baseline):
         first = root / "first"
         call("saveCity", ok=False, path=str(first))
         assert all(not (first / name).exists() for name in FILES)
+        package = root / "import.cuc5"
+        with client(exe) as other:
+            other("loadCity", path=str(city))
+            other("command", command=dict(op="renameLine", line=0, value="南" * 600))
+            other("exportCuc5", path=str(package))
+        library = root / "library"
+        dest = dict(path=str(package), library=str(library), format="package")
+        call("importToLibrary", ok=False, **dest)
+        assert not list(library.iterdir())
+        assert call("document")["document"] == changed["document"]
+        with client(exe) as other:
+            assert other("importToLibrary", **dest)["state"]["meta"]["id"] == "import"
         retry = call("command", command=dict(op="renameLine", line=0, value="南港线"))["document"]
         assert not call("saveCity", path=str(city))["state"]["dirty"]
         with client(exe) as other:
@@ -82,6 +94,24 @@ def check_revision(call, city):
     assert document["lines"][0]["name"] == label
     assert [s["name"] for s in document["stations"]] == [f"{label}-0", f"{label}-1"]
     return label
+
+
+def verify_readonly_legacy(exe, root):
+    city = root / "legacy"
+    with client(exe) as call:
+        make_revision(call, "只读旧城")
+        call("saveCity", path=str(city))
+    (city / ".uc-city.lock").unlink()
+    for name in FILES:
+        (city / name).chmod(0o444)
+    city.chmod(0o555)
+    try:
+        with client(exe) as call:
+            assert check_revision(call, city) == "只读旧城"
+        assert {p.name for p in city.iterdir()} == set(FILES)
+    finally:
+        city.chmod(0o755)
+    print("Read-only legacy city opened without creating files.")
 
 
 def verify_concurrent(exe, root):
@@ -188,6 +218,17 @@ def verify_interrupts(exe, root, probe):
         assert digests(city) == digests(updated if committed else old)
         assert not any((city / path).exists() for path in (".uc-city-stage", ".uc-city-publishing"))
         print(f"Exited after rename {exit_after}: reopened {label}; resaved all four original-format files.")
+    first = root / "interrupted-first-save"
+    messages = [dict(type="loadCity", path=str(updated)), dict(type="saveCity", path=str(first))]
+    result = subprocess.run([exe], input="".join(json.dumps(m) + "\n" for m in messages),
+                            capture_output=True, text=True, env=dict(env, UC_QA_EXIT_AFTER_RENAME="new-stations.cuc5s"))
+    assert result.returncode == 91 and not (first / "manifest.json").exists()
+    with client(exe) as call:
+        call("loadCity", ok=False, path=str(first))
+        call("loadCity", path=str(updated))
+        call("saveCity", path=str(first))
+        assert check_revision(call, first) == "新版"
+    print("Interrupted first save stayed out of the library; the next save completed in the same directory.")
     # Return an ordinary OS permission error after two installs, without killing the writer.
     before = digests(old)
     with client(exe, env=dict(env, UC_QA_DENY_RENAME="new-network.cuc5n")) as call:
@@ -204,6 +245,8 @@ if __name__ == "__main__":
         if os.name == "posix":
             verify_write_failure(sys.argv[1], root, baseline)
         if not baseline:
+            if os.name == "posix":
+                verify_readonly_legacy(sys.argv[1], root)
             verify_paths(sys.argv[1], root)
             verify_concurrent(sys.argv[1], root)
             if len(sys.argv) > 2:

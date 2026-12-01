@@ -203,6 +203,24 @@ def verify(binary, fixture, output, temp):
         path_is(js,new_default)
         assert content(js,'.resume-label') == '打开「未打开的同号城市」'
         close(js)
+    blocked = temp/'无法创建默认库'
+    blocked.write_text('preserve me')
+    os.environ['UC_DATA_DIR'] = str(blocked)
+    with desktop_session(binary) as js:
+        path_is(js,blocked/'cities')
+        assert '城市库读取失败' in content(js,'.library [role=alert]')
+        pick(js,west)
+        path_is(js,west)
+        close(js)
+    with desktop_session(binary) as js:
+        path_is(js,west)
+        click(js,'.default-library')
+        wait_for(lambda: 'cannot open city library' in content(js,'.library [role=alert]'), 'Default root failure missing')
+        path_is(js,west)
+        assert js("return !!document.querySelector('.city-card:not(.empty)')")
+        close(js)
+    assert blocked.read_text() == 'preserve me'
+    print('An inaccessible default library still allowed selection and restart into another library. A failed return to default kept the current catalog and original file.', flush=True)
     for library, checksums in ((east,east_files),(west,west_files)):
         assert all(sha256((library/'city'/name).read_bytes()).digest()==digest for name,digest in checksums.items())
     print('Fresh native launches remembered both selected and default locations. Offline save and startup kept the directory absent. Reconnection, retry and per-library resume succeeded. Both original cities retained every file digest.', flush=True)

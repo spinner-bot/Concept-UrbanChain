@@ -301,6 +301,7 @@ async function run(
   if (!desktop) return null
   try {
     const response = await sendCommand(name, fields)
+    if (response.ok) metrics.value = null
     applyResponse(response)
     return response
   } catch (error) {
@@ -312,6 +313,7 @@ async function run(
 
 async function bootstrap() {
   closePlanner()
+  metrics.value = null
   loading.value = true
   errorMessage.value = ''
   resetRouteResults()
@@ -1121,7 +1123,8 @@ onBeforeUnmount(() => {
         <RouterLink to="/">{{ t('城市库') }}</RouterLink>
         <span>/</span>
         <b>{{ cityName }}</b>
-        <span v-if="state?.dirty" class="dirty-dot" ":title="t('有未保存修改')" />
+        <span v-if="state?.dirty" class="dirty-dot" role="img"
+          :title="t('有未保存修改')" :aria-label="t('有未保存修改')" />
       </div>
       <div class="mode-tabs">
         <button

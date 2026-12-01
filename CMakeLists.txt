@@ -41,6 +41,7 @@ add_library(uc_v5 STATIC
     src/v5/city_directory.cpp
     src/v5/city_io.cpp
     src/v5/city_session.cpp
+    src/v5/recovery_drafts.cpp
     src/v5/city_package.cpp
     src/v5/aes.cpp
     src/v5/package.cpp

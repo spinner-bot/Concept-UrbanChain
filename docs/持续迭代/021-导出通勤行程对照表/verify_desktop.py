@@ -59,7 +59,13 @@ def verify(binary, fixture, output, temp):
         click(js,'.export-report')
         focus_dialog(TITLE)
         press('Escape')
-        wait_for(lambda: js("return document.activeElement?.matches('.export-report')"),'Cancel did not restore focus')
+        wait_for(lambda: not find_dialog(TITLE),'GTK dialog stayed open on Escape')
+        try:
+            wait_for(lambda: js("return document.activeElement?.matches('.export-report')"),'Cancel did not restore focus')
+        except AssertionError:
+            print('Focus after cancel:',js("return [document.activeElement?.outerHTML.slice(0,150),document.querySelector('.export-report')?.disabled,document.hasFocus()]"),flush=True)
+            capture.screenshot(output/'取消后的界面.png')
+            raise
         assert not destination.exists() and not read(js,'.report-message')
         click(js,'.export-report')
         first=focus_dialog(TITLE)

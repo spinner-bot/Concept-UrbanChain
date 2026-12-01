@@ -89,6 +89,7 @@ const planError = ref('')
 let planGeneration = 0
 const errorMessage = ref('')
 const statusText = ref('')
+let disposed = false
 let closeRequested = false
 let unlistenClose: (() => void) | null = null
 const cityPath = ref('')
@@ -408,7 +409,7 @@ async function exportPackage() {
 }
 
 async function saveDocument() {
-  if (!desktop) return
+  if (!desktop) return false
   try {
     let path = cityPath.value
     if (!path) {
@@ -420,11 +421,13 @@ async function saveDocument() {
     if (applyResponse(response)) {
       cityPath.value = path
       statusText.value = `${t('已保存到')} ${path}`
+      return true
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
   }
+  return false
 }
 
 function setMode(next: Mode) {
@@ -1084,10 +1087,7 @@ watch(previewMode, () => {
   if (mode.value === 'plan') scheduleStationPreview()
 })
 
-registerSaveHandler(async () => {
-  await saveDocument()
-  return !(state.value?.dirty ?? false)
-})
+registerSaveHandler(saveDocument)
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
   if (!dirty.value && !pendingEdits.value) return
@@ -1101,7 +1101,7 @@ onMounted(() => {
   if (desktop) {
     void (async () => {
       const { getCurrentWindow } = await import('@tauri-apps/api/window')
-      unlistenClose = await getCurrentWindow().onCloseRequested(async (event) => {
+      const unlisten = await getCurrentWindow().onCloseRequested(async (event) => {
         if (!dirty.value && !pendingEdits.value) return
         event.preventDefault()
         if (closeRequested) return
@@ -1112,12 +1112,15 @@ onMounted(() => {
           closeRequested = false
         }
       })
+      if (disposed) unlisten()
+      else unlistenClose = unlisten
     })()
   }
   void bootstrap()
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   closePlanner()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)

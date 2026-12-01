@@ -1,81 +1,80 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { AlertTriangle } from 'lucide-vue-next'
-import {
-  destroyCurrentWindow,
-  useSessionGuard,
-  type SaveHandler,
-} from '@/composables/useSessionGuard'
+import { finishLeave, useSessionGuard } from '@/composables/useSessionGuard'
 import { t } from '@/i18n'
 
-const { getSaveHandler } = useSessionGuard()
-const open = ref(false)
+const { leaveReason, getSaveHandler } = useSessionGuard()
+const dialog = ref<HTMLDialogElement | null>(null)
+const keepEditing = ref<HTMLButtonElement | null>(null)
 const busy = ref(false)
 const errorMessage = ref('')
 
-function onExitRequest() {
-  open.value = true
+watch(leaveReason, async reason => {
   errorMessage.value = ''
-}
-
-async function saveAndExit() {
-  const handler: SaveHandler | null = getSaveHandler()
-  if (!handler) {
-    await destroyCurrentWindow()
+  if (!reason) {
+    dialog.value?.close()
     return
   }
+  await nextTick()
+  if (leaveReason.value === reason) {
+    dialog.value?.showModal()
+    keepEditing.value?.focus()
+  }
+})
+
+function cancel() {
+  if (!busy.value) finishLeave(false)
+}
+
+async function save() {
+  if (busy.value) return
   busy.value = true
+  errorMessage.value = ''
   try {
-    const saved = await handler()
-    if (saved === false) {
-      errorMessage.value = t('保存失败，未退出')
-      return
+    const handler = getSaveHandler()
+    if (handler && await handler()) {
+      finishLeave(true)
+    } else {
+      errorMessage.value = t('保存失败，请重试或继续编辑。')
     }
-    await destroyCurrentWindow()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
   } finally {
     busy.value = false
   }
 }
-
-async function discardAndExit() {
-  busy.value = true
-  try {
-    await destroyCurrentWindow()
-  } finally {
-    busy.value = false
-  }
-}
-
-onMounted(() => window.addEventListener('uc-exit-request', onExitRequest))
-onBeforeUnmount(() => window.removeEventListener('uc-exit-request', onExitRequest))
 </script>
 
 <template>
-  <div v-if="open" class="exit-backdrop" @click.self="open = false">
-    <div class="exit-card" role="dialog" aria-modal="true">
+  <dialog ref="dialog" class="exit-backdrop" aria-labelledby="leave-title"
+    aria-describedby="leave-question" @cancel.prevent="cancel" @click.self="cancel">
+    <div class="exit-card">
       <div class="exit-icon"><AlertTriangle :size="20" /></div>
-      <h2>{{ t('有未保存的改动') }}</h2>
-      <p>{{ t('退出前是否保存当前城市？') }}</p>
-      <p v-if="errorMessage" class="exit-error">{{ errorMessage }}</p>
+      <h2 id="leave-title">{{ t('有未保存的改动') }}</h2>
+      <p id="leave-question">
+        {{ leaveReason === 'close' ? t('退出前是否保存当前城市？') : t('离开工作台前是否保存当前城市？') }}
+      </p>
+      <p v-if="errorMessage" class="exit-error" role="alert">{{ errorMessage }}</p>
       <div class="exit-actions">
-        <button type="button" class="exit-primary" :disabled="busy" @click="saveAndExit">
-          {{ busy ? t('正在保存…') : t('保存并退出') }}
+        <button type="button" class="exit-primary" :disabled="busy" @click="save">
+          {{ busy ? t('正在保存…') : leaveReason === 'close' ? t('保存并退出') : t('保存并离开') }}
         </button>
-        <button type="button" class="exit-danger" :disabled="busy" @click="discardAndExit">
-          {{ t('不保存退出') }}
+        <button type="button" class="exit-danger" :disabled="busy" @click="finishLeave(true)">
+          {{ leaveReason === 'close' ? t('不保存退出') : t('放弃改动并离开') }}
         </button>
-        <button type="button" class="exit-ghost" :disabled="busy" @click="open = false">
+        <button ref="keepEditing" type="button" class="exit-ghost" :disabled="busy" @click="cancel">
           {{ t('继续编辑') }}
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 </template>
 
 <style scoped>
-.exit-backdrop {
+.exit-backdrop[open] {
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  border: 0; margin: 0; padding: 0; color: var(--text);
   position: fixed;
   inset: 0;
   z-index: 200;

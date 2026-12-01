@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 
+#include "core/label_font.h"
 #include "core/types.h"
 #include "ds/dynamic_array.h"
 
@@ -41,6 +42,7 @@ struct BackgroundFeature {
     bool hasColor = false;
     std::uint32_t color = 0;  // 0xRRGGBB
     DynamicArray<Vec2> points;
+    LabelFont labelFont;
 };
 
 inline const char* backgroundKindName(BackgroundKind kind) {

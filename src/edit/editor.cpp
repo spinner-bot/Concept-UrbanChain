@@ -243,6 +243,27 @@ bool Editor::renameStation(Index station, const std::string& name, std::string* 
     return true;
 }
 
+bool Editor::setStationLabelFont(Index station, const LabelFont& font, std::string* error) {
+    if (!checkStation(station, error)) {
+        return false;
+    }
+    pushUndo();
+    network_.map().setStationLabelFont(station, font);
+    dirty_ = true;
+    return true;
+}
+
+bool Editor::setBackgroundLabelFont(int element, const LabelFont& font, std::string* error) {
+    auto& features = network_.map().backgroundFeatures();
+    if (element < 0 || static_cast<std::size_t>(element) >= features.size()) {
+        return fail(error, "invalid background index");
+    }
+    pushUndo();
+    features[static_cast<std::size_t>(element)].labelFont = font;
+    dirty_ = true;
+    return true;
+}
+
 bool Editor::removeStation(Index station, std::string* error) {
     if (!checkStation(station, error)) {
         return false;

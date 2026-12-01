@@ -33,6 +33,8 @@ public:
                               std::string* error);
     bool moveStation(Index station, double x, double y, std::string* error);
     bool renameStation(Index station, const std::string& name, std::string* error);
+    bool setStationLabelFont(Index station, const LabelFont& font, std::string* error);
+    bool setBackgroundLabelFont(int element, const LabelFont& font, std::string* error);
     bool removeStation(Index station, std::string* error);
 
     // 区间

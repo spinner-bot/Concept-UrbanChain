@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "core/label_font.h"
 #include "core/types.h"
 
 namespace uc {
@@ -11,6 +12,7 @@ struct Station {
     std::string name;  // 展示名称
     Vec2 position;
     int type = 0;      // 站点类型预留：地下 / 地面 / 高架等
+    LabelFont labelFont{};
 };
 
 }  // namespace uc

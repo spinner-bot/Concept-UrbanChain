@@ -40,6 +40,7 @@ public:
 
     bool setStationPosition(Index index, const Vec2& position);
     bool setStationName(Index index, const std::string& name);
+    void setStationLabelFont(Index index, const LabelFont& font);
 
     // unitCost 是单位距离建设成本；length 缺省时取两端站点的几何距离。
     bool addEdge(Index u, Index v, double unitCost, double length = -1.0);

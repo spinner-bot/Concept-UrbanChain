@@ -1,0 +1,2 @@
+Tauri 2.13.0 sha256=ad570590a6620bd7a767910958cdc581308bef2ccae4a2b794f0347aa5169b75, destroy default=false; local main explicitly allows destroy=False.
+Tauri 2.13.0 sha256=ad570590a6620bd7a767910958cdc581308bef2ccae4a2b794f0347aa5169b75, destroy default=false; local main explicitly allows destroy=True.

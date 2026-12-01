@@ -1,9 +1,29 @@
 {
   "schemaVersion": 1,
-  "current": "5.7.0",
+  "current": "5.7.1",
   "updatedAt": "2026-12-02",
   "historyStart": "5.0.0",
   "versions": [
+    {
+      "version": "5.7.1",
+      "date": "2026-12-02",
+      "channel": "stable",
+      "title": "桌面窗口退出可靠性",
+      "user": {
+        "summary": "修复主窗口完成保存或放弃操作后可能仍停留在工作台的问题。",
+        "highlights": [
+          "选择继续编辑或保存失败时仍会保留工作台。",
+          "干净关闭与明确放弃改动后的退出均走同一主窗口权限。"
+        ]
+      },
+      "developer": {
+        "summary": "对本地主窗口授权 Tauri 的 destroy 操作，并校验实际锁定版本和权限清单。",
+        "highlights": [
+          "新增按 Cargo.lock 核验框架默认权限及能力配置的回归。",
+          "使用实际 Tauri JS 关闭事件并区分宿主接受或拒绝的销毁请求。"
+        ]
+      }
+    },
     {
       "version": "5.7.0",
       "date": "2026-12-02",

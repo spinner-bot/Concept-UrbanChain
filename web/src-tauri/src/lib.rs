@@ -46,7 +46,6 @@ struct Sidecar {
     stdout: BufReader<ChildStdout>,
 }
 
-#[derive(Default)]
 struct AppState {
     draft_directory: PathBuf,
     sidecar: Mutex<Option<Sidecar>>,
@@ -454,7 +453,8 @@ pub fn run() {
         .setup(|app| {
             app.manage(AppState {
                 draft_directory: app.path().app_local_data_dir()?.join("recovery"),
-                ..AppState::default()
+                sidecar: Mutex::new(None),
+                preview_sidecar: Mutex::new(None),
             });
             Ok(())
         })

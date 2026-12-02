@@ -1,0 +1,5 @@
+One batch matched all 222 independent journey times and transfer counts in 0.0150 s including IPC and parsing.
+5 minutes: 7 other stations
+15 minutes: 41 other stations
+30 minutes: 135 other stations
+60 minutes: 222 other stations

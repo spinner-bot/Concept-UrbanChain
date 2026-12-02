@@ -1,0 +1,53 @@
+[  1%] Building CXX object CMakeFiles/uc_core.dir/src/nav/router.cpp.o
+[  2%] Linking CXX static library libuc_core.a
+[ 11%] Built target uc_core
+[ 11%] Built target uc_tests_autogen_timestamp_deps
+[ 16%] Built target uc_scene
+[ 18%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/evaluator.cpp.o
+[ 26%] Built target uc_v5
+[ 26%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 26%] Built target uc_ui_autogen_timestamp_deps
+[ 27%] Built target uc_tests_autogen
+[ 27%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 27%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 28%] Built target uc_nav_tests_autogen
+[ 30%] Linking CXX executable uc_city_export
+[ 31%] Built target uc_ui_autogen
+[ 32%] Building CXX object CMakeFiles/uc_tests.dir/tests/test_main.cpp.o
+[ 33%] Built target uc_scene_tests_autogen
+[ 35%] Built target uc_v5_tests_autogen
+[ 36%] Building CXX object CMakeFiles/uc_nav_tests.dir/tests/nav_tests.cpp.o
+[ 37%] Built target uc_city_export
+[ 38%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/main_window.cpp.o
+[ 40%] Linking CXX executable uc_nav_tests
+[ 42%] Built target uc_nav_tests
+[ 43%] Linking CXX executable uc_scene_tests
+[ 47%] Built target uc_scene_tests
+[ 48%] Linking CXX executable uc_v5_tests
+[ 52%] Built target uc_v5_tests
+[ 53%] Linking CXX static library libuc_plan.a
+[ 61%] Built target uc_plan
+[ 63%] Linking CXX executable plan_lab
+[ 63%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 65%] Built target plan_lab
+[ 65%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 66%] Built target uc_plan_tests_autogen
+[ 67%] Linking CXX executable uc_plan_tests
+[ 71%] Built target uc_plan_tests
+/data/Users/sqs/urbanchain-iterations/tools/uc_sidecar.cpp:390:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  390 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[ 72%] Linking CXX executable uc_tests
+[ 75%] Built target uc_tests
+[ 76%] Linking CXX static library libuc_ui.a
+[ 86%] Built target uc_ui
+[ 86%] Built target urbanchain_autogen_timestamp_deps
+[ 87%] Built target urbanchain_autogen
+[ 88%] Linking CXX executable urbanchain
+[ 92%] Built target urbanchain
+[ 92%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 93%] Built target uc_ui_tests_autogen
+[ 95%] Linking CXX executable uc_ui_tests
+[ 96%] Linking CXX executable uc_sidecar
+[ 96%] Built target uc_sidecar
+[100%] Built target uc_ui_tests

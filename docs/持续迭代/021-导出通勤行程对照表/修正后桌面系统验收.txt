@@ -1,0 +1,41 @@
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2143687 comm="/work/UrbanChain-reports/unpacked/Concept-UrbanCha" label="unconfined")
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Activating service name='org.freedesktop.portal.Documents' requested by ':1.1' (uid=1000 pid=2143699 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2143713 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.1' (uid=1000 pid=2143699 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2143742): WARNING **: 20:42:47.236: error: Could not connect: No such file or directory
+
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2143699): WARNING **: 20:42:47.253: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][97979.262534] pw.context   | [       context.c:  115 try_load_conf()] 0x56175dcfb850: can't load config client.conf: No such file or directory
+[E][97979.262561] pw.context   | [       context.c:  282 pw_context_new()] 0x56175dcfb850: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2143699): WARNING **: 20:42:47.263: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Successfully activated service 'org.freedesktop.portal.Desktop'
+command: windowfocus
+command: key
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Activating service name='ca.desrt.dconf' requested by ':1.5' (uid=1000 pid=2143742 comm="/usr/libexec/xdg-desktop-portal-gtk " label="unconfined")
+dbus-daemon[2143669]: [session uid=1000 pid=2143669] Successfully activated service 'ca.desrt.dconf'
+command: windowfocus
+command: windowfocus
+command: key
+command: key
+command: key
+command: windowfocus
+command: key
+command: windowfocus
+command: key
+command: key
+command: key
+command: key
+command: windowfocus
+command: key
+command: windowfocus
+command: key
+command: key
+command: key
+command: key
+Unpacked Tauri desktop: pinned two trips, cancelled the native CSV picker, confirmed the completed extension, parsed both rows, declined replacement without touching the old report, and confirmed a replacement with identical snapshot bytes. Source files and clean document stayed intact.

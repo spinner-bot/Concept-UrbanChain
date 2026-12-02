@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/tests/line_times.py", line 97, in <module>
+    check(sys.argv[1], Path(tmp))
+  File "/data/Users/sqs/urbanchain-iterations/tests/line_times.py", line 89, in check
+    assert row['segmentRunSec'][0] == precise, (precise, row['segmentRunSec'])
+AssertionError: (165.01234567891234, [165.0123457, 174.5])

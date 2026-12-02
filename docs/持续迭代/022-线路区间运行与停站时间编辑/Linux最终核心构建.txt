@@ -1,0 +1,15 @@
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /work/UrbanChain-running-times/build
+Consolidate compiler generated dependencies of target uc_core
+[ 27%] Built target uc_core
+Consolidate compiler generated dependencies of target uc_plan
+Consolidate compiler generated dependencies of target uc_scene
+Consolidate compiler generated dependencies of target uc_v5
+[ 39%] Built target uc_scene
+[ 69%] Built target uc_v5
+[ 93%] Built target uc_plan
+Consolidate compiler generated dependencies of target uc_sidecar
+[ 96%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

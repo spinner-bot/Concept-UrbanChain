@@ -1,0 +1,9 @@
+/data/Users/sqs/urbanchain-backups/.restore-v5.16.0-jdVzd5/v5.16.0.bundle is okay
+The bundle contains these 2 refs:
+39ef7a2919168c0a85e1110ed2600f740efb0b84 refs/heads/main
+a9426722c5dec2ecdbdb8c477a58fc1f95b4a109 refs/tags/v5.16.0
+The bundle records a complete history.
+39ef7a2919168c0a85e1110ed2600f740efb0b84 0e7699b6cb995634d7d9d48b93f8097494934dd6 4a720737ea9691ed8f2bf21e95cbf6e96def46cd
+Codex (sqs_A100) <langxibielangle@qq.com>
+版本记录校验通过：current=5.16.0, versions=23, historyStart=5.0.0
+6ca2de4116cbfdad16f21d7f568fcd7157b46e1ed2bb2e55b4c4259182c9dd17  /data/Users/sqs/urbanchain-backups/v5.16.0.bundle

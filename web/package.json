@@ -1,6 +1,6 @@
 {
   "name": "urbanchain-web",
-  "version": "5.1.4",
+  "version": "5.20.0",
   "private": true,
   "type": "module",
   "scripts": {

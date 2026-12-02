@@ -1,0 +1,39 @@
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[ 10%] Built target uc_core
+[ 11%] Built target uc_city_rename_probe_autogen
+[ 16%] Built target uc_scene
+[ 25%] Built target uc_plan
+[ 25%] Built target uc_tests_autogen_timestamp_deps
+[ 25%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 35%] Built target uc_v5
+[ 40%] Built target uc_city_rename_probe
+[ 42%] Built target plan_lab
+[ 42%] Built target uc_ui_autogen_timestamp_deps
+[ 42%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 43%] Built target uc_tests_autogen
+[ 43%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 44%] Built target uc_nav_tests_autogen
+[ 44%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 47%] Built target uc_city_export
+[ 48%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 49%] Built target uc_ui_autogen
+[ 54%] Built target uc_tests
+[ 55%] Built target uc_scene_tests_autogen
+[ 56%] Built target uc_v5_tests_autogen
+[ 60%] Built target uc_nav_tests
+[ 62%] Built target uc_plan_tests_autogen
+[ 66%] Built target uc_scene_tests
+[ 71%] Built target uc_v5_tests
+[ 75%] Built target uc_plan_tests
+[ 87%] Built target uc_ui
+[ 87%] Built target urbanchain_autogen_timestamp_deps
+[ 88%] Built target urbanchain_autogen
+[ 93%] Built target urbanchain
+[ 93%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 94%] Built target uc_ui_tests_autogen
+[ 98%] Built target uc_ui_tests
+/data/Users/sqs/urbanchain-iterations/tools/uc_sidecar.cpp:443:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  443 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

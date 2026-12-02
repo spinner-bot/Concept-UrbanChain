@@ -1,0 +1,72 @@
+The bundle contains these 66 refs:
+3ed71829022fd131e3c44cfd54d9c5e87dbdd68f refs/heads/iteration/001-transfer-times
+0f154acb809d5e5357e22e5431c1657267388f9d refs/heads/iteration/002-journey-timeline
+7d02f026810d5645b4a3d001e2ebd882ea90bbf9 refs/heads/iteration/003-compare-plans
+d6dca95d71778f3b4df0f152920d9d4bf3bf10dd refs/heads/iteration/004-city-library-import
+330993e81bd188ac2aeef5c850188e6bfb517fc3 refs/heads/iteration/005-service-periods
+2748bcc2bd25a2b21a94f36bbda861166e9066e1 refs/heads/iteration/006-unsaved-navigation
+7075d057af39993d6fdcb5507536eaeb606c4b7d refs/heads/iteration/007-workspace-finder
+6a3b3564dcaa3a5f359b8ef17b0a4dad2fc31067 refs/heads/iteration/008-route-diagnostics
+3f8b7999a1d064a454352d58b1847803476017f1 refs/heads/iteration/009-transfer-editor
+3f37f67ff5a6bf9ccd7c2e279af7f8bc10415d46 refs/heads/iteration/010-desktop-close
+3ee31a822de98eb00e5d01bc7e148cd53891130a refs/heads/iteration/011-library-resume
+7da17b178f8f06b376113d4bbe21ba4286cfdad0 refs/heads/iteration/012-reliable-export
+cb4a934654bcab4fee1902788d57f461d9c668fe refs/heads/iteration/013-file-dialogs
+3b08b8d72e471df1a600712d8639b7f9f23d12bf refs/heads/iteration/014-city-directory-save
+da3287d53c56ed932c687ab6ebba2333bfaed4c0 refs/heads/iteration/015-recover-editing-drafts
+b81ce00b09158c3ed064769471f588461e4293f1 refs/heads/iteration/016-commute-comparison
+80732435999f49c68a0bc5f1a1a166c0ddb4ed0c refs/heads/iteration/017-relocatable-desktop
+b071a8b5fcf296860dc22f461895cb367e63dba3 refs/heads/iteration/018-savepoint-history
+136cf190fbdb9cf2ad52921668f2aef2e9cfbba8 refs/heads/iteration/019-library-switching
+53dcbc53b3895610a9f482ef9c78725bfa2f7b20 refs/heads/iteration/020-concurrent-city-edits
+4a720737ea9691ed8f2bf21e95cbf6e96def46cd refs/heads/iteration/021-commute-report-export
+6b6c09879e5374b293c50da6a25a7d7906128222 refs/heads/iteration/022-line-running-times
+147d0ed67c9e37f505df26d4b2532a57364bc040 refs/heads/iteration/023-edit-existing-line-stops
+261ac5862762f024614b574c5292437cebaca430 refs/heads/iteration/024-timed-station-reach
+44fc605ff25476492b5e136f1697f2c35080d7f0 refs/heads/iteration/025-identify-navigation-stations
+09bfed5662a10f270acf8fcff63af7e1d1dc69cc refs/heads/main
+09bfed5662a10f270acf8fcff63af7e1d1dc69cc refs/remotes/origin/HEAD
+3ed71829022fd131e3c44cfd54d9c5e87dbdd68f refs/remotes/origin/iteration/001-transfer-times
+0f154acb809d5e5357e22e5431c1657267388f9d refs/remotes/origin/iteration/002-journey-timeline
+7d02f026810d5645b4a3d001e2ebd882ea90bbf9 refs/remotes/origin/iteration/003-compare-plans
+d6dca95d71778f3b4df0f152920d9d4bf3bf10dd refs/remotes/origin/iteration/004-city-library-import
+330993e81bd188ac2aeef5c850188e6bfb517fc3 refs/remotes/origin/iteration/005-service-periods
+2748bcc2bd25a2b21a94f36bbda861166e9066e1 refs/remotes/origin/iteration/006-unsaved-navigation
+7075d057af39993d6fdcb5507536eaeb606c4b7d refs/remotes/origin/iteration/007-workspace-finder
+6a3b3564dcaa3a5f359b8ef17b0a4dad2fc31067 refs/remotes/origin/iteration/008-route-diagnostics
+3f8b7999a1d064a454352d58b1847803476017f1 refs/remotes/origin/iteration/009-transfer-editor
+3f37f67ff5a6bf9ccd7c2e279af7f8bc10415d46 refs/remotes/origin/iteration/010-desktop-close
+3ee31a822de98eb00e5d01bc7e148cd53891130a refs/remotes/origin/iteration/011-library-resume
+7da17b178f8f06b376113d4bbe21ba4286cfdad0 refs/remotes/origin/iteration/012-reliable-export
+cb4a934654bcab4fee1902788d57f461d9c668fe refs/remotes/origin/iteration/013-file-dialogs
+3b08b8d72e471df1a600712d8639b7f9f23d12bf refs/remotes/origin/iteration/014-city-directory-save
+da3287d53c56ed932c687ab6ebba2333bfaed4c0 refs/remotes/origin/iteration/015-recover-editing-drafts
+b81ce00b09158c3ed064769471f588461e4293f1 refs/remotes/origin/iteration/016-commute-comparison
+80732435999f49c68a0bc5f1a1a166c0ddb4ed0c refs/remotes/origin/iteration/017-relocatable-desktop
+b071a8b5fcf296860dc22f461895cb367e63dba3 refs/remotes/origin/iteration/018-savepoint-history
+136cf190fbdb9cf2ad52921668f2aef2e9cfbba8 refs/remotes/origin/iteration/019-library-switching
+53dcbc53b3895610a9f482ef9c78725bfa2f7b20 refs/remotes/origin/iteration/data/Users/sqs/urbanchain-backups/.stage-520-Ev7iYkw4/v5.20.0.bundle is okay
+/020-concurrent-city-edits
+4a720737ea9691ed8f2bf21e95cbf6e96def46cd refs/remotes/origin/iteration/021-commute-report-export
+6b6c09879e5374b293c50da6a25a7d7906128222 refs/remotes/origin/iteration/022-line-running-times
+147d0ed67c9e37f505df26d4b2532a57364bc040 refs/remotes/origin/iteration/023-edit-existing-line-stops
+261ac5862762f024614b574c5292437cebaca430 refs/remotes/origin/iteration/024-timed-station-reach
+44fc605ff25476492b5e136f1697f2c35080d7f0 refs/remotes/origin/iteration/025-identify-navigation-stations
+09bfed5662a10f270acf8fcff63af7e1d1dc69cc refs/remotes/origin/main
+05e7f2defcd0a6de66277553d2229ba16b3172ac refs/tags/v5.10.0
+48610a1c24db3287b55bbb1c862e23f3d07db7e4 refs/tags/v5.12.0
+309a241fe6406383a50bd78c9fe65522fd6e8419 refs/tags/v5.14.0
+a9426722c5dec2ecdbdb8c477a58fc1f95b4a109 refs/tags/v5.16.0
+4e618cae8b0eccbe9a145f94c0eab76474a9315f refs/tags/v5.18.0
+e01a1dcb818418fc18be11d9b5803cf04ea99a74 refs/tags/v5.2.0
+9b47d85ab5aeb926dec0a888e26be0a79abcaeed refs/tags/v5.20.0
+d4928d980a2b5bfa642e96dff9edcc18f9bd2d15 refs/tags/v5.4.0
+79bda9181aadd55279fb5853e88bb3011056cb1f refs/tags/v5.6.0
+3922444f519e304d409bf1c3c700506fadd7e2f2 refs/tags/v5.8.0
+09bfed5662a10f270acf8fcff63af7e1d1dc69cc HEAD
+3ee31a822de98eb00e5d01bc7e148cd53891130a worktrees/urbanchain-library-ui/HEAD
+44fc605ff25476492b5e136f1697f2c35080d7f0 worktrees/urbanchain-iterations/HEAD
+The bundle records a complete history.
+09bfed5662a10f270acf8fcff63af7e1d1dc69cc 4e25e490c495ba3ecfba8490851c71b1f6fe2be7 44fc605ff25476492b5e136f1697f2c35080d7f0 合并：5.20.0 按编号与线路区分导航车站
+版本记录校验通过：current=5.20.0, versions=27, historyStart=5.0.0
+60a9613ed0ac1a8c38fe4b21e07d58705cb115a95ccb18d4919beab8ee65b8d3  v5.20.0.bundle

@@ -1,9 +1,12 @@
 #include "nav/router.h"
 
+#include <algorithm>
+
 #include <cmath>
 #include <string>
 
 #include "ds/binary_heap.h"
+#include "ds/union_find.h"
 
 namespace uc {
 namespace {
@@ -51,13 +54,12 @@ void computeTables(const Network& network, Index origin, double departTimeSec,
         }
     };
 
-    const int departSec = static_cast<int>(std::floor(departTimeSec));
     for (int lineIndex = 0; lineIndex < lineCount; ++lineIndex) {
         const Line& line = network.lines()[static_cast<std::size_t>(lineIndex)];
         if (!line.containsStation(origin)) {
             continue;
         }
-        const int headway = line.ops().headwayAt(departSec);
+        const int headway = line.ops().headwayAt(departTimeSec);
         if (headway <= 0) {
             continue;
         }
@@ -104,8 +106,7 @@ void computeTables(const Network& network, Index origin, double departTimeSec,
             }
             const double walk =
                 network.transferTime(station, lineIndex, other) + penalty.extraTransferSec;
-            const int arrivalAtPlatform =
-                static_cast<int>(std::floor(item.key + walk));
+            const double arrivalAtPlatform = item.key + walk;
             const int headway = target.ops().headwayAt(arrivalAtPlatform);
             if (headway <= 0) {
                 continue;
@@ -194,6 +195,51 @@ Journey reconstructJourney(const Network& network, Index origin, Index destinati
 
 }  // namespace
 
+OriginService Router::originService(const Network& network, Index origin, double departTimeSec) const {
+    OriginService service;
+    for (std::size_t i = 0; i < network.lines().size(); ++i) {
+        const Line& line = network.lines()[i];
+        if (line.stationCount() < 2 || !line.containsStation(origin)) continue;
+        service.served = true;
+        const auto& periods = line.ops().headway;
+        for (std::size_t j = 0; j < periods.size(); ++j) {
+            const auto& period = periods[j];
+            if (period.headwaySec <= 0) continue;
+            if (period.startSec <= departTimeSec && departTimeSec < period.endSec) service.open = true;
+            if (period.startSec > departTimeSec && (service.nextStart < 0 || period.startSec < service.nextStart)) {
+                service.nextStart = period.startSec;
+            }
+        }
+    }
+    return service;
+}
+
+RouteDiagnosis Router::diagnoseNoRoute(const Network& network, Index origin, Index destination,
+                                       double departTimeSec) const {
+    const int count = network.map().stationCount();
+    if (origin < 0 || destination < 0 || origin >= count || destination >= count) return {};
+    if (origin == destination) return {NoRouteReason::SameStation};
+
+    UnionFind connected(count);
+    const auto service = originService(network, origin, departTimeSec);
+    bool destinationServed = false;
+    for (std::size_t l = 0; l < network.lines().size(); ++l) {
+        const Line& line = network.lines()[l];
+        const auto& stops = line.stations();
+        if (stops.size() < 2) continue;
+        for (std::size_t i = 0; i < stops.size(); ++i) {
+            destinationServed = destinationServed || stops[i] == destination;
+            if (i > 0) connected.unite(stops[i - 1], stops[i]);
+        }
+    }
+    if (!service.served && !destinationServed) return {NoRouteReason::BothUnserved};
+    if (!service.served) return {NoRouteReason::OriginUnserved};
+    if (!destinationServed) return {NoRouteReason::DestinationUnserved};
+    if (!connected.connected(origin, destination)) return {NoRouteReason::Disconnected};
+    if (!service.open) return {NoRouteReason::OriginClosed, service.nextStart};
+    return {NoRouteReason::NoTimedJourney};
+}
+
 Journey Router::findRoute(const Network& network, Index origin, Index destination,
                           double departTimeSec) const {
     Journey journey;
@@ -258,6 +304,7 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
     if (!journey.found || journey.legs.empty()) {
         return false;
     }
+    out->journey = journey;
     const Map& map = network.map();
     double time = departTimeSec;
     double ride = 0.0;
@@ -265,7 +312,7 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
     double distance = 0.0;
     int previousLine = -1;
     for (std::size_t i = 0; i < journey.legs.size(); ++i) {
-        const JourneyLeg& leg = journey.legs[i];
+        JourneyLeg& leg = out->journey.legs[i];
         const Line* line = network.line(leg.line);
         if (line == nullptr) {
             return false;
@@ -276,11 +323,12 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
             walk += transferWalk;
             time += transferWalk;
         }
-        const int headway = line->ops().headwayAt(static_cast<int>(std::floor(time)));
+        const int headway = line->ops().headwayAt(time);
         if (headway <= 0) {
             return false;
         }
         time += headway * 0.5;
+        leg.boardTime = time;
 
         const int fromPosition = stationPosition(*line, leg.fromStation);
         const int toPosition = stationPosition(*line, leg.toStation);
@@ -305,9 +353,10 @@ bool simulateCandidate(const Network& network, const Journey& journey, double de
         }
         ride += legRide;
         time += legRide;
+        leg.alightTime = time;
         previousLine = leg.line;
     }
-    out->journey = journey;
+    out->journey.arriveTime = time;
     out->totalSec = time - departTimeSec;
     out->rideSec = ride;
     out->walkSec = walk;
@@ -329,54 +378,60 @@ std::string routeSignature(const Journey& journey) {
     return signature;
 }
 
-}  // namespace
+// Destinations with the same origin and penalty share a table. Reserve candidate slots in
+// per-destination order so ties match a single-destination navigation query.
+using JourneyLists = DynamicArray<DynamicArray<Journey>>;
 
-DynamicArray<RouteCandidate> Router::findCandidates(const Network& network, Index origin,
-                                                    Index destination,
-                                                    double departTimeSec,
-                                                    int maxCandidates) const {
-    DynamicArray<RouteCandidate> candidates;
-    const Map& map = network.map();
-    if (origin < 0 || destination < 0 || origin >= map.stationCount() ||
-        destination >= map.stationCount() || origin == destination) {
-        return candidates;
-    }
+JourneyLists candidatePaths(const Network& network, Index origin, double depart,
+                            const DynamicArray<Index>& targets) {
     const int lineCount = static_cast<int>(network.lines().size());
-    if (lineCount == 0) {
-        return candidates;
-    }
+    JourneyLists paths;
+    paths.resize(targets.size());
+    if (lineCount == 0 || targets.empty()) return paths;
 
-    DynamicArray<Journey> paths;
-    auto computeWith = [&](const RoutePenalty& penalty) {
-        RouteTables tables;
-        computeTables(network, origin, departTimeSec, lineCount, tables, penalty);
-        paths.push_back(
-            reconstructJourney(network, origin, destination, departTimeSec, lineCount, tables));
-    };
-
-    computeWith(RoutePenalty{});
-    if (!paths.empty() && paths[0].found) {
-        const Journey& fastest = paths[0];
-        int attempts = 0;
-        for (std::size_t i = 0; i < fastest.legs.size() && attempts < 3; ++i) {
-            const JourneyLeg& leg = fastest.legs[i];
-            if (leg.line < 0) {
-                continue;
-            }
-            RoutePenalty penalty;
-            penalty.penalizedLine = leg.line;
-            penalty.rideFactor = 4.0;
-            computeWith(penalty);
-            ++attempts;
+    RouteTables tables;
+    computeTables(network, origin, depart, lineCount, tables, RoutePenalty{});
+    struct Slot { std::size_t target; std::size_t candidate; };
+    DynamicArray<DynamicArray<Slot>> byLine;
+    byLine.resize(network.lines().size());
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        Journey base = reconstructJourney(network, origin, targets[i], depart, lineCount, tables);
+        auto& list = paths[i];
+        list.push_back(std::move(base));
+        const auto alternatives = std::min<std::size_t>(3, list[0].legs.size());
+        for (std::size_t leg = 0; leg < alternatives; ++leg) {
+            const int line = list[0].legs[leg].line;
+            byLine[static_cast<std::size_t>(line)].push_back({i, list.size()});
+            list.push_back(Journey{});
         }
     }
-    RoutePenalty transferAverse;
-    transferAverse.extraTransferSec = 300.0;
-    computeWith(transferAverse);
-    RoutePenalty walkAverse;
-    walkAverse.extraTransferSec = 600.0;
-    computeWith(walkAverse);
+    for (int line = 0; line < lineCount; ++line) {
+        const auto& slots = byLine[static_cast<std::size_t>(line)];
+        if (slots.empty()) continue;
+        RoutePenalty penalty;
+        penalty.penalizedLine = line;
+        penalty.rideFactor = 4.0;
+        computeTables(network, origin, depart, lineCount, tables, penalty);
+        for (std::size_t j = 0; j < slots.size(); ++j) {
+            const Slot slot = slots[j];
+            paths[slot.target][slot.candidate] =
+                reconstructJourney(network, origin, targets[slot.target], depart, lineCount, tables);
+        }
+    }
+    for (const double extra : {300.0, 600.0}) {
+        RoutePenalty penalty;
+        penalty.extraTransferSec = extra;
+        computeTables(network, origin, depart, lineCount, tables, penalty);
+        for (std::size_t i = 0; i < targets.size(); ++i) {
+            paths[i].push_back(reconstructJourney(network, origin, targets[i], depart, lineCount, tables));
+        }
+    }
+    return paths;
+}
 
+DynamicArray<RouteCandidate> rankCandidates(const Network& network, const DynamicArray<Journey>& paths,
+                                            double departTimeSec, int maxCandidates) {
+    DynamicArray<RouteCandidate> candidates;
     DynamicArray<std::string> signatures;
     for (std::size_t i = 0; i < paths.size(); ++i) {
         if (!paths[i].found || paths[i].legs.empty()) {
@@ -438,6 +493,41 @@ DynamicArray<RouteCandidate> Router::findCandidates(const Network& network, Inde
         filtered.push_back(candidates[i]);
     }
     return filtered;
+}
+
+}  // namespace
+
+DynamicArray<RouteCandidate> Router::findCandidates(const Network& network, Index origin, Index destination,
+                                                  double departTimeSec, int maxCandidates) const {
+    const int count = network.map().stationCount();
+    if (origin < 0 || destination < 0 || origin >= count || destination >= count || origin == destination) {
+        return {};
+    }
+    DynamicArray<Index> targets;
+    targets.push_back(destination);
+    const auto paths = candidatePaths(network, origin, departTimeSec, targets);
+    return rankCandidates(network, paths[0], departTimeSec, maxCandidates);
+}
+
+DynamicArray<Journey> Router::findFastestCandidatesFrom(const Network& network, Index origin,
+                                                       double departTimeSec) const {
+    const int count = network.map().stationCount();
+    DynamicArray<Journey> journeys;
+    if (origin < 0 || origin >= count) return journeys;
+    journeys.resize(static_cast<std::size_t>(count));
+    auto& start = journeys[static_cast<std::size_t>(origin)];
+    start.found = true;
+    start.departTime = start.arriveTime = departTimeSec;
+    DynamicArray<Index> targets;
+    for (Index i = 0; i < count; ++i) {
+        if (i != origin) targets.push_back(i);
+    }
+    const auto paths = candidatePaths(network, origin, departTimeSec, targets);
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        auto ranked = rankCandidates(network, paths[i], departTimeSec, 1);
+        if (!ranked.empty()) journeys[static_cast<std::size_t>(targets[i])] = std::move(ranked[0].journey);
+    }
+    return journeys;
 }
 
 }  // namespace uc

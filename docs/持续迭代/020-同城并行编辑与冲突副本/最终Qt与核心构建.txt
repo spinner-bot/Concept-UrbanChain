@@ -1,0 +1,39 @@
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[ 10%] Built target uc_core
+[ 11%] Built target uc_city_rename_probe_autogen
+[ 16%] Built target uc_scene
+[ 25%] Built target uc_plan
+[ 25%] Built target uc_tests_autogen_timestamp_deps
+[ 26%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.o
+[ 26%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 28%] Built target plan_lab
+[ 33%] Built target uc_city_rename_probe
+[ 33%] Built target uc_ui_autogen_timestamp_deps
+[ 33%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 34%] Built target uc_tests_autogen
+[ 35%] Built target uc_nav_tests_autogen
+[ 35%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 36%] Built target uc_ui_autogen
+[ 41%] Built target uc_tests
+[ 42%] Built target uc_scene_tests_autogen
+[ 47%] Built target uc_nav_tests
+[ 48%] Built target uc_plan_tests_autogen
+[ 59%] Built target uc_scene_tests
+[ 64%] Built target uc_ui
+[ 68%] Built target uc_plan_tests
+[ 68%] Built target urbanchain_autogen_timestamp_deps
+[ 70%] Built target urbanchain_autogen
+[ 74%] Built target urbanchain
+[ 74%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 75%] Built target uc_ui_tests_autogen
+[ 80%] Built target uc_ui_tests
+[ 81%] Linking CXX static library libuc_v5.a
+[ 89%] Built target uc_v5
+[ 90%] Linking CXX executable uc_city_export
+[ 90%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 91%] Linking CXX executable uc_sidecar
+[ 93%] Built target uc_v5_tests_autogen
+[ 94%] Linking CXX executable uc_v5_tests
+[ 95%] Built target uc_city_export
+[ 96%] Built target uc_sidecar
+[100%] Built target uc_v5_tests

@@ -1,0 +1,4 @@
+demo {"existing": {"lineCount": 2, "coveredStations": 7, "buildCost": 15.65087559, "unreachablePairs": 0, "travelSec": 431.1013632}, "proposed": {"lineCount": 1, "coveredStations": 5, "buildCost": 9.791425893, "unreachablePairs": 11, "travelSec": 404.5143237}}
+empty network {"lineCount": 0, "coveredStations": 0, "buildCost": 0, "unreachablePairs": 3, "travelSec": null}
+disconnected services {"lineCount": 2, "coveredStations": 4, "buildCost": 6, "unreachablePairs": 4, "travelSec": 300}
+planning session passed

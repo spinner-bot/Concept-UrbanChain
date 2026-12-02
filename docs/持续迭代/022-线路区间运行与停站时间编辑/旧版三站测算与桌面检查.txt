@@ -1,0 +1,22 @@
+From 0 to 1: 105 seconds aboard, 255 seconds including wait.
+From 1 to 2: 255 seconds aboard, 405 seconds including wait.
+From 0 to 2: 360 seconds aboard, 510 seconds including wait.
+From 2 to 0: 360 seconds aboard, 510 seconds including wait.
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1000 pid=2160009 comm="/work/UrbanChain-reports/unpacked/Concept-UrbanCha" label="unconfined")
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2160017 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2160023 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2160017 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2160038): WARNING **: 20:48:01.168: error: Could not connect: No such file or directory
+
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2160017): WARNING **: 20:48:01.185: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][98293.199451] pw.context   | [       context.c:  115 try_load_conf()] 0x556fb7a14190: can't load config client.conf: No such file or directory
+[E][98293.199479] pw.context   | [       context.c:  282 pw_context_new()] 0x556fb7a14190: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2160017): WARNING **: 20:48:01.196: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2159911]: [session uid=1000 pid=2159911] Successfully activated service 'org.freedesktop.portal.Desktop'
+5.16.0 planning inspector showed dwell 15 s and stops 1. 山门2. 书院3. 西渡 with field labels ['名称', '颜色'] and no running-time inputs.

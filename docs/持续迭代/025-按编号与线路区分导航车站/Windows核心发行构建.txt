@@ -1,0 +1,53 @@
+-- The CXX compiler identification is GNU 10.0.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/x86_64-w64-mingw32-g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /work/win64-station-search
+[  3%] Building CXX object CMakeFiles/uc_core.dir/src/core/network.cpp.obj
+[  9%] Building CXX object CMakeFiles/uc_core.dir/src/core/line.cpp.obj
+[  9%] Building CXX object CMakeFiles/uc_core.dir/src/core/map.cpp.obj
+[ 12%] Building CXX object CMakeFiles/uc_core.dir/src/core/spline.cpp.obj
+[ 15%] Building CXX object CMakeFiles/uc_core.dir/src/io/map_io.cpp.obj
+[ 18%] Building CXX object CMakeFiles/uc_core.dir/src/io/line_io.cpp.obj
+[ 21%] Building CXX object CMakeFiles/uc_core.dir/src/nav/router.cpp.obj
+[ 24%] Building CXX object CMakeFiles/uc_core.dir/src/edit/editor.cpp.obj
+[ 27%] Linking CXX static library libuc_core.a
+[ 27%] Built target uc_core
+[ 33%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/scene_builder.cpp.obj
+[ 33%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/json.cpp.obj
+[ 39%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/weights.cpp.obj
+[ 39%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/canvas_controller.cpp.obj
+[ 42%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/demand.cpp.obj
+[ 45%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_directory.cpp.obj
+[ 48%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/scene_json.cpp.obj
+[ 51%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/evaluator.cpp.obj
+[ 54%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_io.cpp.obj
+[ 57%] Linking CXX static library libuc_scene.a
+[ 57%] Built target uc_scene
+[ 60%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.obj
+[ 63%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/search.cpp.obj
+[ 66%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/recovery_drafts.cpp.obj
+[ 69%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/audit.cpp.obj
+[ 72%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/corridor.cpp.obj
+[ 75%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_package.cpp.obj
+[ 78%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/facade.cpp.obj
+[ 81%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/aes.cpp.obj
+[ 84%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/export_file.cpp.obj
+[ 87%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/package.cpp.obj
+/work/UrbanChain-station-search/src/v5/package.cpp:17: warning: ignoring ‘#pragma warning ’ [-Wunknown-pragmas]
+   17 | #pragma warning(push, 0)
+      | 
+[ 90%] Linking CXX static library libuc_plan.a
+/work/UrbanChain-station-search/src/v5/package.cpp:20: warning: ignoring ‘#pragma warning ’ [-Wunknown-pragmas]
+   20 | #pragma warning(pop)
+      | 
+[ 90%] Built target uc_plan
+[ 93%] Linking CXX static library libuc_v5.a
+[ 93%] Built target uc_v5
+[ 96%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.obj
+[100%] Linking CXX executable uc_sidecar.exe
+[100%] Built target uc_sidecar

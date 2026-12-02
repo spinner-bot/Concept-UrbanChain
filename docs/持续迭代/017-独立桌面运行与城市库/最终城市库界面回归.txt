@@ -1,0 +1,40 @@
+127.0.0.1 - - [02/Dec/2026 03:51:12] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:12] "GET /assets/index-gvqrnp2Q.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:12] "GET /assets/index-CNbFbVrZ.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:12] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:12] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:12] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 03:51:12] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 03:51:13] "GET /assets/StudioView-DYE-UE5X.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:13] "GET /assets/StudioView-EEfqk4TM.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:14] "GET / HTTP/1.1" 304 -
+127.0.0.1 - - [02/Dec/2026 03:51:14] "GET / HTTP/1.1" 304 -
+127.0.0.1 - - [02/Dec/2026 03:51:15] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:15] "GET /assets/index-gvqrnp2Q.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:15] "GET /assets/index-CNbFbVrZ.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:15] "GET /cities.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:15] "GET /assets/StudioView-DYE-UE5X.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:15] "GET /assets/StudioView-EEfqk4TM.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET /cities/city60.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET / HTTP/1.1" 304 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET /assets/index-gvqrnp2Q.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET /assets/index-CNbFbVrZ.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET /cities.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET /assets/StudioView-DYE-UE5X.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET /assets/StudioView-EEfqk4TM.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:16] "GET /cities/hetin-landu.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET /assets/index-gvqrnp2Q.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET /assets/index-CNbFbVrZ.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET /cities.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET /assets/StudioView-EEfqk4TM.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET /assets/StudioView-DYE-UE5X.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:17] "GET /cities/city60.json HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:51:18] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 03:51:18] "GET /favicon.ico HTTP/1.1" 404 -
+Desktop catalog: 3 synthetic cities, duplicate names, multi-term width/case normalization, keyboard clear, reload, failed load, unsaved/newly saved city, missing previous ID, English and narrow layout passed.
+Static catalog: live preview remembered, page reload restored the same target, blocked storage kept sample and preview usable.
+A fresh Chromium process with the same profile resumed the last city.

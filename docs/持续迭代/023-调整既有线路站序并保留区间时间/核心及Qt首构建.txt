@@ -1,0 +1,82 @@
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[  2%] Building CXX object CMakeFiles/uc_core.dir/src/io/line_io.cpp.o
+[  2%] Building CXX object CMakeFiles/uc_core.dir/src/core/line.cpp.o
+[  3%] Building CXX object CMakeFiles/uc_core.dir/src/core/network.cpp.o
+[  4%] Building CXX object CMakeFiles/uc_core.dir/src/nav/router.cpp.o
+[  5%] Built target uc_city_rename_probe_autogen
+[  6%] Building CXX object CMakeFiles/uc_core.dir/src/edit/editor.cpp.o
+[ 11%] Built target uc_city_rename_probe
+[ 12%] Linking CXX static library libuc_core.a
+[ 15%] Built target uc_core
+[ 15%] Built target uc_tests_autogen_timestamp_deps
+[ 15%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 17%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/scene_builder.cpp.o
+[ 18%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/evaluator.cpp.o
+[ 19%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_io.cpp.o
+[ 20%] Built target uc_nav_tests_autogen
+[ 21%] Built target uc_tests_autogen
+[ 22%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.o
+[ 23%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/search.cpp.o
+[ 25%] Linking CXX static library libuc_scene.a
+[ 27%] Built target uc_scene
+[ 28%] Building CXX object CMakeFiles/uc_nav_tests.dir/tests/nav_tests.cpp.o
+[ 29%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/audit.cpp.o
+[ 30%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/recovery_drafts.cpp.o
+[ 31%] Linking CXX executable uc_nav_tests
+[ 34%] Built target uc_nav_tests
+[ 35%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_package.cpp.o
+[ 36%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/package.cpp.o
+[ 37%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/corridor.cpp.o
+[ 38%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/facade.cpp.o
+[ 38%] Built target uc_ui_autogen_timestamp_deps
+[ 39%] Building CXX object CMakeFiles/uc_tests.dir/tests/test_main.cpp.o
+[ 39%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 40%] Automatic MOC for target uc_ui
+[ 40%] Built target uc_ui_autogen
+[ 42%] Built target uc_scene_tests_autogen
+[ 43%] Building CXX object CMakeFiles/uc_scene_tests.dir/tests/scene_tests.cpp.o
+[ 44%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/main_window.cpp.o
+[ 45%] Linking CXX static library libuc_v5.a
+[ 50%] Built target uc_v5
+[ 51%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/map_view.cpp.o
+[ 52%] Linking CXX executable uc_scene_tests
+[ 54%] Built target uc_scene_tests
+[ 55%] Building CXX object CMakeFiles/uc_city_export.dir/tools/uc_city_export.cpp.o
+[ 56%] Linking CXX static library libuc_plan.a
+[ 59%] Built target uc_plan
+[ 59%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 60%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/map_scene.cpp.o
+[ 61%] Linking CXX executable uc_city_export
+[ 61%] Built target uc_city_export
+[ 61%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 62%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/line_dialog.cpp.o
+[ 63%] Linking CXX executable uc_tests
+[ 65%] Built target uc_tests
+[ 67%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 68%] Building CXX object CMakeFiles/plan_lab.dir/tools/plan_lab.cpp.o
+[ 69%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/transfer_dialog.cpp.o
+[ 70%] Built target uc_v5_tests_autogen
+[ 71%] Built target uc_plan_tests_autogen
+[ 72%] Building CXX object CMakeFiles/uc_v5_tests.dir/tests/v5_tests.cpp.o
+[ 73%] Building CXX object CMakeFiles/uc_plan_tests.dir/tests/plan_tests.cpp.o
+[ 75%] Linking CXX static library libuc_ui.a
+[ 79%] Built target uc_ui
+[ 79%] Built target urbanchain_autogen_timestamp_deps
+[ 80%] Built target urbanchain_autogen
+[ 81%] Building CXX object CMakeFiles/urbanchain.dir/src/ui/main.cpp.o
+[ 82%] Linking CXX executable uc_v5_tests
+[ 84%] Linking CXX executable uc_plan_tests
+[ 86%] Built target uc_v5_tests
+[ 88%] Built target uc_plan_tests
+[ 89%] Linking CXX executable plan_lab
+[ 89%] Built target plan_lab
+[ 90%] Linking CXX executable urbanchain
+[ 93%] Built target urbanchain
+[ 93%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 94%] Automatic MOC for target uc_ui_tests
+[ 95%] Linking CXX executable uc_sidecar
+[ 95%] Built target uc_ui_tests_autogen
+[ 95%] Built target uc_sidecar
+[ 96%] Building CXX object CMakeFiles/uc_ui_tests.dir/tests/ui_smoke.cpp.o
+[ 97%] Linking CXX executable uc_ui_tests
+[100%] Built target uc_ui_tests

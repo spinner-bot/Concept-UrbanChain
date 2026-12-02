@@ -1,0 +1,5 @@
+The Win32 core extracted from the release ZIP imported its bundled 223-station/30-line sample, renamed a station, saved in a Unicode user directory and reopened it in a second native process.
+MajorSubsystemVersion	5
+MinorSubsystemVersion	2
+Subsystem		00000002	(Windows GUI)
+	DLL Name: WebView2Loader.dll

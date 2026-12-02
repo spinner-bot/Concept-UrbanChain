@@ -1,0 +1,53 @@
+-- The CXX compiler identification is GNU 10.0.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/x86_64-w64-mingw32-g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /work/win64-exports-final
+[  3%] Building CXX object CMakeFiles/uc_core.dir/src/core/map.cpp.obj
+[ 13%] Building CXX object CMakeFiles/uc_core.dir/src/core/line.cpp.obj
+[ 13%] Building CXX object CMakeFiles/uc_core.dir/src/core/network.cpp.obj
+[ 13%] Building CXX object CMakeFiles/uc_core.dir/src/core/spline.cpp.obj
+[ 16%] Building CXX object CMakeFiles/uc_core.dir/src/io/map_io.cpp.obj
+[ 20%] Building CXX object CMakeFiles/uc_core.dir/src/io/line_io.cpp.obj
+[ 23%] Building CXX object CMakeFiles/uc_core.dir/src/nav/router.cpp.obj
+[ 26%] Building CXX object CMakeFiles/uc_core.dir/src/edit/editor.cpp.obj
+[ 30%] Linking CXX static library libuc_core.a
+[ 30%] Built target uc_core
+[ 33%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/canvas_controller.cpp.obj
+[ 36%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/scene_builder.cpp.obj
+[ 40%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/weights.cpp.obj
+[ 43%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/json.cpp.obj
+[ 46%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_io.cpp.obj
+[ 50%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/demand.cpp.obj
+[ 53%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/evaluator.cpp.obj
+[ 56%] Building CXX object CMakeFiles/uc_scene.dir/src/scene/scene_json.cpp.obj
+[ 60%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/search.cpp.obj
+[ 63%] Linking CXX static library libuc_scene.a
+[ 63%] Built target uc_scene
+[ 66%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/audit.cpp.obj
+[ 70%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/corridor.cpp.obj
+[ 73%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/facade.cpp.obj
+[ 76%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.obj
+[ 80%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_package.cpp.obj
+[ 83%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/aes.cpp.obj
+[ 86%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/package.cpp.obj
+/work/UrbanChain-exports/src/v5/package.cpp:16: warning: ignoring ‘#pragma warning ’ [-Wunknown-pragmas]
+   16 | #pragma warning(push, 0)
+      |
+[ 90%] Linking CXX static library libuc_plan.a
+[ 90%] Built target uc_plan
+/work/UrbanChain-exports/src/v5/package.cpp:19: warning: ignoring ‘#pragma warning ’ [-Wunknown-pragmas]
+   19 | #pragma warning(pop)
+      |
+[ 93%] Linking CXX static library libuc_v5.a
+[ 93%] Built target uc_v5
+[ 96%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.obj
+/work/UrbanChain-exports/tools/uc_sidecar.cpp:392:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  392 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[100%] Linking CXX executable uc_sidecar.exe
+[100%] Built target uc_sidecar

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   ArrowLeftRight,
   Clock3,
+  Crosshair,
   Eye,
   EyeOff,
   Footprints,
@@ -10,32 +11,100 @@ import {
   Search,
   TrainFront,
 } from 'lucide-vue-next'
-import type { CityDocument, RouteOption } from '@/api/desktop'
+import type { CityDocument, CityMeta, RouteDiagnosis, RouteEndpoint, RouteOption, StationMeta } from '@/api/desktop'
 import { t } from '@/i18n'
+import CommuteComparison from './CommuteComparison.vue'
+import { clockTime, type Baseline, type NamedCommute } from '@/api/commutes'
+import StationSearch from './StationSearch.vue'
+import StationReach from './StationReach.vue'
+import ServiceSchedule from './ServiceSchedule.vue'
 
 const props = defineProps<{
+  city?: Pick<CityMeta, 'id' | 'name'>
+  comparisonScope: string
+  revision: number
+  lostSession: boolean
   document: CityDocument | null
   routes: RouteOption[]
+  diagnosis: RouteDiagnosis | null
+  searchError: string
   busy: boolean
   preference: string
+  reachMode: boolean
+  selectedLine: number | null
   activeIndex: number
   mapVisible: boolean
+  endpoints: Record<RouteEndpoint, string | null>
+  mapPick: RouteEndpoint | null
 }>()
 
 const emit = defineEmits<{
   (event: 'search', value: { from: number; to: number; departSec: number }): void
   (event: 'preference', value: string): void
   (event: 'selectRoute', value: number): void
+  (event: 'selectLine', value: number | null): void
   (event: 'clear'): void
+  (event: 'lost'): void
   (event: 'toggleMap'): void
+  (event: 'setEndpoint', endpoint: RouteEndpoint, id: string | null): void
+  (event: 'pickOnMap', endpoint: RouteEndpoint): void
+  (event: 'queryMode', reach: boolean): void
+  (event: 'reachHighlight', stations: number[]): void
+  (event: 'swapEndpoints'): void
 }>()
 
-const from = ref(0)
-const to = ref(1)
-const departTime = ref('08:00')
+const departTime = defineModel<string>('departTime', { required: true })
+const minutes = defineModel<string>('minutes', { required: true })
+const panel = ref<HTMLElement>()
+const pointModeButton = ref<HTMLButtonElement>()
+let focusJourney = false
+
+function focusReadyJourney() {
+  if (!focusJourney || props.busy || !panel.value) return
+  focusJourney = false
+  if (panel.value.ownerDocument.activeElement === pointModeButton.value) {
+    const target = panel.value.querySelector<HTMLButtonElement>('.route-card') ??
+      panel.value.querySelector<HTMLButtonElement>('.search-button')
+    target?.focus()
+  }
+}
+
+watch(() => props.busy, focusReadyJourney, { flush: 'post' })
+const departure = computed(() => {
+  if (!departTime.value) return null
+  const [hours, mins, seconds = 0] = departTime.value.split(':').map(Number)
+  const total = hours * 3600 + mins * 60 + seconds
+  return Number.isInteger(total) && total >= 0 && total < 86400 ? total : null
+})
 
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+const stationLines = computed(() => {
+  const names = new Map<string, string[]>()
+  for (const line of lines.value) {
+    const stopIds = new Set(line.stops.map(stop => stop.id))
+    for (const id of stopIds) {
+      const previous = names.get(id)
+      if (previous) previous.push(line.name)
+      else names.set(id, [line.name])
+    }
+  }
+  return names
+})
+const scheduleLine = computed(() => lines.value.find(line => line.index === props.selectedLine))
+
+function selectServiceLine(event: Event) {
+  const id = (event.target as HTMLSelectElement).value
+  emit('selectLine', id === '' ? null : Number(id))
+}
+const from = computed(() => stations.value.find((station) => station.id === props.endpoints.from) ?? null)
+const to = computed(() => stations.value.find((station) => station.id === props.endpoints.to) ?? null)
+const sameStation = computed(() => from.value !== null && from.value.id === to.value?.id)
+const canSearch = computed(() => !!from.value && !!to.value && !sameStation.value && !!departTime.value && !props.busy)
+const endpointFields = [
+  { key: 'from', label: '搜索起点', placeholder: '起点站名或编号', mapLabel: '在地图上选起点' },
+  { key: 'to', label: '搜索终点', placeholder: '终点站名或编号', mapLabel: '在地图上选终点' },
+] as const
 
 const preferences = [
   { id: 'recommended', label: '推荐' },
@@ -108,10 +177,33 @@ function formatDuration(seconds: number): string {
 }
 
 function formatTime(seconds: number): string {
-  const total = Math.round(seconds) % 86400
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+  const minutes = Math.floor(seconds / 60)
+  const days = Math.floor(minutes / 1440)
+  const hh = String(Math.floor(minutes / 60) % 24).padStart(2, '0')
+  const mm = String(minutes % 60).padStart(2, '0')
+  return days ? t('{time}（+{n} 天）', { time: `${hh}:${mm}`, n: days }) : `${hh}:${mm}`
+}
+
+function hasTimeline(route: RouteOption): route is RouteOption & { departTime: number; arriveTime: number } {
+  return Number.isFinite(route.departTime) && Number.isFinite(route.arriveTime) && route.legs.length > 0
+}
+
+function firstWait(route: RouteOption & { departTime: number }): string {
+  const seconds = Math.round(route.legs[0].boardTime - route.departTime)
+  const minutes = Math.floor(seconds / 60)
+  if (minutes === 0) return t('{n} 秒', { n: seconds })
+  if (seconds % 60 === 0) return t('{n} 分钟', { n: minutes })
+  return t('{m} 分 {s} 秒', { m: minutes, s: seconds % 60 })
+}
+
+function lineBadgeStyle(index: number) {
+  const background = lineOf(index)?.color ?? '#3ce6d2'
+  const rgb = [1, 3, 5].map(start => {
+    const channel = parseInt(background.slice(start, start + 2), 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722
+  return { background, color: luminance > 0.179 ? '#000' : '#fff' }
 }
 
 function lineOf(index: number) {
@@ -122,17 +214,65 @@ function stationName(index: number) {
   return stations.value.find((station) => station.index === index)?.name ?? `S${index}`
 }
 
-function swap() {
-  const value = from.value
-  from.value = to.value
-  to.value = value
+const reasons: Record<RouteDiagnosis['code'], string> = {
+  sameStation: '起点与终点是同一站。',
+  bothUnserved: '起点和终点都没有线路停靠。',
+  originUnserved: '起点没有线路停靠，请选择其他站点或在规划中补充线路。',
+  destinationUnserved: '终点没有线路停靠，请选择其他站点或在规划中补充线路。',
+  disconnected: '两站都有线路经过，但乘客无法沿现有线路和换乘站到达。',
+  originClosed: '所选时刻没有线路在起点运营。',
+  noTimedJourney: '两站之间有线路相连，但按所选时刻未找到行程。可调整出发时间并查看换乘线路班次。',
+  unknown: '当前条件下未找到行程，可更改站点或出发时刻重试。',
+}
+const nextPeriod = computed(() => {
+  const seconds = props.diagnosis?.nextOriginPeriodSec
+  if (seconds === undefined || !Number.isInteger(seconds) || seconds < 0) return null
+  const hh = String(Math.floor(seconds / 3600)).padStart(2, '0')
+  const mm = String(Math.floor(seconds / 60) % 60).padStart(2, '0')
+  const ss = seconds % 60 ? ':' + String(seconds % 60).padStart(2, '0') : ''
+  return { clock: hh + ':' + mm + ss, sameDay: seconds < 86400 }
+})
+
+async function retryAtOpening() {
+  if (!nextPeriod.value?.sameDay) return
+  departTime.value = nextPeriod.value.clock
+  await nextTick()
+  search()
 }
 
+const selectedCommute = computed<NamedCommute | null>(() => {
+  const departSec = departure.value
+  if (!from.value || !to.value || sameStation.value || departSec === null) return null
+  return { fromId: from.value.id, fromCreationId: from.value.creationId ?? '', fromName: from.value.name,
+    toId: to.value.id, toCreationId: to.value.creationId ?? '', toName: to.value.name, departSec }
+})
+
 function search() {
-  if (from.value === to.value) return
-  const [hours, minutes] = departTime.value.split(':').map(Number)
-  const departSec = (hours || 0) * 3600 + (minutes || 0) * 60
-  emit('search', { from: from.value, to: to.value, departSec })
+  if (!from.value || !to.value || !canSearch.value || !selectedCommute.value) return
+  emit('search', { from: from.value.index, to: to.value.index, departSec: selectedCommute.value.departSec })
+}
+
+async function inspectReach(station: StationMeta) {
+  if (!from.value || departure.value === null) return
+  emit('queryMode', false)
+  emit('setEndpoint', 'to', station.id)
+  emit('preference', 'time')
+  emit('search', { from: from.value.index, to: station.index, departSec: departure.value })
+  await nextTick()
+  pointModeButton.value?.focus()
+  focusJourney = true
+  focusReadyJourney()
+}
+
+function inspectCommute(row: Baseline) {
+  const origin = stations.value.find(s => s.id === row.fromId && (s.creationId ?? '') === row.fromCreationId)
+  const destination = stations.value.find(s => s.id === row.toId && (s.creationId ?? '') === row.toCreationId)
+  if (!origin || !destination) return
+  departTime.value = clockTime(row.departSec)
+  emit('setEndpoint', 'from', origin.id)
+  emit('setEndpoint', 'to', destination.id)
+  emit('preference', 'time')
+  emit('search', { from: origin.index, to: destination.index, departSec: row.departSec })
 }
 
 function tagsFor(index: number): string[] {
@@ -146,7 +286,7 @@ function tagsFor(index: number): string[] {
 </script>
 
 <template>
-  <aside class="nav-panel">
+  <aside ref="panel" class="nav-panel">
     <div class="panel-head">
       <div>
         <span class="eyebrow">NAVIGATION</span>
@@ -156,37 +296,57 @@ function tagsFor(index: number): string[] {
     </div>
 
     <div class="panel-body">
-      <div class="search-card">
-        <div class="endpoint">
-          <span class="dot origin" />
-          <select v-model.number="from" :aria-label="t('起点')">
-            <option v-for="station in stations" :key="station.index" :value="station.index">
-              {{ station.name }}
-            </option>
-          </select>
-        </div>
-        <div class="endpoint">
-          <span class="dot target" />
-          <select v-model.number="to" :aria-label="t('终点')">
-            <option v-for="station in stations" :key="station.index" :value="station.index">
-              {{ station.name }}
-            </option>
-          </select>
-          <button type="button" class="swap" :title="t('交换起终点')" @click="swap">
-            <ArrowLeftRight :size="13" />
+      <div class="query-modes" role="group" :aria-label="t('导航查询方式')">
+        <button ref="pointModeButton" type="button" :aria-pressed="!reachMode" @click="emit('queryMode', false)">{{ t('站间路线') }}</button>
+        <button type="button" :aria-pressed="reachMode" @click="emit('queryMode', true)">{{ t('限时可达') }}</button>
+      </div>
+      <form class="search-card" @submit.prevent="!reachMode && search()">
+        <div v-for="field in (reachMode ? endpointFields.slice(0, 1) : endpointFields)" :key="field.key" class="endpoint">
+          <span class="dot" :class="field.key === 'from' ? 'origin' : 'target'" />
+          <StationSearch
+            :id="`nav-${field.key}`"
+            :label="t(field.label)"
+            :placeholder="t(field.placeholder)"
+            :station="field.key === 'from' ? from : to"
+            :stations="stations"
+            :station-lines="stationLines"
+            @select="emit('setEndpoint', field.key, $event)"
+          />
+          <button
+            type="button"
+            class="map-pick"
+            :aria-label="t(field.mapLabel)"
+            :title="t(field.mapLabel)"
+            :aria-pressed="mapPick === field.key"
+            @click="emit('pickOnMap', field.key)"
+          >
+            <Crosshair :size="16" />
           </button>
         </div>
+        <p v-if="mapPick" class="endpoint-hint" role="status">
+          {{ t(mapPick === 'from' ? '点击地图上的起点站' : '点击地图上的终点站') }}
+        </p>
+        <p v-else-if="!reachMode && sameStation" class="endpoint-hint" role="status">{{ t('起终点需要选择不同的站') }}</p>
         <div class="search-row">
           <label class="time-field">
             <Clock3 :size="13" />
-            <input v-model="departTime" type="time" />
+            <input v-model="departTime" type="time" :aria-label="t('出发时刻')" step="1" @change="emit('clear')" />
           </label>
-          <button type="button" class="search-button" :disabled="busy || from === to" @click="search">
+          <button v-if="!reachMode" type="button" class="swap" :aria-label="t('交换起终点')" :title="t('交换起终点')" @click="emit('swapEndpoints')">
+            <ArrowLeftRight :size="13" />
+          </button>
+          <label v-if="reachMode" class="reach-limit">{{ t('时限（分钟）') }}
+            <input type="number" step="any" min="0" :value="minutes" @input="minutes = ($event.target as HTMLInputElement).value" />
+          </label>
+          <button v-else type="submit" class="search-button" :disabled="!canSearch">
             <Search :size="14" />
             {{ busy ? t('计算中…') : t('查询路线') }}
           </button>
         </div>
-      </div>
+      </form>
+
+      <CommuteComparison v-if="!reachMode" :city="city" :stations="stations" :scope="comparisonScope" :revision="revision" :selected="selectedCommute"
+        :disabled="lostSession" @inspect="inspectCommute" @lost="emit('lost')" />
 
       <button type="button" class="map-toggle" :class="{ off: !mapVisible }" @click="emit('toggleMap')">
         <component :is="mapVisible ? Eye : EyeOff" :size="14" />
@@ -194,7 +354,10 @@ function tagsFor(index: number): string[] {
         <small>{{ t('仅显示线网') }}</small>
       </button>
 
-      <div class="preference-row">
+      <StationReach v-if="reachMode" :origin="from" :stations="stations" :depart-sec="departure" :minutes="minutes"
+        :revision="revision" :scope="comparisonScope" :lost="lostSession" @inspect="inspectReach"
+        @highlight="emit('reachHighlight', $event)" @lost="emit('lost')" />
+      <div v-if="!reachMode" class="preference-row">
         <button
           v-for="item in preferences"
           :key="item.id"
@@ -207,7 +370,7 @@ function tagsFor(index: number): string[] {
         </button>
       </div>
 
-      <div v-if="routes.length" class="route-list">
+      <div v-if="!reachMode && routes.length" class="route-list">
         <div class="route-list-head">
           <span>{{ t('{n} 条候选路线', { n: routes.length }) }}</span>
           <button type="button" class="clear-button" @click="emit('clear')">{{ t('清除') }}</button>
@@ -218,11 +381,15 @@ function tagsFor(index: number): string[] {
           type="button"
           class="route-card"
           :class="{ active: activeIndex === item.index }"
+          :aria-pressed="activeIndex === item.index"
           @click="emit('selectRoute', item.index)"
         >
           <div class="route-top">
             <strong>{{ formatDuration(item.route.totalSec) }}</strong>
-            <span class="route-time">{{ t('出发') }} {{ formatTime(item.route.legs[0]?.boardTime ?? 0) }}</span>
+            <span v-if="hasTimeline(item.route)" class="route-time">
+              {{ t('出发') }} {{ formatTime(item.route.departTime) }} ·
+              {{ t('预计到达') }} {{ formatTime(item.route.arriveTime) }}
+            </span>
           </div>
           <div class="route-metrics">
             <span><TrainFront :size="11" /> {{ t('{n} 次换乘', { n: item.route.transfers }) }}</span>
@@ -232,21 +399,39 @@ function tagsFor(index: number): string[] {
             <span v-for="tag in tagsFor(item.index)" :key="tag">{{ tag }}</span>
           </div>
           <div class="leg-list">
+            <span v-if="activeIndex === item.index && hasTimeline(item.route)" class="first-wait">
+              {{ t('首段预计候车 {time}', { time: firstWait(item.route) }) }}
+            </span>
             <div v-for="(leg, legIndex) in item.route.legs" :key="legIndex" class="leg-row">
               <span
                 class="leg-line"
-                :style="{ background: lineOf(leg.line)?.color ?? '#3ce6d2' }"
+                :style="lineBadgeStyle(leg.line)"
               >
                 {{ lineOf(leg.line)?.name ?? `L${leg.line + 1}` }}
               </span>
-              <span class="leg-stations">
+              <span v-if="activeIndex === item.index && hasTimeline(item.route)" class="leg-times">
+                <span><b>{{ formatTime(leg.boardTime) }}</b> {{ t('上车') }} · {{ stationName(leg.fromStation) }}</span>
+                <span><b>{{ formatTime(leg.alightTime) }}</b> {{ t('下车') }} · {{ stationName(leg.toStation) }}</span>
+              </span>
+              <span v-else class="leg-stations">
                 {{ stationName(leg.fromStation) }} → {{ stationName(leg.toStation) }}
               </span>
             </div>
           </div>
         </button>
       </div>
-      <div v-else class="empty-hint">
+      <div v-else-if="!reachMode && searchError" class="empty-hint" role="alert">{{ t('查询失败') }} · {{ searchError }}</div>
+      <div v-else-if="!reachMode && diagnosis" class="empty-hint route-diagnosis" role="status">
+        <strong>{{ t('未找到行程') }}</strong>
+        <p>{{ t(reasons[diagnosis.code] ?? reasons.unknown) }}</p>
+        <template v-if="nextPeriod">
+          <p>{{ t('起点的下一个运营时段从 {time} 开始。', { time: nextPeriod.clock }) }}</p>
+          <button v-if="nextPeriod.sameDay" type="button" @click="retryAtOpening">
+            {{ t('按 {time} 重新查询', { time: nextPeriod.clock }) }}
+          </button>
+        </template>
+      </div>
+      <div v-else-if="!reachMode" class="empty-hint">
         {{ busy ? t('正在搜索候选路线…') : t('选择起终点并查询，地图会高亮涉及线路、站点与换乘站。') }}
       </div>
 
@@ -254,12 +439,33 @@ function tagsFor(index: number): string[] {
       <div class="detail-card">
         <div class="detail-row"><span>{{ t('线路') }}</span><b>{{ lines.length }}</b></div>
         <div class="detail-row"><span>{{ t('站点') }}</span><b>{{ stations.length }}</b></div>
+        <label v-if="lines.length" class="service-select">
+          {{ t('查看线路班次') }}
+          <select :value="selectedLine ?? ''" @change="selectServiceLine">
+            <option value="">{{ t('选择线路') }}</option>
+            <option v-for="line in lines" :key="line.index" :value="line.index">{{ line.name }}</option>
+          </select>
+        </label>
+        <ServiceSchedule v-if="scheduleLine" :line="scheduleLine" />
       </div>
     </div>
   </aside>
 </template>
 
 <style scoped>
+.query-modes { display: flex; gap: 3px; padding: 3px; background: var(--surface-2); border-radius: 7px; margin-bottom: 9px; }
+.query-modes button { flex: 1; border-radius: 5px; padding: 6px; color: var(--text-2); font-size: 12px; cursor: pointer; }
+.query-modes button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.reach-limit { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; flex: 1; font-size: 11px; color: var(--text-2); }
+.reach-limit input { width: 5em; border-radius: 5px; border: 1px solid var(--border); padding: 4px; background: var(--surface-1); color: var(--text); }
+
+.route-diagnosis p { margin: 4px 0; color: var(--text-2); }
+.route-diagnosis strong { color: var(--text); }
+.route-diagnosis button { margin-top: 5px; border: 1px solid var(--border-strong); border-radius: 5px; padding: 5px 8px; color: var(--accent); }
+
+.service-select { display: grid; gap: 4px; color: var(--text-2); font-size: 12px; }
+.service-select select { width: 100%; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 5px; }
+
 .nav-panel {
   display: flex;
   flex-direction: column;
@@ -333,35 +539,21 @@ function tagsFor(index: number): string[] {
   box-shadow: 0 0 8px rgba(255, 200, 87, 0.5);
 }
 
-.endpoint select {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 8px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--surface-1);
-  color: var(--text);
-  font-size: 11.5px;
-}
-
-.endpoint select:focus {
-  outline: 0;
-  border-color: var(--accent);
-}
-
-.swap {
-  width: 24px;
-  height: 24px;
+.swap, .map-pick {
+  width: 29px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 6px;
   color: var(--text-3);
 }
 
-.swap:hover {
+.map-pick { height: 29px; border: 1px solid var(--border); }
+.swap:hover, .map-pick:hover, .map-pick[aria-pressed='true'] {
   color: var(--accent);
   background: var(--accent-soft);
 }
+.endpoint-hint { margin: 1px 0; color: var(--text-2); font-size: 11px; }
 
 .search-row {
   display: flex;
@@ -524,6 +716,8 @@ function tagsFor(index: number): string[] {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .route-top strong {
@@ -579,11 +773,31 @@ function tagsFor(index: number): string[] {
   color: var(--text-3);
 }
 
+.first-wait {
+  color: var(--text-2);
+  font-size: 11px;
+  margin: 3px 0;
+}
+
+.leg-times {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px 0;
+  color: var(--text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.leg-times b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .leg-line {
   padding: 2px 7px;
   border-radius: 5px;
-  color: #071018;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
 }
 

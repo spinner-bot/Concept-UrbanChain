@@ -1,0 +1,1 @@
+Two released core processes loaded identical IDs from different Unicode paths, imported the bundled example into the second library and saved new work into the first. Both original cities retained all file hashes.

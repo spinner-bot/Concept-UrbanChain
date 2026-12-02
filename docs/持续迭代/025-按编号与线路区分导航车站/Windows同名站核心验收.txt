@@ -1,0 +1,1 @@
+Distinct S1/S8 reach, S8↔S2 both named 中央 on 支线, isolated S3, stable station IDs and unchanged city bytes/history passed after independent reopen.

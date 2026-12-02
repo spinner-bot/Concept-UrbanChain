@@ -1,0 +1,4 @@
+Directed transfer changes: -74.5 and +120 seconds; walking excluded from waiting in both directions.
+Real PE sidecar: peak/evening service differences and station identity after directory save/reopen passed.
+/data/Users/sqs/urbanchain-iterations-build/desktop-permissions/jammy-root/work/win64-commutes/uc_sidecar.exe:                                     PE32+ executable (console) x86-64, for MS Windows
+/data/Users/sqs/urbanchain-iterations-build/desktop-permissions/jammy-root/work/target/x86_64-pc-windows-gnu/debug/concept-urbanchain-desktop.exe: PE32+ executable (console) x86-64 (stripped to external PDB), for MS Windows

@@ -1,0 +1,4 @@
+Recovered confirmed, unsaved rename as an independent city with original-file hashes intact.
+Live editors hidden; independent sessions, new-city metadata, occupied names, save, discard and lost-core save guard passed.
+Corrupt snapshot isolated; interrupted restore reused its receipt; warning and retry preserved edits; concurrent restore published once.
+Planning preview made no draft; accepted proposal, applied preview, direct plan and undo/redo recovered correctly.

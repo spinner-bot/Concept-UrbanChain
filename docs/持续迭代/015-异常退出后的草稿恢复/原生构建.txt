@@ -1,0 +1,143 @@
+-- Configuring done (0.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: /data/Users/sqs/urbanchain-iterations-build
+[ 28%] Built target uc_core
+[ 40%] Built target uc_scene
+[ 62%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_directory.cpp.o
+[ 68%] Built target uc_plan
+[ 71%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.o
+[ 75%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/recovery_drafts.cpp.o
+[ 78%] Linking CXX static library libuc_v5.a
+[ 93%] Built target uc_v5
+[ 96%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+/data/Users/sqs/urbanchain-iterations/tools/uc_sidecar.cpp:392:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  392 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar
+[ 28%] Built target uc_core
+[ 40%] Built target uc_scene
+[ 65%] Built target uc_plan
+[ 93%] Built target uc_v5
+[ 96%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+/data/Users/sqs/urbanchain-iterations/tools/uc_sidecar.cpp:395:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  395 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar
+-- Configuring done (0.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: /data/Users/sqs/urbanchain-iterations-build
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[  1%] Building CXX object CMakeFiles/uc_core.dir/src/edit/editor.cpp.o
+[  2%] Automatic MOC for target uc_city_rename_probe
+[  2%] Built target uc_city_rename_probe_autogen
+[  6%] Built target uc_city_rename_probe
+[  8%] Linking CXX static library libuc_core.a
+[ 16%] Built target uc_core
+[ 16%] Built target uc_tests_autogen_timestamp_deps
+[ 20%] Built target uc_scene
+[ 21%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/city_session.cpp.o
+[ 31%] Built target uc_plan
+[ 31%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 32%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/recovery_drafts.cpp.o
+[ 32%] Built target uc_ui_autogen_timestamp_deps
+[ 33%] Automatic MOC for target uc_tests
+[ 33%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 33%] Built target uc_tests_autogen
+[ 34%] Automatic MOC for target uc_nav_tests
+[ 34%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 34%] Built target uc_nav_tests_autogen
+[ 35%] Linking CXX executable plan_lab
+[ 36%] Automatic MOC for target uc_ui
+[ 36%] Built target uc_ui_autogen
+[ 37%] Building CXX object CMakeFiles/uc_tests.dir/tests/test_main.cpp.o
+[ 39%] Built target plan_lab
+[ 40%] Automatic MOC for target uc_scene_tests
+[ 40%] Built target uc_scene_tests_autogen
+[ 41%] Linking CXX executable uc_nav_tests
+[ 44%] Built target uc_nav_tests
+[ 45%] Automatic MOC for target uc_plan_tests
+[ 45%] Built target uc_plan_tests_autogen
+[ 47%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/main_window.cpp.o
+[ 48%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/map_view.cpp.o
+[ 49%] Linking CXX static library libuc_v5.a
+[ 56%] Built target uc_v5
+[ 57%] Linking CXX executable uc_scene_tests
+[ 60%] Built target uc_scene_tests
+[ 60%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 62%] Linking CXX executable uc_tests
+[ 63%] Linking CXX executable uc_plan_tests
+[ 66%] Built target uc_plan_tests
+[ 68%] Built target uc_tests
+[ 70%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/map_scene.cpp.o
+[ 71%] Linking CXX executable uc_city_export
+[ 72%] Built target uc_city_export
+[ 73%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 74%] Automatic MOC for target uc_v5_tests
+[ 74%] Built target uc_v5_tests_autogen
+/data/Users/sqs/urbanchain-iterations/tools/uc_sidecar.cpp:395:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  395 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[ 75%] Building CXX object CMakeFiles/uc_v5_tests.dir/tests/v5_tests.cpp.o
+[ 77%] Linking CXX static library libuc_ui.a
+[ 83%] Built target uc_ui
+[ 83%] Built target urbanchain_autogen_timestamp_deps
+[ 85%] Automatic MOC for target urbanchain
+[ 85%] Built target urbanchain_autogen
+[ 86%] Building CXX object CMakeFiles/urbanchain.dir/src/ui/main.cpp.o
+[ 87%] Linking CXX executable uc_v5_tests
+[ 89%] Built target uc_v5_tests
+[ 90%] Linking CXX executable urbanchain
+[ 93%] Built target urbanchain
+[ 93%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 94%] Automatic MOC for target uc_ui_tests
+[ 95%] Linking CXX executable uc_sidecar
+[ 95%] Built target uc_sidecar
+[ 95%] Built target uc_ui_tests_autogen
+[ 96%] Building CXX object CMakeFiles/uc_ui_tests.dir/tests/ui_smoke.cpp.o
+[ 97%] Linking CXX executable uc_ui_tests
+[100%] Built target uc_ui_tests
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[ 10%] Built target uc_core
+[ 11%] Built target uc_city_rename_probe_autogen
+[ 16%] Built target uc_scene
+[ 16%] Built target uc_tests_autogen_timestamp_deps
+[ 25%] Built target uc_plan
+[ 26%] Building CXX object CMakeFiles/uc_v5.dir/src/v5/recovery_drafts.cpp.o
+[ 26%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 28%] Built target plan_lab
+[ 33%] Built target uc_city_rename_probe
+[ 33%] Built target uc_ui_autogen_timestamp_deps
+[ 33%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 34%] Built target uc_tests_autogen
+[ 34%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 35%] Built target uc_nav_tests_autogen
+[ 36%] Built target uc_ui_autogen
+[ 41%] Built target uc_tests
+[ 42%] Built target uc_scene_tests_autogen
+[ 47%] Built target uc_nav_tests
+[ 48%] Built target uc_plan_tests_autogen
+[ 52%] Built target uc_scene_tests
+[ 57%] Built target uc_plan_tests
+[ 68%] Built target uc_ui
+[ 68%] Built target urbanchain_autogen_timestamp_deps
+[ 70%] Built target urbanchain_autogen
+[ 74%] Built target urbanchain
+[ 74%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 75%] Built target uc_ui_tests_autogen
+[ 80%] Built target uc_ui_tests
+[ 81%] Linking CXX static library libuc_v5.a
+[ 89%] Built target uc_v5
+[ 89%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 90%] Linking CXX executable uc_city_export
+[ 91%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 93%] Built target uc_v5_tests_autogen
+[ 94%] Linking CXX executable uc_v5_tests
+[ 95%] Built target uc_city_export
+[ 98%] Built target uc_v5_tests
+/data/Users/sqs/urbanchain-iterations/tools/uc_sidecar.cpp:395:6: warning: ‘bool {anonymous}::requireField(const uc::v5::JsonValue&, const char*, const uc::v5::JsonValue**)’ defined but not used [-Wunused-function]
+  395 | bool requireField(const JsonValue& command, const char* key, const JsonValue** out) {
+      |      ^~~~~~~~~~~~
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

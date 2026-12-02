@@ -42,6 +42,10 @@ Index Map::findStation(const std::string& id) const {
     return found == nullptr ? kInvalidIndex : *found;
 }
 
+void Map::setStationLabelFont(Index index, const LabelFont& font) {
+    stations_.at(static_cast<std::size_t>(index)).labelFont = font;
+}
+
 bool Map::addEdge(Index u, Index v, double unitCost, double length) {
     const Index count = stationCount();
     if (u < 0 || v < 0 || u >= count || v >= count || u == v) {

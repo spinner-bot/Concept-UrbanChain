@@ -1,4 +1,5 @@
 #include "v5/package.h"
+#include "v5/export_file.h"
 
 #include <cstdint>
 #include <cstring>
@@ -61,7 +62,7 @@ std::uint32_t readU32(const std::vector<std::uint8_t>& data, std::size_t offset)
 }
 
 #ifdef _WIN32
-bool compressMszip(const std::vector<std::uint8_t>& input,
+bool compressMszip(std::vector<std::uint8_t>& input,
                    std::vector<std::uint8_t>* output, std::string* error) {
     COMPRESSOR_HANDLE compressor = nullptr;
     if (!CreateCompressor(COMPRESS_ALGORITHM_MSZIP, nullptr, &compressor)) {
@@ -94,7 +95,7 @@ bool compressMszip(const std::vector<std::uint8_t>& input,
     return true;
 }
 
-bool decompressMszip(const std::vector<std::uint8_t>& input,
+bool decompressMszip(std::vector<std::uint8_t>& input,
                      std::vector<std::uint8_t>* output, std::string* error) {
     DECOMPRESSOR_HANDLE decompressor = nullptr;
     if (!CreateDecompressor(COMPRESS_ALGORITHM_MSZIP, nullptr, &decompressor)) {
@@ -127,7 +128,7 @@ bool decompressMszip(const std::vector<std::uint8_t>& input,
     return true;
 }
 #else
-bool compressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
+bool compressMszip(std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
                    std::string* error) {
     if (error != nullptr) {
         *error = "compression is unavailable on this platform";
@@ -135,7 +136,7 @@ bool compressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
     return false;
 }
 
-bool decompressMszip(const std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
+bool decompressMszip(std::vector<std::uint8_t>&, std::vector<std::uint8_t>*,
                      std::string* error) {
     if (error != nullptr) {
         *error = "compression is unavailable on this platform";
@@ -168,22 +169,6 @@ bool readFile(const std::string& path, std::vector<std::uint8_t>* data, std::str
     return true;
 }
 
-bool writeFile(const std::string& path, const std::vector<std::uint8_t>& data,
-               std::string* error) {
-    std::ofstream output(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
-    if (!output) {
-        if (error != nullptr) {
-            *error = "cannot write " + path;
-        }
-        return false;
-    }
-    if (!data.empty()) {
-        output.write(reinterpret_cast<const char*>(data.data()),
-                     static_cast<std::streamsize>(data.size()));
-    }
-    return true;
-}
-
 void fillRandom(std::uint8_t* buffer, std::size_t size) {
     std::random_device device;
     for (std::size_t i = 0; i < size; ++i) {
@@ -211,7 +196,7 @@ bool writeCuc5File(const std::string& filePath, const Network& network, const Ci
                                  network.map(), resolved.nearestX)));
     payload.set("network", JsonValue::makeString(networkToJson(network)));
     const std::string payloadText = jsonToString(payload);
-    const std::vector<std::uint8_t> raw(payloadText.begin(), payloadText.end());
+    std::vector<std::uint8_t> raw(payloadText.begin(), payloadText.end());
 
     std::vector<std::uint8_t> stored = raw;
     bool compressed = false;
@@ -240,7 +225,8 @@ bool writeCuc5File(const std::string& filePath, const Network& network, const Ci
     putU32(file, checksum);
     file.insert(file.end(), iv, iv + sizeof(iv));
     file.insert(file.end(), encrypted.begin(), encrypted.end());
-    return writeFile(filePath, file, error);
+    const std::string_view bytes(reinterpret_cast<const char*>(file.data()), file.size());
+    return writeExportFile(filePath, bytes, error);
 }
 
 bool readCuc5File(const std::string& filePath, Network& network, CityMeta* meta,

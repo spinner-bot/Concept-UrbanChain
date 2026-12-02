@@ -1,0 +1,9 @@
+/data/Users/sqs/urbanchain-backups/.restore-v5.14.0-DVUlza/v5.14.0.bundle is okay
+The bundle contains these 2 refs:
+16e693646d207695fe335be474647aa6a99aece9 refs/heads/main
+309a241fe6406383a50bd78c9fe65522fd6e8419 refs/tags/v5.14.0
+The bundle records a complete history.
+restored main 16e693646d207695fe335be474647aa6a99aece9 · parents 2bd950da4790d89d1d2c029236ac999cf27ba96f 136cf190fbdb9cf2ad52921668f2aef2e9cfbba8
+16e693646d207695fe335be474647aa6a99aece9
+版本记录校验通过：current=5.14.0, versions=21, historyStart=5.0.0
+049e54af89524a54a587f26562ecc7813abd2ea01a6f32b07d30c07c25fa1306  /data/Users/sqs/urbanchain-backups/v5.14.0.bundle

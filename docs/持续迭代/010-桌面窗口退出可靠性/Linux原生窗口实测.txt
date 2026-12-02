@@ -1,0 +1,12 @@
+第一次
+Original window remains visible. Native host error: window.destroy not allowed. Permissions associated with this command: core:window:allow-destroy
+clean: native main window closed; persisted line name '东西线'
+discard: native main window closed; persisted line name '东西线'
+save: native main window closed; persisted line name '东西线-native'
+归档脚本复测
+Original window remains visible. Native host error: window.destroy not allowed. Permissions associated with this command: core:window:allow-destroy
+clean: native main window closed; persisted line name '东西线-native'
+discard: native main window closed; persisted line name '东西线-native'
+save: native main window closed; persisted line name '东西线-native-native'
+old ELF SHA-256 fd44494e8f2d8a6aabc0bfd761c2626ef3d5adcfcb4aa88a2532299ee4a37980
+new ELF SHA-256 31df4d36d9e9fd637309409a379d7c87166d5a8bfed5c8d32c17928323bf710f

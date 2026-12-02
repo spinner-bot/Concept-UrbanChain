@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
+#include "core/city_meta.h"
 #include "core/network.h"
 #include "ds/dynamic_array.h"
 
@@ -13,16 +15,20 @@ namespace uc {
 // 后续替换为 Web 前端时，这一层可以原样复用。
 class Editor {
 public:
-    Editor() = default;
+    Editor() { metadata_.nearestX = 1; }
 
     const Network& network() const { return network_; }
+
+    CityMeta& metadata() { return metadata_; }
+    const CityMeta& metadata() const { return metadata_; }
 
     void newDocument();
     bool load(const std::string& mapPath, const std::string& linePath, std::string* error);
     bool save(const std::string& mapPath, const std::string& linePath, std::string* error);
 
-    bool isDirty() const { return dirty_; }
-    void markClean() { dirty_ = false; }
+    bool isDirty() const { return savedPosition_ != undo_.size(); }
+    void markClean() { savedPosition_ = undo_.size(); }
+    void markDirty() { savedPosition_.reset(); }
     bool validate(std::string* error) const;
 
     // 站点
@@ -33,6 +39,8 @@ public:
                               std::string* error);
     bool moveStation(Index station, double x, double y, std::string* error);
     bool renameStation(Index station, const std::string& name, std::string* error);
+    bool setStationLabelFont(Index station, const LabelFont& font, std::string* error);
+    bool setBackgroundLabelFont(int element, const LabelFont& font, std::string* error);
     bool removeStation(Index station, std::string* error);
 
     // 区间
@@ -50,6 +58,7 @@ public:
     bool appendStop(int line, Index station, std::string* error);
     bool removeLastStop(int line, std::string* error);
     bool setLineStations(int line, const DynamicArray<Index>& stations, std::string* error);
+    bool setLineTimes(int line, double dwellSec, DynamicArray<double> segmentRunSec, std::string* error);
     bool replaceLine(int line, Line updated, std::string* error);
     // 整体替换线网（用于自动规划结果），单步撤销。
     bool setLines(DynamicArray<Line> lines, std::string* error);
@@ -71,6 +80,7 @@ public:
 
     // 按最近 X 站点重建近邻边（保留已有边），返回新增边数。
     int rebuildNearestEdges(int nearestX);
+    void setNearestX(int value);
 
     // 载入外部网络（v5 城市包）并清空撤销栈。
     void resetNetwork(Network network);
@@ -81,20 +91,29 @@ public:
     bool undo();
     bool redo();
 
-    static constexpr double kDefaultSegmentRunSec = 120.0;
+    static constexpr double kDefaultSegmentRunSec = LineOps::kDefaultSegmentRunSec;
 
 private:
+    struct HistoryEntry {
+        Network network;
+        int nearestX = 1;
+    };
+    bool restoreHistory(DynamicArray<HistoryEntry>& from, DynamicArray<HistoryEntry>& to);
     bool checkStation(Index station, std::string* error) const;
     bool checkLine(int line, std::string* error) const;
     void pushUndo();
+    void commitEdit();
+    void updateCounts();
     void rollbackUndo();
     // 同高程线状要素相交时插入共享顶点（隐式 Junction）。
     void resolveJunctions(int element);
 
+    CityMeta metadata_;
     Network network_;
-    DynamicArray<Network> undo_;
-    DynamicArray<Network> redo_;
-    bool dirty_ = false;
+    DynamicArray<HistoryEntry> undo_;
+    DynamicArray<HistoryEntry> redo_;
+    // Undo and redo move the cursor. A successful branch can abandon the saved state.
+    std::optional<std::size_t> savedPosition_ = 0;
 };
 
 }  // namespace uc

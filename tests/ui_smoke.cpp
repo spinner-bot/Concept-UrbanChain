@@ -138,6 +138,17 @@ void UiSmokeTest::editingWorkflow() {
     undoAction->trigger();
     QCOMPARE(fromCombo->count(), 8);
 
+    // The second undo reaches the loaded version; redo leaves that savepoint.
+    auto* redoAction = window.findChild<QAction*>("redoAction");
+    QVERIFY(redoAction != nullptr);
+    undoAction->trigger();
+    QCOMPARE(fromCombo->count(), 7);
+    QVERIFY(!window.windowTitle().contains(" *"));
+    QVERIFY(redoAction->isEnabled());
+    redoAction->trigger();
+    QCOMPARE(fromCombo->count(), 8);
+    QVERIFY(window.windowTitle().contains(" *"));
+
     // 添加区间 WEST - SOUTH。
     addEdge->trigger();
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,

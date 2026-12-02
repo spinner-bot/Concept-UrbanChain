@@ -133,6 +133,7 @@ void addBackground(Builder& builder, const Network& network) {
             dot.semanticIndex = static_cast<int>(i);
             ScenePrimitive& name = builder.add(z, PrimitiveKind::Text);
             name.text = label;
+            name.font = feature.labelFont;
             name.textPosition = Vec2{points[0].x + 7.0, points[0].y - 7.0};
             name.screenSpace = true;
             name.style.role = StyleRole::Label;
@@ -176,6 +177,7 @@ void addBackground(Builder& builder, const Network& network) {
                 center.y /= static_cast<double>(points.size());
                 ScenePrimitive& caption = builder.add(z, PrimitiveKind::Text);
                 caption.text = label;
+                caption.font = feature.labelFont;
                 caption.textPosition = center;
                 caption.screenSpace = true;
                 caption.style.role = StyleRole::Label;
@@ -237,6 +239,7 @@ void addBackground(Builder& builder, const Network& network) {
                 const Vec2 middle = smooth[smooth.size() / 2];
                 ScenePrimitive& name = builder.add(z, PrimitiveKind::Text);
                 name.text = label;
+                name.font = feature.labelFont;
                 name.textPosition = middle;
                 name.screenSpace = true;
                 name.style.role = StyleRole::Label;
@@ -265,6 +268,18 @@ void addBackground(Builder& builder, const Network& network) {
             line.style.dashed = true;
             line.semanticKind = SemanticKind::Background;
             line.semanticIndex = static_cast<int>(i);
+        }
+        if (feature.kind != BackgroundKind::River && !feature.labelFont.empty()) {
+            const Vec2 a = points[(points.size() - 1) / 2];
+            const Vec2 b = points[points.size() / 2];
+            ScenePrimitive& name = builder.add(z, PrimitiveKind::Text);
+            name.text = label;
+            name.font = feature.labelFont;
+            name.textPosition = Vec2{(a.x + b.x) / 2, (a.y + b.y) / 2};
+            name.screenSpace = true;
+            name.style.role = StyleRole::Label;
+            name.semanticKind = SemanticKind::Background;
+            name.semanticIndex = static_cast<int>(i);
         }
     }
 }
@@ -338,7 +353,8 @@ void addNetwork(Builder& builder, const Network& network, const SceneSelection& 
 
         ScenePrimitive& label = builder.add(kStationLayer, PrimitiveKind::Text);
         label.text = map.station(i).name;
-        label.textPosition = Vec2{position.x + 9.0, position.y - 20.0};
+        label.textPosition = position;
+        label.font = map.station(i).labelFont;
         label.screenSpace = true;
         label.style.role = StyleRole::Label;
         label.style.hasColor = true;

@@ -1,0 +1,31 @@
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET /assets/index-3xmwVnRc.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET /assets/index-D5fIrrFX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET /assets/StudioView-BT9EJt17.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET /assets/StudioView-DCb05J43.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 03:33:45] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 03:33:45] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 03:33:47] "GET / HTTP/1.1" 304 -
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/016-通勤行程基准与运营对照/verify_ui.py", line 158, in <module>
+    verify(browser.new_context(viewport={"width":1440,"height":960}), f"http://127.0.0.1:{server.server_port}",
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/016-通勤行程基准与运营对照/verify_ui.py", line 117, in verify
+    expect(other_peak.locator(".trip-delta")).to_have_text("耗时相同")
+  File "/data/Users/sqs/urbanchain-iterations-build/browser-tools-ready/playwright/sync_api/_generated.py", line 20011, in to_have_text
+    self._sync(
+  File "/data/Users/sqs/urbanchain-iterations-build/browser-tools-ready/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+  File "/data/Users/sqs/urbanchain-iterations-build/browser-tools-ready/playwright/_impl/_assertions.py", line 561, in to_have_text
+    await self._expect_impl(
+  File "/data/Users/sqs/urbanchain-iterations-build/browser-tools-ready/playwright/_impl/_assertions.py", line 85, in _expect_impl
+    raise AssertionError(
+AssertionError: Locator expected to have text '耗时相同'
+Actual value: 缩短 1 分 29.5 秒 
+Call log:
+  - Expect "to_have_text" with timeout 5000ms
+  - waiting for locator(".commute-dialog tbody").filter(has_text="08:00:05").locator(".trip-delta")
+    9 × locator resolved to <td data-v-ac609572="" class="trip-delta">缩短 1 分 29.5 秒</td>
+      - unexpected value "缩短 1 分 29.5 秒"
+

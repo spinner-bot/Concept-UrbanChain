@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 
+#include "core/label_font.h"
 #include "core/types.h"
 #include "ds/dynamic_array.h"
 
@@ -68,6 +69,7 @@ struct ScenePrimitive {
     double radius = 0.0;
     std::string text;
     Vec2 textPosition;
+    LabelFont font;
     bool screenSpace = false;  // 文字/站点：尺寸按屏幕像素，不随缩放变化
     SceneStyle style;
     SemanticKind semanticKind = SemanticKind::None;

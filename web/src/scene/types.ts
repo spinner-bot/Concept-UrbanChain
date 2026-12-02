@@ -25,6 +25,12 @@ export type StyleRole =
 
 export type SemanticKind = 'none' | 'background' | 'edge' | 'line' | 'station'
 
+export interface LabelFont {
+  family?: string
+  sizePx?: number
+  weight?: number
+}
+
 export interface SceneStyle {
   role: StyleRole
   width: number
@@ -42,6 +48,7 @@ export interface ScenePrimitive {
   radius?: number
   text?: string
   textPosition?: [number, number]
+  font?: LabelFont
   screenSpace?: boolean
   style: SceneStyle
   semantic?: { kind: SemanticKind; index: number }

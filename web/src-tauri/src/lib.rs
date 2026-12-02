@@ -1,43 +1,12 @@
-use serde::Serialize;
+mod paths;
+
+use paths::RuntimePaths;
+use serde::{Deserialize, Serialize};
+use tauri::Manager;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
-
-fn strip_verbatim(path: PathBuf) -> PathBuf {
-    let text = path.to_string_lossy();
-    if let Some(rest) = text.strip_prefix(r"\\?\") {
-        PathBuf::from(rest)
-    } else {
-        path
-    }
-}
-
-fn project_root() -> PathBuf {
-    let joined = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    strip_verbatim(joined.canonicalize().unwrap_or(joined))
-}
-
-fn find_sidecar() -> Result<PathBuf, String> {
-    if let Ok(path) = std::env::var("UC_SIDECAR") {
-        let candidate = PathBuf::from(path);
-        if candidate.exists() {
-            return Ok(candidate);
-        }
-    }
-    let root = project_root();
-    let candidates = [
-        root.join("build/uc_sidecar.exe"),
-        root.join("build/uc_sidecar"),
-        root.join("web/src-tauri/binaries/uc_sidecar.exe"),
-    ];
-    for candidate in candidates {
-        if candidate.exists() {
-            return Ok(candidate);
-        }
-    }
-    Err("uc_sidecar executable not found; build it with tools/build.bat".to_string())
-}
 
 struct Sidecar {
     child: Child,
@@ -45,8 +14,9 @@ struct Sidecar {
     stdout: BufReader<ChildStdout>,
 }
 
-#[derive(Default)]
 struct AppState {
+    paths: RuntimePaths,
+    draft_directory: PathBuf,
     sidecar: Mutex<Option<Sidecar>>,
     preview_sidecar: Mutex<Option<Sidecar>>,
 }
@@ -63,12 +33,15 @@ impl Drop for AppState {
     }
 }
 
-fn spawn_sidecar(low_priority: bool) -> Result<Sidecar, String> {
-    let executable = find_sidecar()?;
-    let root = project_root();
-    let mut command = Command::new(executable);
+fn spawn_sidecar(paths: &RuntimePaths, low_priority: bool, drafts: Option<&Path>) -> Result<Sidecar, String> {
+    let mut command = Command::new(paths.sidecar()?);
+    if let Some(directory) = drafts {
+        command.env("UC_DRAFT_DIRECTORY", directory);
+    } else {
+        command.env_remove("UC_DRAFT_DIRECTORY");
+    }
     command
-        .current_dir(&root)
+        .current_dir(&paths.working_directory)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -127,14 +100,16 @@ fn send_payload(state: &AppState, payload: &str) -> Result<String, String> {
         .lock()
         .map_err(|_| "sidecar state is poisoned".to_string())?;
     if guard.is_none() {
-        *guard = Some(spawn_sidecar(false)?);
+        *guard = Some(spawn_sidecar(&state.paths, false, Some(&state.draft_directory))?);
     }
     let sidecar = guard.as_mut().ok_or("sidecar unavailable")?;
-    let result = exchange(sidecar, payload);
-    if result.is_err() {
-        *guard = None;
+    match exchange(sidecar, payload) {
+        Ok(line) => Ok(line),
+        Err(reason) => {
+            *guard = None;
+            Err(format!("workspace session ended: {reason}"))
+        }
     }
-    result
 }
 
 #[tauri::command]
@@ -185,7 +160,7 @@ async fn preview_plan(
         .lock()
         .map_err(|_| "preview sidecar state is poisoned".to_string())?;
     if guard.is_none() {
-        *guard = Some(spawn_sidecar(true)?);
+        *guard = Some(spawn_sidecar(&state.paths, true, None)?);
     }
     let sidecar = guard.as_mut().ok_or("preview sidecar unavailable")?;
     let load_payload = serde_json::json!({
@@ -267,11 +242,14 @@ fn read_summary(directory: &Path) -> Option<CitySummary> {
 }
 
 #[tauri::command]
-async fn list_cities(directory: Option<String>) -> Result<Vec<CitySummary>, String> {
+async fn list_cities(state: tauri::State<'_, AppState>, directory: Option<String>) -> Result<Vec<CitySummary>, String> {
     let root = match directory {
         Some(value) if !value.trim().is_empty() => PathBuf::from(value),
-        _ => project_root().join("data/cities"),
+        _ => state.paths.cities()?,
     };
+    if root.join("manifest.json").is_file() && root.join("network.cuc5n").is_file() {
+        return Err("选中了单个城市，请选择包含城市文件夹的目录".to_owned());
+    }
     let entries = std::fs::read_dir(&root)
         .map_err(|error| format!("cannot read city directory {}: {error}", root.display()))?;
     let mut cities = Vec::new();
@@ -288,8 +266,95 @@ async fn list_cities(directory: Option<String>) -> Result<Vec<CitySummary>, Stri
 }
 
 #[tauri::command]
-fn city_root() -> String {
-    project_root().join("data/cities").to_string_lossy().to_string()
+fn city_root(state: tauri::State<'_, AppState>, directory: Option<PathBuf>, path_only: Option<bool>) -> Result<String, String> {
+    let root = if let Some(selected) = directory {
+        std::fs::read_dir(&selected)
+            .map_err(|error| format!("cannot open city library {}: {error}", selected.display()))?;
+        selected
+    } else if path_only == Some(true) {
+        state.paths.data.join("cities")
+    } else {
+        state.paths.cities()?
+    };
+    Ok(root.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn choose_library_directory(window: tauri::Window, title: String, directory: Option<PathBuf>) -> Result<Option<String>, String> {
+    let mut dialog = rfd::AsyncFileDialog::new().set_parent(&window).set_title(title);
+    if let Some(path) = directory.filter(|p| p.is_dir()) {
+        dialog = dialog.set_directory(path);
+    }
+    let Some(folder) = dialog.pick_folder().await else { return Ok(None) };
+    folder.path().to_str().map(|path| Some(path.to_owned()))
+        .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum PackageDialogMode {
+    Open,
+    Save,
+}
+
+#[tauri::command]
+async fn choose_package_path(
+    window: tauri::Window,
+    mode: PackageDialogMode,
+    title: String,
+    suggested_name: Option<String>,
+) -> Result<Option<String>, String> {
+    choose_document_path(window, mode, title, suggested_name, "cuc5", "UrbanChain (.cuc5)").await
+}
+
+#[tauri::command]
+async fn choose_commute_report_path(
+    window: tauri::Window, title: String, suggested_name: String,
+) -> Result<Option<String>, String> {
+    choose_document_path(window, PackageDialogMode::Save, title, Some(suggested_name), "csv", "CSV (.csv)").await
+}
+
+async fn choose_document_path(
+    window: tauri::Window, mode: PackageDialogMode, title: String, suggested_name: Option<String>,
+    extension: &str, filter: &str,
+) -> Result<Option<String>, String> {
+    let fallback = format!("city.{extension}");
+    let mut name = suggested_name
+        .as_deref()
+        .and_then(|value| Path::new(value).file_name())
+        .and_then(|file| file.to_str())
+        .unwrap_or(&fallback)
+        .to_owned();
+    let mut directory: Option<PathBuf> = None;
+    loop {
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_parent(&window)
+            .set_title(&title)
+            .add_filter(filter, &[extension, &extension.to_ascii_uppercase()]);
+        if let Some(parent) = &directory {
+            dialog = dialog.set_directory(parent);
+        }
+        let selected = match mode {
+            PackageDialogMode::Open => dialog.pick_file().await,
+            PackageDialogMode::Save => dialog.set_file_name(&name).save_file().await,
+        };
+        let Some(file) = selected else { return Ok(None) };
+        let path = file.path();
+        if path.extension().and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(extension)) {
+            return path.to_str().map(|text| Some(text.to_owned()))
+                .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned());
+        }
+        if matches!(mode, PackageDialogMode::Open) {
+            return Err("请选择 .cuc5 城市包".to_owned());
+        }
+        // Some system dialogs do not append extensions. Present the completed name
+        // in the dialog so its overwrite prompt applies to the exact output path.
+        let stem = path.file_name().and_then(|file| file.to_str())
+            .ok_or_else(|| "该路径无法表示为 UTF-8".to_owned())?;
+        name = format!("{stem}.{extension}");
+        directory = path.parent().map(Path::to_owned);
+    }
 }
 
 #[derive(Serialize)]
@@ -330,10 +395,11 @@ fn collect_packages(directory: &Path, depth: u32, output: &mut Vec<PackageFile>)
 }
 
 #[tauri::command]
-async fn list_package_files() -> Result<Vec<PackageFile>, String> {
-    let root = project_root().join("data");
+async fn list_package_files(state: tauri::State<'_, AppState>, directory: Option<PathBuf>) -> Result<Vec<PackageFile>, String> {
     let mut packages = Vec::new();
-    collect_packages(&root, 4, &mut packages);
+    for root in state.paths.import_roots(directory.as_deref()) {
+        collect_packages(root, 4, &mut packages);
+    }
     packages.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(packages)
 }
@@ -381,10 +447,11 @@ fn collect_legacy(directory: &Path, depth: u32, output: &mut Vec<LegacyFile>) {
 }
 
 #[tauri::command]
-async fn list_legacy_files() -> Result<Vec<LegacyFile>, String> {
-    let root = project_root().join("data");
+async fn list_legacy_files(state: tauri::State<'_, AppState>, directory: Option<PathBuf>) -> Result<Vec<LegacyFile>, String> {
     let mut files = Vec::new();
-    collect_legacy(&root, 4, &mut files);
+    for root in state.paths.import_roots(directory.as_deref()) {
+        collect_legacy(root, 4, &mut files);
+    }
     files.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(files)
 }
@@ -392,13 +459,25 @@ async fn list_legacy_files() -> Result<Vec<LegacyFile>, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .manage(AppState::default())
+        .setup(|app| {
+            let user_data = app.path().app_local_data_dir()?;
+            app.manage(AppState {
+                paths: RuntimePaths::discover(&user_data)?,
+                draft_directory: user_data.join("recovery"),
+                sidecar: Mutex::new(None),
+                preview_sidecar: Mutex::new(None),
+            });
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             uc_request,
             uc_restart,
             preview_plan,
             list_cities,
             city_root,
+            choose_library_directory,
+            choose_package_path,
+            choose_commute_report_path,
             list_package_files,
             list_legacy_files
         ])

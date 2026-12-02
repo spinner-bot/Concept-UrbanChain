@@ -1,0 +1,1 @@
+5.14.0: both saves reported success. Reopening preserved the second window nearestX=17 but restored the original line name '东西线' instead of the first window rename. Reproduced in an isolated city with independent sidecars.

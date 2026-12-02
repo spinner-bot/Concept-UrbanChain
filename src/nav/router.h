@@ -32,15 +32,39 @@ struct RouteCandidate {
     double distance = 0.0;   // 在车里程
 };
 
-// 时间相关最短路导航器。
-// 状态为 (站点, 当前线路)；等待时间取到达站台时刻对应的发车间隔的一半。
+enum class NoRouteReason {
+    Unknown, SameStation, BothUnserved, OriginUnserved, DestinationUnserved,
+    Disconnected, OriginClosed, NoTimedJourney
+};
+
+struct RouteDiagnosis {
+    NoRouteReason reason = NoRouteReason::Unknown;
+    int nextOriginPeriodSec = -1;
+};
+
+struct OriginService {
+    bool served = false;
+    bool open = false;
+    int nextStart = -1;
+};
+
+// 时间相关最短路导航器。等待时间取到达站台时刻发车间隔的一半。
 class Router {
 public:
+    OriginService originService(const Network& network, Index origin, double departTimeSec) const;
     Journey findRoute(const Network& network, Index origin, Index destination,
                       double departTimeSec) const;
     // 批量版本：一个起点只跑一次 Dijkstra，返回到所有站点的行程。
     DynamicArray<Journey> findRoutesFrom(const Network& network, Index origin,
                                          double departTimeSec) const;
+
+    // 与逐终点候选导航采用相同的排序规则，跨终点复用搜索结果。
+    DynamicArray<Journey> findFastestCandidatesFrom(const Network& network, Index origin,
+                                                   double departTimeSec) const;
+
+    // 在已有查询没有候选时，区分停靠覆盖、乘客线网连通性和时刻条件。
+    RouteDiagnosis diagnoseNoRoute(const Network& network, Index origin, Index destination,
+                                   double departTimeSec) const;
 
     // 生成最多 maxCandidates 条互不相同的候选路线：
     // 最快路线 + 逐条线路惩罚后的替代路线 + 换乘惩罚路线。

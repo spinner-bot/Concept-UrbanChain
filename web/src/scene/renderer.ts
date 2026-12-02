@@ -1,6 +1,8 @@
+import { DEFAULT_STATION_LABEL_SIZE } from '@/composables/useStationLabels'
 import type {
   Camera,
   HitResult,
+  LabelFont,
   ScenePrimitive,
   SceneSnapshot,
   StyleRole,
@@ -30,12 +32,14 @@ const roleColors: Record<StyleRole, { fill?: string; stroke?: string; width?: nu
   selectedBackground: { stroke: '#3ce6d2' },
 }
 
-export function fitCamera(snapshot: SceneSnapshot, width: number, height: number): Camera {
+export function fitCamera(
+  snapshot: Pick<SceneSnapshot, 'bounds'>, width: number, height: number, maxScale = Infinity,
+): Camera {
   const [minX, minY] = snapshot.bounds.min
   const [maxX, maxY] = snapshot.bounds.max
   const spanX = Math.max(1, maxX - minX)
   const spanY = Math.max(1, maxY - minY)
-  const scale = Math.min((width * 0.82) / spanX, (height * 0.82) / spanY)
+  const scale = Math.min((width * 0.82) / spanX, (height * 0.82) / spanY, maxScale)
   const cx = (minX + maxX) / 2
   const cy = (minY + maxY) / 2
   return {
@@ -65,6 +69,17 @@ function pathFromPoints(ctx: CanvasRenderingContext2D, points: number[], camera:
   if (close) ctx.closePath()
 }
 
+function labelFont(font: LabelFont | undefined, size: number, weight: number) {
+  let family = ''
+  if (font?.family) {
+    const cssName = ['sans-serif', 'serif', 'monospace'].includes(font.family)
+      ? font.family
+      : JSON.stringify(font.family)
+    family = `${cssName}, `
+  }
+  return `${font?.weight || weight} ${font?.sizePx || size}px ${family}Inter, "Microsoft YaHei", "Noto Sans CJK SC", sans-serif`
+}
+
 function drawPrimitive(
   ctx: CanvasRenderingContext2D,
   primitive: ScenePrimitive,
@@ -89,7 +104,7 @@ function drawPrimitive(
   if (primitive.kind === 'circle') {
     if (!primitive.center) return
     const [cx, cy] = worldToScreen(camera, primitive.center[0], primitive.center[1])
-    const radius = primitive.screenSpace ? primitive.radius ?? 7 : (primitive.radius ?? 7) * camera.scale
+    const radius = circleRadius(primitive, camera)
     ctx.beginPath()
     ctx.arc(cx, cy, radius, 0, Math.PI * 2)
     ctx.fillStyle = colors.fill ?? '#ffffff'
@@ -103,7 +118,15 @@ function drawPrimitive(
   if (primitive.kind === 'text') {
     if (!primitive.textPosition || !primitive.text) return
     const [tx, ty] = worldToScreen(camera, primitive.textPosition[0], primitive.textPosition[1])
-    ctx.font = `${style.bold ? 700 : 500} 9px Inter, "Segoe UI", "Microsoft YaHei", sans-serif`
+    ctx.font = labelFont(primitive.font, 9, style.bold ? 700 : 500)
+    if (primitive.font) {
+      ctx.save()
+      ctx.lineJoin = 'round'
+      ctx.lineWidth = 3
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)'
+      ctx.strokeText(primitive.text, tx, ty)
+      ctx.restore()
+    }
     ctx.fillStyle = color
     ctx.fillText(primitive.text, tx, ty)
     return
@@ -135,6 +158,96 @@ function drawPrimitive(
   ctx.setLineDash([])
 }
 
+function circleRadius(primitive: ScenePrimitive, camera: Camera) {
+  return (primitive.radius ?? 7) * (primitive.screenSpace ? 1 : camera.scale)
+}
+
+interface Bounds {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+interface StationMarker {
+  index: number
+  x: number
+  y: number
+  radius: number
+  bounds: Bounds
+}
+
+function overlaps(a: Bounds, b: Bounds) {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+}
+
+function drawStationLabels(
+  ctx: CanvasRenderingContext2D,
+  markers: Map<number, StationMarker>,
+  labels: Map<number, ScenePrimitive>,
+  width: number,
+  height: number,
+  size: number,
+  selected: number | undefined,
+  highlighted: ReadonlySet<number>,
+) {
+  if (labels.size === 0) return
+  const visible = [...markers.values()].filter(({ bounds }) =>
+    overlaps(bounds, { left: 0, top: 0, right: width, bottom: height }),
+  )
+  const priority = (index: number) => {
+    if (index === selected) return 3
+    if (highlighted.has(index)) return 2
+    return labels.get(index)?.font ? 1 : 0
+  }
+  visible.sort((a, b) => priority(b.index) - priority(a.index))
+
+  ctx.save()
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 3
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)'
+  const occupied: Bounds[] = []
+
+  for (const marker of visible) {
+    const primitive = labels.get(marker.index)
+    const label = primitive?.text
+    if (!label) continue
+    const { x, y, radius } = marker
+    ctx.font = labelFont(primitive.font, size, 600)
+    const textWidth = Math.ceil(ctx.measureText(label).width)
+    const gap = Math.max(radius, highlighted.has(marker.index) ? 17 : 0) + 5
+    const halfHeight = (primitive.font?.sizePx || size) / 2
+    const positions = [
+      [x + gap, y],
+      [x - gap - textWidth, y],
+      [x - textWidth / 2, y - gap - halfHeight],
+      [x - textWidth / 2, y + gap + halfHeight],
+    ]
+    const candidates = positions.map(([left, center]) => ({
+      left: left - 2,
+      top: center - halfHeight - 2,
+      right: left + textWidth + 2,
+      bottom: center + halfHeight + 2,
+    })).filter((box) => box.left >= 0 && box.top >= 0 && box.right <= width && box.bottom <= height)
+    const available = candidates.find((box) =>
+      !occupied.some((other) => overlaps(box, other)) &&
+      !visible.some((other) => other !== marker && overlaps(box, other.bounds)),
+    )
+    const placement = available ?? (marker.index === selected ? candidates[0] : undefined)
+    if (!placement) continue
+
+    occupied.push(placement)
+    const tx = placement.left + 2
+    const ty = placement.top + halfHeight + 2
+    ctx.fillStyle = marker.index === selected ? '#0b5869' : '#172638'
+    ctx.strokeText(label, tx, ty)
+    ctx.fillText(label, tx, ty)
+  }
+  ctx.restore()
+}
+
 function findRegionPath(snapshot: SceneSnapshot, camera: Camera): Path2D | null {
   for (const layer of snapshot.layers) {
     for (const primitive of layer.primitives) {
@@ -157,6 +270,7 @@ function findRegionPath(snapshot: SceneSnapshot, camera: Camera): Path2D | null 
 export interface SceneHighlight {
   lines?: number[]
   stations?: number[]
+  endpoints?: { from?: number; to?: number }
 }
 
 export function drawScene(
@@ -168,6 +282,7 @@ export function drawScene(
   selection: HitResult | null,
   background = '#080d17',
   highlight: SceneHighlight | null = null,
+  stationLabelSize = DEFAULT_STATION_LABEL_SIZE,
 ) {
   ctx.clearRect(0, 0, width, height)
   ctx.fillStyle = background
@@ -175,9 +290,36 @@ export function drawScene(
 
   const region = findRegionPath(snapshot, camera)
   const clippedRoles = new Set<StyleRole>(['roadOuter', 'roadSurface', 'riverBank', 'riverSurface', 'coast'])
+  const stationMarkers = new Map<number, StationMarker>()
+  const stationLabels = new Map<number, ScenePrimitive>()
+  const stationSet = new Set(highlight?.stations)
+  const emphasized = new Set(stationSet)
+  const endpointMarkers = [
+    { index: highlight?.endpoints?.from, color: '#008b7e' },
+    { index: highlight?.endpoints?.to, color: '#c7680b' },
+  ]
+  for (const endpoint of endpointMarkers) {
+    if (endpoint.index !== undefined) emphasized.add(endpoint.index)
+  }
 
   for (const layer of snapshot.layers) {
     for (const primitive of layer.primitives) {
+      if (primitive.semantic?.kind === 'station') {
+        const index = primitive.semantic.index
+        if (primitive.kind === 'text' && primitive.text) {
+          stationLabels.set(index, primitive)
+          continue
+        }
+        if (primitive.kind === 'circle' && primitive.center) {
+          const [x, y] = worldToScreen(camera, ...primitive.center)
+          const radius = circleRadius(primitive, camera)
+          const extent = Math.max(radius, emphasized.has(index) ? 17 : 0) + 2
+          stationMarkers.set(index, {
+            index, x, y, radius,
+            bounds: { left: x - extent, top: y - extent, right: x + extent, bottom: y + extent },
+          })
+        }
+      }
       const clipped = clippedRoles.has(primitive.style.role)
       if (clipped && region) {
         ctx.save()
@@ -251,7 +393,6 @@ export function drawScene(
 
   if (highlight) {
     const lineSet = new Set(highlight.lines ?? [])
-    const stationSet = new Set(highlight.stations ?? [])
     if (lineSet.size > 0) {
       for (const layer of snapshot.layers) {
         for (const primitive of layer.primitives) {
@@ -296,6 +437,21 @@ export function drawScene(
       }
     }
   }
+
+  for (const { index, color } of endpointMarkers) {
+    const marker = index === undefined ? undefined : stationMarkers.get(index)
+    if (!marker) continue
+    ctx.beginPath()
+    ctx.arc(marker.x, marker.y, marker.radius + 3, 0, Math.PI * 2)
+    ctx.strokeStyle = color
+    ctx.lineWidth = 3
+    ctx.stroke()
+  }
+
+  drawStationLabels(
+    ctx, stationMarkers, stationLabels, width, height, stationLabelSize,
+    selection?.kind === 'station' ? selection.index : undefined, emphasized,
+  )
 }
 
 export function hitTest(

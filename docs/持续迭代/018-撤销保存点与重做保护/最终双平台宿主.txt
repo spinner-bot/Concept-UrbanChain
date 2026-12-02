@@ -1,0 +1,9 @@
+   Compiling concept-urbanchain-desktop v5.13.0 (/work/UrbanChain-savepoint/web/src-tauri)
+    Finished `release` profile [optimized] target(s) in 26.56s
+   Compiling concept-urbanchain-desktop v5.13.0 (/work/UrbanChain-savepoint/web/src-tauri)
+warning: linker stderr: corrupt .drectve at end of def file
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `concept-urbanchain-desktop` (bin "concept-urbanchain-desktop") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 30.82s

@@ -13,6 +13,7 @@ import {
 } from 'lucide-vue-next'
 import type {
   CityDocument,
+  ServicePeriod,
   ElementMeta,
   LineMeta,
   PlanMetrics,
@@ -20,6 +21,13 @@ import type {
   WorkspaceState,
 } from '@/api/desktop'
 import type { HitResult } from '@/scene/types'
+import { useStationLabels } from '@/composables/useStationLabels'
+import LabelFontFields from './LabelFontFields.vue'
+import ServiceSchedule from './ServiceSchedule.vue'
+import LineTimes from './LineTimes.vue'
+import LineStops from './LineStops.vue'
+import TransferTimes from './TransferTimes.vue'
+import NearestConnections from './NearestConnections.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -30,6 +38,9 @@ const props = defineProps<{
   advanced: boolean
   metrics: PlanMetrics | null
   busy: boolean
+  reload: () => Promise<boolean>
+  saveCommand: (name: string, fields: Record<string, unknown>) => Promise<boolean>
+  saveServicePeriods: (line: number, rows: ServicePeriod[]) => Promise<boolean>
   previewMode: 'off' | 'turbo' | 'fast' | 'balanced'
 }>()
 
@@ -44,6 +55,7 @@ const emit = defineEmits<{
 const elements = computed(() => props.document?.elements ?? [])
 const stations = computed(() => props.document?.stations ?? [])
 const lines = computed(() => props.document?.lines ?? [])
+const { stationLabelSize } = useStationLabels()
 
 const collapsedGroups = ref<string[]>([])
 
@@ -209,7 +221,7 @@ function renameElement(element: ElementMeta, event: Event) {
         <div class="section-label">
           <span>{{ t('元素') }} · {{ elements.length }}</span>
         </div>
-        <div class="element-groups">
+        <div class="element-groups" :class="{ 'bounded-list': selectedElement }">
           <div v-for="group in groupedElements" :key="group.key" class="element-group">
             <button type="button" class="group-head" @click="toggleGroup(group.key)">
               <component
@@ -324,6 +336,12 @@ function renameElement(element: ElementMeta, event: Event) {
                 @change="onElementNumber(selectedElement, 'level', $event)"
               />
             </label>
+            <LabelFontFields
+              :key="selectedElement.id"
+              :font="selectedElement.labelFont"
+              :default-size="9"
+              @change="emit('command', 'setLabelFont', { kind: 'background', index: selectedElement.index, labelFont: $event })"
+            />
             <div class="inline-toggles">
               <label class="switch">
                 <input
@@ -358,10 +376,8 @@ function renameElement(element: ElementMeta, event: Event) {
       </template>
 
       <template v-else-if="mode === 'plan'">
-        <div class="section-label">
-          <span>{{ t('站点') }} · {{ stations.length }}</span>
-          <span class="param-chip">{{ t('最近 {n} 站连边', { n: state?.nearestX ?? 0 }) }}</span>
-        </div>
+        <NearestConnections v-if="state" :key="state.meta.id" :count="state.nearestX" :stations="stations.length"
+          :disabled="busy" :save="saveCommand" />
         <div class="preview-control">
           <span>{{ t('实时预览') }}</span>
           <select
@@ -374,7 +390,7 @@ function renameElement(element: ElementMeta, event: Event) {
             <option value="balanced">Balanced</option>
           </select>
         </div>
-        <div class="item-list">
+        <div class="item-list" :class="{ 'bounded-list': selectedStation }">
           <button
             v-for="station in stations"
             :key="station.index"
@@ -423,6 +439,14 @@ function renameElement(element: ElementMeta, event: Event) {
                 />
               </label>
             </div>
+            <LabelFontFields
+              :key="selectedStation.id"
+              :font="selectedStation.labelFont"
+              :default-size="stationLabelSize"
+              @change="emit('command', 'setLabelFont', { kind: 'station', index: selectedStation.index, labelFont: $event })"
+            />
+            <TransferTimes v-if="document" :key="selectedStation.id" :station="selectedStation"
+              :city="document" :save="saveCommand" />
             <button type="button" class="danger-button" @click="removeStation(selectedStation)">
               <Trash2 :size="13" /> {{ t('删除站点') }}
             </button>
@@ -462,8 +486,10 @@ function renameElement(element: ElementMeta, event: Event) {
               <span>{{ t('颜色') }}</span>
               <input type="color" :value="selectedLine.color" @change="onLineColor(selectedLine, $event)" />
             </label>
-            <div class="detail-row"><span>{{ t('停站') }}</span><b>{{ selectedLine.dwellSec }} s</b></div>
-            <div class="detail-row"><span>{{ t('发车间隔') }}</span><b>{{ selectedLine.headwaySec ?? 300 }} s</b></div>
+            <LineTimes :key="selectedLine.index" :line="selectedLine" :disabled="busy" :save="saveCommand" />
+            <ServiceSchedule :key="selectedLine.index" :line="selectedLine" :save="saveServicePeriods" />
+            <LineStops :key="selectedLine.index" :line="selectedLine" :stations="stations" :disabled="busy"
+              :save="saveCommand" :reload="reload" />
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">
                 {{ index + 1 }}. {{ stop.name }}
@@ -515,6 +541,7 @@ function renameElement(element: ElementMeta, event: Event) {
         <template v-if="selectedLine">
           <div class="section-label">{{ t('线路详情') }}</div>
           <div class="detail-card">
+            <ServiceSchedule :line="selectedLine" />
             <div class="stop-list">
               <span v-for="(stop, index) in selectedLine.stops" :key="stop.index">
                 {{ index + 1 }}. {{ stop.name }}
@@ -682,17 +709,6 @@ function renameElement(element: ElementMeta, event: Event) {
   font-family: var(--font-mono);
 }
 
-.param-chip {
-  font-family: var(--font-mono);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 9px;
-}
-
 .element-groups {
   display: flex;
   flex-direction: column;
@@ -732,6 +748,11 @@ function renameElement(element: ElementMeta, event: Event) {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.bounded-list {
+  max-height: min(25vh, 240px);
+  overflow-y: auto;
 }
 
 .item-row {

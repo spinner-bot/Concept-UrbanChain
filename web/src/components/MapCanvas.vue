@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useStationLabels } from '@/composables/useStationLabels'
 import type { Camera, HitResult, SceneSnapshot } from '@/scene/types'
 import {
   drawScene,
@@ -55,6 +56,7 @@ const emit = defineEmits<{
 }>()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const { stationLabelSize } = useStationLabels()
 const panning = ref(false)
 const cursorStyle = computed(() => {
   if (props.tool === 'select') return 'default'
@@ -223,6 +225,7 @@ function draw() {
       props.selection,
       props.background,
       props.highlight,
+      stationLabelSize.value,
     )
   } else {
     ctx.clearRect(0, 0, width, height)
@@ -250,6 +253,40 @@ function fit() {
   cameraReady = true
   emitCamera()
   scheduleDraw()
+}
+
+function focusObject(target: HitResult) {
+  const scene = props.scene
+  if (!scene || !width || !height) return false
+  if (target.kind === 'station') {
+    const center = stationCenter(target.index)
+    if (!center) return false
+    const overview = fitCamera(scene, width, height)
+    const scale = Math.min(30, Math.max(camera.scale, overview.scale * 2))
+    camera = { scale, offsetX: width / 2 - center[0] * scale, offsetY: height / 2 - center[1] * scale }
+  } else if (target.kind === 'line') {
+    const bounds: SceneSnapshot['bounds'] = { min: [Infinity, Infinity], max: [-Infinity, -Infinity] }
+    for (const layer of scene.layers) {
+      for (const shape of layer.primitives) {
+        if (shape.semantic?.kind !== 'line' || shape.semantic.index !== target.index || !shape.points) continue
+        for (let i = 0; i + 1 < shape.points.length; i += 2) {
+          const x = shape.points[i], y = shape.points[i + 1]
+          bounds.min[0] = Math.min(bounds.min[0], x)
+          bounds.min[1] = Math.min(bounds.min[1], y)
+          bounds.max[0] = Math.max(bounds.max[0], x)
+          bounds.max[1] = Math.max(bounds.max[1], y)
+        }
+      }
+    }
+    if (!Number.isFinite(bounds.min[0])) return false
+    camera = fitCamera({ bounds }, width, height, 30)
+  } else {
+    return false
+  }
+  cameraReady = true
+  emitCamera()
+  scheduleDraw()
+  return true
 }
 
 function zoomBy(factor: number, cx = width / 2, cy = height / 2) {
@@ -408,7 +445,10 @@ watch(
 )
 
 watch(
-  () => [props.selection, props.draft, props.editPoints, props.highlight],
+  () => [
+    props.selection, props.draft, props.editPoints, props.highlight, props.background,
+    stationLabelSize.value,
+  ],
   () => scheduleDraw(),
   { deep: true },
 )
@@ -426,7 +466,7 @@ onBeforeUnmount(() => {
   if (resizeObserver) resizeObserver.disconnect()
 })
 
-defineExpose({ fit, zoomBy })
+defineExpose({ fit, zoomBy, focusObject })
 </script>
 
 <template>

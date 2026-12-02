@@ -1,4 +1,5 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHashHistory, type RouteLocationNormalizedLoaded } from 'vue-router'
+import { confirmLeave } from '@/composables/useSessionGuard'
 import HomeView from '@/views/HomeView.vue'
 
 export const router = createRouter({
@@ -15,4 +16,16 @@ export const router = createRouter({
       component: () => import('@/views/StudioView.vue'),
     },
   ],
+})
+
+export function workspaceKey(route: Pick<RouteLocationNormalizedLoaded, 'name' | 'query'>) {
+  if (route.name !== 'studio') return 'home'
+  if (route.query.new === '1') return JSON.stringify(['new', route.query.name ?? ''])
+  return JSON.stringify(['city', route.query.city ?? ''])
+}
+
+router.beforeEach((to, from) => {
+  if (from.name === 'studio' && workspaceKey(to) !== workspaceKey(from)) {
+    return confirmLeave('navigate')
+  }
 })

@@ -38,15 +38,22 @@ target_link_libraries(uc_plan PUBLIC uc_core)
 
 add_library(uc_v5 STATIC
     src/v5/json.cpp
+    src/v5/city_directory.cpp
     src/v5/city_io.cpp
     src/v5/city_session.cpp
+    src/v5/recovery_drafts.cpp
     src/v5/city_package.cpp
     src/v5/aes.cpp
+    src/v5/export_file.cpp
     src/v5/package.cpp
 )
 target_link_libraries(uc_v5 PUBLIC uc_core)
 if(WIN32)
-    target_link_libraries(uc_v5 PRIVATE Cabinet)
+    target_link_libraries(uc_v5 PRIVATE cabinet)
+    if(MINGW)
+        # The compression API declarations require the Windows 8 SDK level.
+        target_compile_definitions(uc_v5 PRIVATE _WIN32_WINNT=0x0602)
+    endif()
 endif()
 
 add_library(uc_scene STATIC
@@ -140,6 +147,60 @@ add_test(NAME uc_nav_tests COMMAND uc_nav_tests)
 add_executable(uc_plan_tests tests/plan_tests.cpp)
 target_link_libraries(uc_plan_tests PRIVATE uc_plan)
 add_test(NAME uc_plan_tests COMMAND uc_plan_tests)
+
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME uc_plan_session
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plan_session.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_library(uc_city_rename_probe MODULE tests/city_rename_probe.cpp)
+        target_link_libraries(uc_city_rename_probe PRIVATE ${CMAKE_DL_LIBS})
+        set(_city_save_test_args "$<TARGET_FILE:uc_city_rename_probe>")
+    endif()
+    add_test(NAME uc_conflict_save
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/conflict_save.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_savepoint_history
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/savepoint_history.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_recovery_drafts
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/recovery_drafts.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_city_save
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/city_save.py"
+                "$<TARGET_FILE:uc_sidecar>" ${_city_save_test_args})
+    add_test(NAME uc_package_export
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/package_export.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_library_import
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/library_import.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_service_periods
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/service_periods.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_station_reach
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/station_reach.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_line_stops
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/line_stops.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_line_times
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/line_times.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_commute_export
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/commute_export.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_commute_comparison
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/commute_comparison.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_route_diagnostics
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/route_diagnostics.py"
+                "$<TARGET_FILE:uc_sidecar>")
+    add_test(NAME uc_transfer_pair
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/transfer_pair.py"
+                "$<TARGET_FILE:uc_sidecar>")
+endif()
 
 if(TARGET uc_ui_tests)
     add_test(NAME uc_ui_tests COMMAND uc_ui_tests)

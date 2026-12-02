@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "/work/verify_webkit.py", line 41, in request
+    with urlopen(req, timeout=25) as response:
+  File "/usr/lib/python3.10/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+  File "/usr/lib/python3.10/urllib/request.py", line 525, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.10/urllib/request.py", line 634, in http_response
+    response = self.parent.error(
+  File "/usr/lib/python3.10/urllib/request.py", line 563, in error
+    return self._call_chain(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.10/urllib/request.py", line 643, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 500: Internal Server Error
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/work/UrbanChain-drafts/verify_native.py", line 136, in <module>
+    verify(binary.resolve(), library.resolve(), output)
+  File "/work/UrbanChain-drafts/verify_native.py", line 70, in verify
+    with desktop_session(binary) as js:
+  File "/usr/lib/python3.10/contextlib.py", line 135, in __enter__
+    return next(self.gen)
+  File "/work/verify_webkit.py", line 57, in desktop_session
+    result = request("POST", "/session", {"capabilities": {"alwaysMatch": options}})
+  File "/work/verify_webkit.py", line 44, in request
+    raise RuntimeError(error.read().decode()) from error
+RuntimeError: {"value":{"error":"session not created","message":"Failed to connect to browser: Failed to execute child process “/work/UrbanChain-drafts/desktop” (No such file or directory)","stacktrace":""}}

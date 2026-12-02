@@ -1,0 +1,4 @@
+5.3.0 home IDs: [('鹤汀兰都', '-'), ('镜浦', '-')]
+Previously edited stations.cuc5s before reimport: fcc9ecafb54d337b33cea4b39110bb5b591f18d712f3fd459537741e7df4c536
+Same file after reimport: 93dd33d65322c5461ac3fbc04e9168162bc5007f9e1d6a98cc0700f8c4608d8c
+The saved station name was overwritten in the temporary city library.

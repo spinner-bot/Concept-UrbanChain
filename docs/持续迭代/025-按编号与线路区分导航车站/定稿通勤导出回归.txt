@@ -1,0 +1,11 @@
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET /assets/index-DXcmK_do.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET /assets/index-CnHGa-n4.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET /assets/StudioView-DQfnHUsb.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET /assets/StudioView-DF-o9exq.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:26:56] code 404, message File not found
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET /assets/window-CVNKFPJX.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:26:56] "GET /assets/core-b35iMLeV.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 05:26:57] "GET / HTTP/1.1" 304 -
+Four parsed CSV records match independent C++ calculations and UI order for faster, newly reachable, no longer reachable and deleted-station trips. Checked signed numeric difference, zero, blanks, cross-midnight arrival, renamed/quoted text and spreadsheet text labels. Empty and calculating states, cancel, retry, English, 600px layout and a frozen export while another window changed a baseline passed. City bytes and dirty/undo state were preserved.

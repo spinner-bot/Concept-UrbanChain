@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
-  Command,
   Download,
   Globe2,
   Maximize2,
@@ -12,21 +11,27 @@ import {
   Redo2,
   Save,
   Search,
+  Settings,
   Sun,
   Undo2,
 } from 'lucide-vue-next'
 import MapCanvas from '@/components/MapCanvas.vue'
+import SaveConflictDialog from '@/components/SaveConflictDialog.vue'
+import SettingsDialog from '@/components/SettingsDialog.vue'
 import WindowControls from '@/components/WindowControls.vue'
 import InspectorPanel from '@/components/workspace/InspectorPanel.vue'
+import WorkspaceFinder from '@/components/workspace/WorkspaceFinder.vue'
 import NavigationPanel from '@/components/workspace/NavigationPanel.vue'
 import PlanDialog from '@/components/workspace/PlanDialog.vue'
 import type { PlanOptions } from '@/tools/plan'
 import ToolRail from '@/components/workspace/ToolRail.vue'
 import type { DraftShape } from '@/components/MapCanvas.vue'
 import { useTheme } from '@/composables/useTheme'
-import { findCity } from '@/api/cities'
+import { findCity, rememberOpenedCity } from '@/api/cities'
 import {
+  activeLibrary,
   cityRoot,
+  choosePackagePath,
   exportCuc5,
   findRoutes,
   previewPlan,
@@ -34,21 +39,29 @@ import {
   listCities,
   loadCity,
   newCity,
-  runPlan,
+  request,
   saveCity,
   sendCommand,
   type CityDocument,
   type ElementMeta,
   type PlanMetrics,
+  type PlanComparison,
+  type RouteDiagnosis,
+  type RouteEndpoint,
   type RouteOption,
   type SidecarResponse,
+  type ServicePeriod,
   type WorkspaceState,
 } from '@/api/desktop'
 import type { SceneHighlight } from '@/scene/renderer'
 import { locale, t, toggleLocale } from '@/i18n'
 import {
-  requestExitConfirmation,
+  beginEdit,
+  confirmLeave,
+  finishLeave,
+  destroyCurrentWindow,
   useSessionGuard,
+  waitForPendingEdits,
 } from '@/composables/useSessionGuard'
 import type { HitResult, SceneSnapshot } from '@/scene/types'
 import { findPreset, toolPresets, type ToolPreset } from '@/tools/presets'
@@ -57,10 +70,12 @@ type Mode = 'create' | 'plan' | 'preview'
 type StaticCityScene = SceneSnapshot & Pick<SidecarResponse, 'state' | 'document'>
 
 const route = useRoute()
+const router = useRouter()
 const { theme, toggleTheme } = useTheme()
 const desktop = isDesktop()
+const sessionLost = ref(false)
 
-const { dirty, setDirty, registerSaveHandler } = useSessionGuard()
+const { dirty, pendingEdits, leaveReason, setDirty, registerSaveHandler } = useSessionGuard()
 const canvasRef = ref<InstanceType<typeof MapCanvas> | null>(null)
 const scene = ref<SceneSnapshot | null>(null)
 const document = ref<CityDocument | null>(null)
@@ -74,24 +89,49 @@ const draft = ref<DraftShape | null>(null)
 const draftPresetId = ref<string | null>(null)
 const lineStops = ref<number[]>([])
 const loading = ref(true)
+const exporting = ref(false)
+const saving = ref(false)
+const conflictPath = ref('')
+const conflictError = ref('')
+const saveButton = ref<HTMLButtonElement | null>(null)
+const canExport = computed(() => desktop && !sessionLost.value && !!state.value && !loading.value && !exporting.value)
 const busy = ref(false)
 const planOpen = ref(false)
 const planRunning = ref(false)
+const proposal = ref<{ id: string; comparison: PlanComparison; metrics: PlanMetrics } | null>(null)
+const planError = ref('')
+let planGeneration = 0
 const errorMessage = ref('')
+const recoveryWarning = ref('')
 const statusText = ref('')
+let disposed = false
+let closeRequested = false
 let unlistenClose: (() => void) | null = null
 const cityPath = ref('')
+const workspaceLibrary = ref('')
+const documentRevision = ref(0)
+const comparisonScope = computed(() => (cityPath.value || (workspaceLibrary.value && cityId.value
+  ? workspaceLibrary.value + '/' + cityId.value : '')).replaceAll('\\', '/'))
 const cityId = ref('')
 const cityName = ref('尚未载入城市')
 const zoom = ref(1)
 const pointer = ref({ x: 0, y: 0 })
 const fps = ref(0)
 const paletteOpen = ref(false)
-const paletteQuery = ref('')
+const settingsOpen = ref(false)
 const navRoutes = ref<RouteOption[]>([])
+const navDiagnosis = ref<RouteDiagnosis | null>(null)
+const navError = ref('')
 const navBusy = ref(false)
+const navDepartTime = ref('08:00')
+const reachMinutes = ref('30')
+const reachMode = ref(false)
+const reachStations = ref<number[]>([])
 const navPreference = ref('recommended')
 const navActive = ref(-1)
+const navEndpoints = ref<Record<RouteEndpoint, string | null>>({ from: null, to: null })
+const navPick = ref<RouteEndpoint | null>(null)
+let navRequestId = 0
 const hideMap = ref(false)
 const previewScene = ref<SceneSnapshot | null>(null)
 const previewMetrics = ref<PlanMetrics | null>(null)
@@ -102,7 +142,7 @@ let previewInFlight = false
 let previewQueued = false
 
 const activePreset = computed(() => findPreset(activeToolId.value) ?? toolPresets[0])
-const canEdit = computed(() => desktop && mode.value !== 'preview')
+const canEdit = computed(() => desktop && !sessionLost.value && mode.value !== 'preview')
 
 const mapTool = computed(() => {
   if (mode.value === 'preview') return 'select'
@@ -148,17 +188,21 @@ const activeScene = computed(() => {
 })
 
 const navHighlight = computed<SceneHighlight | null>(() => {
-  if (navActive.value < 0) return null
+  if (!desktop || mode.value !== 'preview') return null
+  const indexFor = (id: string | null) =>
+    document.value?.stations.find((station) => station.id === id)?.index
+  const endpoints = { from: indexFor(navEndpoints.value.from), to: indexFor(navEndpoints.value.to) }
+  if (reachMode.value) return { stations: reachStations.value, endpoints: { from: endpoints.from } }
   const route = navRoutes.value[navActive.value]
-  if (!route) return null
+  if (!route && endpoints.from === undefined && endpoints.to === undefined) return null
   const lines = new Set<number>()
   const stations = new Set<number>()
-  for (const leg of route.legs) {
+  for (const leg of route?.legs ?? []) {
     lines.add(leg.line)
     stations.add(leg.fromStation)
     stations.add(leg.toStation)
   }
-  return { lines: [...lines], stations: [...stations] }
+  return { lines: [...lines], stations: [...stations], endpoints }
 })
 
 const draftHint = computed(() => {
@@ -206,10 +250,13 @@ const modeLabel = computed(() => {
 
 function applyResponse(response: SidecarResponse, fit = false): boolean {
   if (!response.ok) {
-    errorMessage.value = response.error ?? '操作失败'
+    if (response.error === 'workspace session ended') sessionLost.value = true
+    errorMessage.value = response.error === 'workspace session ended'
+      ? t('编辑进程已退出，请返回城市库查看恢复草稿。') : response.error ?? t('操作失败')
     statusText.value = errorMessage.value
     return false
   }
+  if (response.recoveryWarning !== undefined) recoveryWarning.value = response.recoveryWarning
   if (response.scene) scene.value = response.scene
   if (response.document) document.value = response.document
   if (response.state) {
@@ -284,23 +331,34 @@ async function run(
   name: string,
   fields: Record<string, unknown> = {},
 ): Promise<SidecarResponse | null> {
-  if (!desktop) return null
+  if (!desktop || sessionLost.value) return null
+  const finishEdit = beginEdit()
   try {
     const response = await sendCommand(name, fields)
+    if (response.ok) { metrics.value = null; documentRevision.value++ }
     applyResponse(response)
     return response
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
     return null
+  } finally {
+    finishEdit()
   }
 }
 
 async function bootstrap() {
+  closePlanner()
+  metrics.value = null
   loading.value = true
   errorMessage.value = ''
-  navRoutes.value = []
-  navActive.value = -1
+  resetRouteResults()
+  reachMode.value = false
+  reachStations.value = []
+  navDepartTime.value = '08:00'
+  reachMinutes.value = '30'
+  navEndpoints.value = { from: null, to: null }
+  navPick.value = null
   try {
     if (!desktop) {
       const city = await findCity(
@@ -311,6 +369,7 @@ async function bootstrap() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const { state: staticState, document: staticDocument, ...snapshot } =
         (await response.json()) as StaticCityScene
+      if (city && !disposed) rememberOpenedCity(city.id)
       scene.value = snapshot
       state.value = staticState ?? null
       document.value = staticDocument ?? null
@@ -319,6 +378,8 @@ async function bootstrap() {
       return
     }
 
+    const library = await activeLibrary()
+    workspaceLibrary.value = await cityRoot(library.path === library.defaultPath ? undefined : library.path)
     const wantsNew = route.query.new === '1'
     if (wantsNew) {
       const id = `city-${Date.now().toString(36)}`
@@ -342,14 +403,15 @@ async function bootstrap() {
       statusText.value = `${t('空白城市')} · ${t('选择工具开始绘制')}`
       return
     }
-    const cities = await listCities()
+    const cities = await listCities(workspaceLibrary.value)
     const found = cities.find((city) => city.id === wanted)
     if (!found) throw new Error(`城市不存在：${wanted}`)
     cityPath.value = found.path
     cityId.value = found.id
     cityName.value = found.name
     const response = await loadCity(found.path)
-    applyResponse(response, true)
+    if (!applyResponse(response, true)) return
+    if (!disposed) rememberOpenedCity(found.id, workspaceLibrary.value)
     const requestedMode = route.query.mode
     mode.value =
       requestedMode === 'create' || requestedMode === 'plan' ? requestedMode : 'preview'
@@ -362,43 +424,105 @@ async function bootstrap() {
   }
 }
 
-async function exportPackage() {
-  if (!desktop) return
-  await saveDocument()
-  const id = state.value?.meta.id || cityId.value || 'untitled'
-  let directory = cityPath.value
-  if (!directory) {
-    directory = `${await cityRoot()}/${id}`
-  }
-  const path = `${directory}/${id}.cuc5`
+async function exportPackage(destination: 'city' | 'choose' = 'city') {
+  if (!canExport.value) return
+  exporting.value = true
   try {
+    const id = state.value?.meta.id || cityId.value || 'untitled'
+    let path: string
+    if (destination === 'choose') {
+      const selected = await choosePackagePath('save', t('城市包另存为…'), `${id}.cuc5`)
+      if (!selected || disposed) return
+      if (pendingEdits.value) await waitForPendingEdits()
+      if (disposed) return
+      path = selected
+    } else {
+      if (!await saveDocument() || disposed) return
+      path = `${cityPath.value}/${id}.cuc5`
+    }
     const response = await exportCuc5(path)
     if (applyResponse(response)) {
       statusText.value = `${t('已导出城市包')} ${path}`
     }
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
+    errorMessage.value = t(error instanceof Error ? error.message : String(error))
     statusText.value = errorMessage.value
+  } finally {
+    exporting.value = false
   }
 }
 
 async function saveDocument() {
-  if (!desktop) return
+  if (!desktop || sessionLost.value || loading.value || !state.value || saving.value || conflictPath.value) return false
+  saving.value = true
+  if (pendingEdits.value) await waitForPendingEdits()
+  const finished = beginEdit()
   try {
+    if (disposed) return false
+    const root = await cityRoot(workspaceLibrary.value)
     let path = cityPath.value
     if (!path) {
-      const root = await cityRoot()
       const id = state.value?.meta.id || cityId.value || 'untitled'
       path = `${root}/${id}`
     }
-    const response = await saveCity(path)
+    const response = await saveCity(path, !cityPath.value)
+    if (disposed) return false
+    if (!response.ok && response.error === 'city changed on disk') {
+      if (leaveReason.value) finishLeave(false)
+      conflictError.value = ''
+      conflictPath.value = path
+      statusText.value = t('城市文件已发生变化')
+      return false
+    }
     if (applyResponse(response)) {
       cityPath.value = path
+      if (!disposed) rememberOpenedCity(response.state?.meta.id || cityId.value, workspaceLibrary.value)
       statusText.value = `${t('已保存到')} ${path}`
+      return true
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
     statusText.value = errorMessage.value
+  } finally {
+    saving.value = false
+    finished()
+  }
+  return false
+}
+
+async function dismissConflict() {
+  conflictPath.value = ''
+  await nextTick()
+  saveButton.value?.focus()
+}
+
+async function saveConflictCopy() {
+  if (saving.value || !conflictPath.value) return
+  saving.value = true
+  conflictError.value = ''
+  const finished = beginEdit()
+  let copyId = ''
+  try {
+    const library = await cityRoot(workspaceLibrary.value)
+    const reply = await request({ type: 'saveConflictCopy', library, suffix: t('（编辑副本）') })
+    if (disposed) return
+    if (!applyResponse(reply) || !reply.state?.meta.id) {
+      conflictError.value = t(reply.error || '保存失败')
+      if (sessionLost.value) conflictPath.value = ''
+      return
+    }
+    copyId = reply.state.meta.id
+    cityPath.value = library + '/' + copyId
+    rememberOpenedCity(copyId, library)
+    conflictPath.value = ''
+  } catch (error) {
+    conflictError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    saving.value = false
+    finished()
+  }
+  if (copyId && !disposed) {
+    await router.replace({ path: '/studio', query: { city: copyId, mode: mode.value } })
   }
 }
 
@@ -411,7 +535,10 @@ function setMode(next: Mode) {
   cancelDraft()
   selection.value = null
   activeToolId.value = 'select'
-  if (next !== 'preview') navActive.value = -1
+  if (next !== 'preview') {
+    resetRouteResults()
+    navPick.value = null
+  }
   mode.value = next
   if (next === 'plan') {
     statusText.value = t('规划模式站点与线路编辑')
@@ -438,6 +565,23 @@ function onToolSelect(preset: ToolPreset) {
 }
 
 function onSelect(value: HitResult | null) {
+  if (desktop && mode.value === 'preview') {
+    const endpoints = navEndpoints.value
+    const order = document.value?.stations ?? []
+    const hasStation = (id: string | null) => order.some((station) => station.id === id)
+    const next = navPick.value ?? (reachMode.value ? 'from' :
+      !hasStation(endpoints.from) ? 'from' : !hasStation(endpoints.to) ? 'to' : null)
+    if (value?.kind === 'station' && next) {
+      const station = order.find((item) => item.index === value.index)
+      if (station) {
+        setNavEndpoint(next, station.id)
+        selection.value = null
+        statusText.value = `${t(next === 'from' ? '起点' : '终点')} · ${station.name}`
+      }
+      return
+    }
+    if (navPick.value) return
+  }
   selection.value = value
   if (!value) {
     statusText.value = t('已取消选择')
@@ -707,10 +851,24 @@ function cancelDraft() {
   lineStops.value = []
 }
 
+async function reloadInspector() {
+  try {
+    const ok = applyResponse(await request({ type: 'document' }))
+    if (ok) ++documentRevision.value
+    return ok
+  } catch (error) {
+    statusText.value = error instanceof Error ? error.message : String(error)
+    return false
+  }
+}
+
 async function onInspectorCommand(name: string, fields: Record<string, unknown>) {
-  if (!canEdit.value) return
+  if (!canEdit.value) return false
   clearLinePreview()
   const response = await run(name, fields)
+  if ((name === 'setLineTimes' || name === 'applyLineStops') && response && !response.ok && !sessionLost.value) {
+    await reloadInspector()
+  }
   if (response?.ok) {
     if (name === 'removeElement' || name === 'removeStation' || name === 'removeLine') {
       selection.value = null
@@ -723,58 +881,119 @@ async function onInspectorCommand(name: string, fields: Record<string, unknown>)
     ) {
       scheduleStationPreview()
     }
-    statusText.value = t('已更新')
+    statusText.value = name === 'setNearestX' && response.state && response.addedEdges !== undefined
+      ? t('近邻数已设为 {n}，新增 {edges} 个区间', { n: response.state.nearestX, edges: response.addedEdges })
+      : t('已更新')
   }
+  return Boolean(response?.ok)
+}
+
+function saveServicePeriods(line: number, headway: ServicePeriod[]) {
+  return onInspectorCommand('setServicePeriods', { line, headway })
+}
+
+function closePlanner() {
+  ++planGeneration
+  if (proposal.value) {
+    void request({ type: 'discardPlan', proposalId: proposal.value.id }).catch(() => {})
+    statusText.value = t('已保留现有线网')
+  }
+  proposal.value = null
+  planError.value = ''
+  planOpen.value = false
+  planRunning.value = false
+  busy.value = false
 }
 
 async function runPlanner(options: PlanOptions) {
+  const generation = ++planGeneration
+  planError.value = ''
   clearLinePreview()
   planRunning.value = true
   busy.value = true
   statusText.value = t('自动规划中')
   try {
-    const response = await runPlan({
-      speed: options.speed,
-      maxLines: options.maxLines,
-      clusters: options.clusters,
-      minCoverage: options.minCoverage,
-    })
-    if (applyResponse(response)) {
-      selection.value = null
-      navRoutes.value = []
-      navActive.value = -1
-      statusText.value = response.metrics
-        ? `${t('规划完成')} · ${response.metrics.lines} · ${Math.round(response.metrics.elapsedMs)} ms`
-        : t('规划完成')
+    const response = await request({ type: 'preparePlan', ...options })
+    if (generation !== planGeneration) return
+    if (!response.ok || !response.proposalId || !response.comparison || !response.metrics) {
+      const message = response.error === 'no feasible plan proposal'
+        ? t('未生成可用线网，请调整规划参数。')
+        : response.error?.includes('unknown request type')
+          ? t('请更新桌面核心以比较规划方案。')
+          : response.error ?? t('规划失败')
+      throw new Error(message)
     }
+    proposal.value = { id: response.proposalId, comparison: response.comparison, metrics: response.metrics }
+    statusText.value = t('候选线网已就绪')
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-    statusText.value = errorMessage.value
+    if (generation === planGeneration) {
+      planError.value = error instanceof Error ? error.message : String(error)
+      statusText.value = planError.value
+    }
   } finally {
-    planRunning.value = false
-    busy.value = false
+    if (generation === planGeneration) {
+      planRunning.value = false
+      busy.value = false
+    }
+  }
+}
+
+async function acceptPlan() {
+  const selected = proposal.value
+  if (!selected || planRunning.value) return
+  const generation = planGeneration
+  planRunning.value = true
+  busy.value = true
+  const finishEdit = beginEdit()
+  try {
+    const response = await request({ type: 'applyPlan', proposalId: selected.id })
+    if (generation !== planGeneration) return
+    if (!response.ok) throw new Error(response.error === 'stale plan proposal'
+      ? t('城市已变化，请重新计算候选。') : response.error)
+    applyResponse(response)
+    documentRevision.value++
+    metrics.value = selected.metrics
+    selection.value = null
+    resetRouteResults()
+    statusText.value = t('已采用候选线网')
     planOpen.value = false
+  } catch (error) {
+    if (generation === planGeneration) planError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    finishEdit()
+    if (generation === planGeneration) {
+      proposal.value = null
+      planRunning.value = false
+      busy.value = false
+    }
   }
 }
 
 async function onRouteSearch(value: { from: number; to: number; departSec: number }) {
   if (!desktop) return
+  resetRouteResults()
+  const requestId = navRequestId
+  navPick.value = null
   navBusy.value = true
   try {
     const response = await findRoutes(value.from, value.to, value.departSec)
-    applyResponse(response)
-    if (response.ok) {
-      navRoutes.value = response.routes ?? []
-      navActive.value = navRoutes.value.length > 0 ? 0 : -1
-      statusText.value = navRoutes.value.length
-        ? t('找到 {n} 条候选路线', { n: navRoutes.value.length })
-        : t('没有路线')
+    if (requestId !== navRequestId) return
+    if (!applyResponse(response)) {
+      navError.value = response.error ?? t('查询失败')
+      return
     }
+    navRoutes.value = response.routes ?? []
+    navActive.value = navRoutes.value.length > 0 ? 0 : -1
+    if (!navRoutes.value.length) navDiagnosis.value = response.diagnosis ?? { code: 'unknown' }
+    statusText.value = navRoutes.value.length
+      ? t('找到 {n} 条候选路线', { n: navRoutes.value.length })
+      : t('没有路线')
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-    statusText.value = errorMessage.value
+    if (requestId !== navRequestId) return
+    navError.value = error instanceof Error ? error.message : String(error)
+    statusText.value = navError.value
   } finally {
-    navBusy.value = false
+    if (requestId === navRequestId) navBusy.value = false
   }
 }
 
@@ -791,28 +1010,73 @@ function onRouteSelect(index: number) {
   }
 }
 
-function onRouteClear() {
+function resetRouteResults() {
+  ++navRequestId
+  navDiagnosis.value = null
+  navError.value = ''
+  navBusy.value = false
   navRoutes.value = []
   navActive.value = -1
+}
+
+function setNavEndpoint(endpoint: RouteEndpoint, id: string | null) {
+  navPick.value = null
+  if (navEndpoints.value[endpoint] !== id) {
+    navEndpoints.value[endpoint] = id
+    resetRouteResults()
+    statusText.value = t('预览模式')
+  }
+}
+
+function setQueryMode(reach: boolean) {
+  if (reachMode.value === reach) return
+  reachMode.value = reach
+  reachStations.value = []
+  navPick.value = null
+  resetRouteResults()
+}
+
+function toggleNavPick(endpoint: RouteEndpoint) {
+  navPick.value = navPick.value === endpoint ? null : endpoint
+}
+
+function swapNavEndpoints() {
+  const { from, to } = navEndpoints.value
+  navEndpoints.value = { from: to, to: from }
+  navPick.value = null
+  resetRouteResults()
+  statusText.value = t('预览模式')
+}
+
+function onRouteClear() {
+  resetRouteResults()
   statusText.value = t('已清除路线')
 }
 
-async function undo() {
-  if (!desktop) return
-  const response = await run('undo')
-  if (response?.ok) {
-    selection.value = null
-    statusText.value = t('已撤销')
-  }
-}
-
-async function redo() {
-  if (!desktop) return
-  const response = await run('redo')
-  if (response?.ok) {
-    selection.value = null
-    statusText.value = t('已重做')
-  }
+async function changeHistory(action: 'undo' | 'redo') {
+  if (!desktop || sessionLost.value || !(action === 'undo' ? state.value?.canUndo : state.value?.canRedo)) return
+  const selected = selection.value
+  const previous = document.value
+  const before = selected?.kind === 'line' ? previous?.lines[selected.index] : null
+  const station = selected?.kind === 'station' ? previous?.stations[selected.index] : null
+  const response = await run(action)
+  if (!response?.ok) return
+  const after = before && response.document?.lines[before.index]
+  const sameStops = before && after && before.stops.length === after.stops.length &&
+    before.stops.every((stop, i) => stop.id === after.stops[i].id && stop.creationId === after.stops[i].creationId)
+  const samePeriods = before && after && JSON.stringify(before.headway) === JSON.stringify(after.headway)
+  const sameLineOperations = before && after && before.id === after.id && before.name === after.name &&
+    (sameStops
+      ? !samePeriods || before.dwellSec !== after.dwellSec ||
+        JSON.stringify(before.segmentRunSec) !== JSON.stringify(after.segmentRunSec)
+      : previous?.lines.length === response.document?.lines.length && before.color === after.color &&
+        samePeriods && before.dwellSec === after.dwellSec)
+  const transfersAtStation = (doc?: CityDocument | null) => doc?.transfers?.filter(row => row.station === station?.id)
+  const sameInterchange = station && response.document?.stations[station.index]?.id === station.id &&
+    JSON.stringify(transfersAtStation(previous)) !== JSON.stringify(transfersAtStation(response.document))
+  if (selection.value === selected && !sameLineOperations && !sameInterchange) selection.value = null
+  resetRouteResults()
+  statusText.value = t(action === 'undo' ? '已撤销' : '已重做')
 }
 
 function onCamera(value: { zoom: number }) {
@@ -828,72 +1092,75 @@ function onFps(value: number) {
 }
 
 const paletteActions = computed(() => {
-  const query = paletteQuery.value.trim().toLowerCase()
   const actions = [
-    { id: 'fit', label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
-    { id: 'theme', label: '切换主题', hint: 'T', run: toggleTheme },
-    { id: 'save', label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
-    { id: 'export', label: '导出 .cuc5 城市包', hint: 'E', run: () => void exportPackage() },
-    { id: 'undo', label: '撤销', hint: 'Ctrl Z', run: () => void undo() },
-    { id: 'redo', label: '重做', hint: 'Ctrl ⇧ Z', run: () => void redo() },
+    { id: 'fit', available: Boolean(scene.value), label: '适配视图', hint: 'F', run: () => canvasRef.value?.fit() },
+    { id: 'theme', label: '切换主题', hint: '', run: toggleTheme },
+    { id: 'save', available: desktop, label: '保存城市', hint: 'Ctrl S', run: () => void saveDocument() },
+    { id: 'export', available: canExport.value, label: '导出 .cuc5 城市包', hint: '', run: () => void exportPackage() },
+    { id: 'save-package-as', available: canExport.value, label: '城市包另存为…', hint: '', run: () => void exportPackage('choose') },
+    { id: 'undo', available: desktop && state.value?.canUndo === true, label: '撤销', hint: 'Ctrl Z', run: () => void changeHistory('undo') },
+    { id: 'redo', available: desktop && state.value?.canRedo === true, label: '重做', hint: 'Ctrl ⇧ Z', run: () => void changeHistory('redo') },
     {
-      id: 'plan',
+      id: 'plan', available: desktop,
       label: '自动规划',
-      hint: 'P',
+      hint: '',
       run: () => {
         if (mode.value !== 'plan') setMode('plan')
         planOpen.value = true
       },
     },
     {
-      id: 'create-mode',
+      id: 'create-mode', available: desktop && mode.value !== 'create',
       label: '切换到创作模式',
-      hint: '1',
+      hint: '',
       run: () => setMode('create'),
     },
     {
-      id: 'preview-mode',
+      id: 'preview-mode', available: mode.value !== 'preview',
       label: '切换到预览模式',
-      hint: '3',
+      hint: '',
       run: () => setMode('preview'),
     },
-    { id: 'deselect', label: '取消选择', hint: 'Esc', run: () => (selection.value = null) },
-    { id: 'clear-draft', label: '取消当前绘制', hint: 'Esc', run: cancelDraft },
+    { id: 'deselect', available: Boolean(selection.value), label: '取消选择', hint: 'Esc', run: () => (selection.value = null) },
+    { id: 'clear-draft', available: Boolean(draft.value), label: '取消当前绘制', hint: 'Esc', run: cancelDraft },
   ]
-  if (!query) return actions
-  return actions.filter((action) => action.label.toLowerCase().includes(query))
+  return actions.filter(action => action.available !== false)
 })
 
-function openPalette() {
-  paletteQuery.value = ''
-  paletteOpen.value = true
-}
-
-function runAction(action: { run: () => void }) {
-  paletteOpen.value = false
-  action.run()
+async function locateObject(target: HitResult) {
+  if (target.kind === 'line' && previewScene.value) {
+    clearLinePreview()
+    await nextTick()
+  }
+  if (!canvasRef.value?.focusObject(target)) return
+  selection.value = target
+  const object = target.kind === 'line'
+    ? document.value?.lines.find(line => line.index === target.index)
+    : document.value?.stations.find(station => station.index === target.index)
+  statusText.value = object?.name ?? t('已定位')
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (conflictPath.value || settingsOpen.value || planOpen.value || paletteOpen.value || leaveReason.value) return
   const target = event.target as HTMLElement | null
   const editing =
     target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.tagName === 'SELECT'
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
-    openPalette()
+    paletteOpen.value = true
     return
   }
   if (editing) return
   const modifier = event.ctrlKey || event.metaKey
   if (modifier && event.key.toLowerCase() === 'z') {
     event.preventDefault()
-    if (event.shiftKey) void redo()
-    else void undo()
+    if (event.shiftKey) void changeHistory('redo')
+    else void changeHistory('undo')
     return
   }
   if (modifier && event.key.toLowerCase() === 'y') {
     event.preventDefault()
-    void redo()
+    void changeHistory('redo')
     return
   }
   if (modifier && event.key.toLowerCase() === 's') {
@@ -902,7 +1169,7 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   if (event.key === 'Escape') {
-    if (paletteOpen.value) paletteOpen.value = false
+    if (navPick.value) navPick.value = null
     else if (draft.value) cancelDraft()
     else selection.value = null
     return
@@ -947,9 +1214,9 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 watch(
-  () => state.value?.dirty ?? false,
+  () => !sessionLost.value && (state.value?.dirty ?? false),
   (value) => setDirty(value),
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
 watch(previewMode, () => {
@@ -957,13 +1224,10 @@ watch(previewMode, () => {
   if (mode.value === 'plan') scheduleStationPreview()
 })
 
-registerSaveHandler(async () => {
-  await saveDocument()
-  return !(state.value?.dirty ?? false)
-})
+registerSaveHandler(saveDocument)
 
 function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (!dirty.value) return
+  if (!dirty.value && !pendingEdits.value) return
   event.preventDefault()
   event.returnValue = ''
 }
@@ -974,17 +1238,28 @@ onMounted(() => {
   if (desktop) {
     void (async () => {
       const { getCurrentWindow } = await import('@tauri-apps/api/window')
-      unlistenClose = await getCurrentWindow().onCloseRequested((event) => {
-        if (!dirty.value) return
+      const unlisten = await getCurrentWindow().onCloseRequested(async (event) => {
+        if (conflictPath.value) { event.preventDefault(); return }
+        if (!dirty.value && !pendingEdits.value) return
         event.preventDefault()
-        requestExitConfirmation()
+        if (closeRequested) return
+        closeRequested = true
+        try {
+          if (await confirmLeave('close')) await destroyCurrentWindow()
+        } finally {
+          closeRequested = false
+        }
       })
+      if (disposed) unlisten()
+      else unlistenClose = unlisten
     })()
   }
   void bootstrap()
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  closePlanner()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
   if (unlistenClose) unlistenClose()
@@ -996,7 +1271,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="studio-shell">
     <header class="topbar" data-tauri-drag-region>
-      <RouterLink class="brand brand-link" to="/">
+      <RouterLink class="brand brand-link" to="/" :aria-label="t('返回城市库')">
         <div class="brand-mark">UC</div>
         <div class="brand-copy">
           <strong>Concept UrbanChain</strong>
@@ -1007,7 +1282,8 @@ onBeforeUnmount(() => {
         <RouterLink to="/">{{ t('城市库') }}</RouterLink>
         <span>/</span>
         <b>{{ cityName }}</b>
-        <span v-if="state?.dirty" class="dirty-dot" ":title="t('有未保存修改')" />
+        <span v-if="state?.dirty" class="dirty-dot" role="img"
+          :title="t('有未保存修改')" :aria-label="t('有未保存修改')" />
       </div>
       <div class="mode-tabs">
         <button
@@ -1031,23 +1307,28 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="topbar-actions">
-        <button class="icon-button" type="button" :title="t('撤销') + ' (Ctrl+Z)'" :disabled="!state?.canUndo" @click="undo">
+        <button class="icon-button" type="button" :title="t('撤销') + ' (Ctrl+Z)'" :disabled="!state?.canUndo" @click="changeHistory('undo')">
           <Undo2 :size="15" />
         </button>
-        <button class="icon-button" type="button" :title="t('重做') + ' (Ctrl+Shift+Z)'" :disabled="!state?.canRedo" @click="redo">
+        <button class="icon-button" type="button" :title="t('重做') + ' (Ctrl+Shift+Z)'" :disabled="!state?.canRedo" @click="changeHistory('redo')">
           <Redo2 :size="15" />
         </button>
-        <button class="save-button" type="button" :disabled="!desktop" @click="saveDocument">
+        <button ref="saveButton" class="save-button" type="button" :disabled="!desktop || sessionLost || saving" @click="saveDocument">
           <Save :size="14" />
           {{ t('保存') }}
         </button>
-        <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!desktop" @click="exportPackage">
+        <button class="icon-button" type="button" :title="t('导出城市包')" :disabled="!canExport" @click="exportPackage()">
           <Download :size="15" />
         </button>
-        <button class="command-button" type="button" @click="openPalette">
+        <button v-if="desktop" class="save-as-button" type="button" :title="t('城市包另存为…')"
+          :disabled="!canExport" @click="exportPackage('choose')">{{ t('另存为…') }}</button>
+        <button class="command-button" type="button" :title="t('工作台查找')" @click="paletteOpen = true">
           <Search :size="14" />
-          <span>{{ t('命令') }}</span>
+          <span>{{ t('查找') }}</span>
           <kbd>Ctrl K</kbd>
+        </button>
+        <button class="icon-button" type="button" :aria-label="t('设置')" :title="t('设置')" @click="settingsOpen = true">
+          <Settings :size="15" />
         </button>
         <button
           class="theme-toggle"
@@ -1105,7 +1386,11 @@ onBeforeUnmount(() => {
 
       <div v-if="scene" class="stage-badge">
         <i />
-        {{ statusText || `${t(modeLabel)} · ${desktop ? 'C++' : t('只读预览')}` }}
+        <template v-if="sessionLost">
+          {{ t('编辑进程已退出，请返回城市库查看恢复草稿。') }}
+          <RouterLink class="recover-home" to="/">{{ t('返回城市库') }}</RouterLink>
+        </template>
+        <template v-else>{{ statusText || `${t(modeLabel)} · ${desktop ? 'C++' : t('只读预览')}` }}</template>
       </div>
 
       <div v-if="previewScene" class="preview-banner">
@@ -1142,16 +1427,35 @@ onBeforeUnmount(() => {
       v-if="mode === 'preview' && desktop"
       class="studio-inspector"
       :document="document"
+      v-model:depart-time="navDepartTime"
+      v-model:minutes="reachMinutes"
+      :reach-mode="reachMode"
+      @query-mode="setQueryMode"
+      @reach-highlight="reachStations = $event"
+      :comparison-scope="comparisonScope"
+      :city="state?.meta"
+      :revision="documentRevision"
+      :lost-session="sessionLost"
+      @lost="applyResponse({ ok: false, error: 'workspace session ended' })"
       :routes="navRoutes"
+      :diagnosis="navDiagnosis"
+      :search-error="navError"
       :busy="navBusy"
       :preference="navPreference"
       :active-index="navActive"
+      :selected-line="selection?.kind === 'line' ? selection.index : null"
+      @select-line="(index) => onSelect(index === null ? null : { kind: 'line', index })"
       :map-visible="!hideMap"
+      :endpoints="navEndpoints"
+      :map-pick="navPick"
       @search="onRouteSearch"
       @preference="(value) => (navPreference = value)"
       @select-route="onRouteSelect"
       @clear="onRouteClear"
       @toggle-map="hideMap = !hideMap"
+      @set-endpoint="setNavEndpoint"
+      @pick-on-map="toggleNavPick"
+      @swap-endpoints="swapNavEndpoints"
     />
     <InspectorPanel
       v-else
@@ -1162,8 +1466,11 @@ onBeforeUnmount(() => {
       :selection="selection"
       :advanced="advanced"
       :metrics="metrics"
-      :busy="busy"
+      :busy="busy || sessionLost || loading"
       :preview-mode="previewMode"
+      :save-service-periods="saveServicePeriods"
+      :save-command="onInspectorCommand"
+      :reload="reloadInspector"
       @update:selection="onSelect"
       @command="onInspectorCommand"
       @plan="planOpen = true"
@@ -1178,39 +1485,39 @@ onBeforeUnmount(() => {
       <span>{{ t(modeLabel) }}</span>
       <span v-if="state">X = {{ state.nearestX }} · {{ state.edgeCount }} {{ t('区间') }}</span>
       <span class="spacer" />
-      <span>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.1.4</b>
+      <span v-if="recoveryWarning" class="recovery-warning" role="alert" :title="recoveryWarning">
+        {{ t('恢复草稿未能更新，请手动保存。') }}
+      </span>
+      <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
+      <b>v5.20.0</b>
     </footer>
+
+    <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
 
     <PlanDialog
       :open="planOpen"
       :busy="planRunning"
+      :comparison="proposal?.comparison ?? null"
+      :error="planError"
       :station-count="document?.stations.length ?? 0"
       :nearest-x="state?.nearestX ?? 0"
       :advanced="advanced"
-      @close="planOpen = false"
+      @close="closePlanner"
+      @accept="acceptPlan"
       @run="runPlanner"
     />
 
-    <div v-if="paletteOpen" class="palette-backdrop" @click.self="paletteOpen = false">
-      <div class="palette">
-        <div class="palette-input">
-          <Command :size="15" />
-          <input v-model="paletteQuery" autofocus :placeholder="t('输入命令，例如 保存、自动规划…')" />
-          <kbd>Esc</kbd>
-        </div>
-        <div class="palette-list">
-          <button v-for="action in paletteActions" :key="action.id" @click="runAction(action)">
-            <span>{{ t(action.label) }}</span>
-            <kbd>{{ action.hint }}</kbd>
-          </button>
-        </div>
-      </div>
-    </div>
+    <SaveConflictDialog v-if="conflictPath" :path="conflictPath" :busy="saving" :error="conflictError"
+      @cancel="dismissConflict" @copy="saveConflictCopy" />
+    <WorkspaceFinder v-if="paletteOpen" :commands="paletteActions" :city="document" :scene="scene"
+      :include-network="mode !== 'create'" @close="paletteOpen = false" @locate="locateObject" />
   </div>
 </template>
 
 <style scoped>
+.recovery-warning { color: var(--amber); }
+.stage-badge:has(.recover-home) { pointer-events: auto; }
+.recover-home { color: var(--accent); text-decoration: underline; }
 .studio-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -1230,6 +1537,9 @@ onBeforeUnmount(() => {
 .brand-link:hover .brand-copy strong {
   color: var(--accent);
 }
+
+.crumbs { overflow: hidden; }
+.crumbs b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .crumbs a {
   color: var(--text-3);
@@ -1405,77 +1715,6 @@ onBeforeUnmount(() => {
   animation: pulse 1.4s ease-in-out infinite;
 }
 
-.palette-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: start center;
-  padding-top: 18vh;
-  background: rgba(3, 6, 12, 0.58);
-  backdrop-filter: blur(6px);
-}
-
-.palette {
-  width: min(520px, calc(100vw - 32px));
-  border: 1px solid var(--border-strong);
-  border-radius: 14px;
-  background: var(--surface-solid);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85);
-  overflow: hidden;
-}
-
-.palette-input {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 14px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-2);
-}
-
-.palette-input input {
-  flex: 1;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-}
-
-.palette-input kbd,
-.palette-list kbd {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  color: var(--text-3);
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--surface-3);
-}
-
-.palette-list {
-  display: grid;
-  padding: 6px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.palette-list button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 10px;
-  border-radius: 7px;
-  color: var(--text-2);
-  font-size: 12px;
-  text-align: left;
-}
-
-.palette-list button:hover {
-  color: var(--text);
-  background: var(--accent-soft);
-}
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -1488,6 +1727,10 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1080px) {
+  .topbar { gap: 10px; padding-inline: 10px; }
+  .topbar-actions { gap: 4px; }
+  .brand-link { min-width: 0; padding-right: 10px; }
+  .brand-copy { display: none; }
   .studio-shell {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
@@ -1495,4 +1738,10 @@ onBeforeUnmount(() => {
     display: none;
   }
 }
+.save-as-button {
+  white-space: nowrap; padding: 4px 6px; border-radius: 5px;
+  color: var(--text-2); font-size: 12px;
+}
+.save-as-button:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
+.save-as-button:disabled { opacity: .4; }
 </style>

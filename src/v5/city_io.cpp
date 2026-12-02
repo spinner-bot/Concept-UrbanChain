@@ -1,15 +1,16 @@
 #include "v5/city_io.h"
+#include "v5/city_directory.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <sstream>
+#include <utility>
 
 #include "core/background.h"
 #include "io/line_io.h"
 #include "io/map_io.h"
-#include "v5/json.h"
 
 namespace uc {
 namespace v5 {
@@ -42,33 +43,6 @@ bool parseColor(const std::string& text, std::uint32_t* out) {
         value = value * 16 + static_cast<std::uint32_t>(digit);
     }
     *out = value;
-    return true;
-}
-
-bool readTextFile(const std::filesystem::path& path, std::string* text, std::string* error) {
-    std::ifstream input(path, std::ios::binary);
-    if (!input) {
-        if (error != nullptr) {
-            *error = "cannot open " + path.u8string();
-        }
-        return false;
-    }
-    std::ostringstream buffer;
-    buffer << input.rdbuf();
-    *text = buffer.str();
-    return true;
-}
-
-bool writeTextFile(const std::filesystem::path& path, const std::string& text,
-                   std::string* error) {
-    std::ofstream output(path, std::ios::binary | std::ios::trunc);
-    if (!output) {
-        if (error != nullptr) {
-            *error = "cannot write " + path.u8string();
-        }
-        return false;
-    }
-    output << text;
     return true;
 }
 
@@ -110,6 +84,7 @@ std::string mapToJsonImpl(const Map& map) {
         element.set("level", JsonValue::makeNumber(feature.level));
         element.set("visible", JsonValue::makeBool(feature.visible));
         element.set("locked", JsonValue::makeBool(feature.locked));
+        writeLabelFont(element, feature.labelFont);
         if (feature.hasColor) {
             element.set("color", JsonValue::makeString(colorHex(feature.color)));
         }
@@ -147,9 +122,11 @@ std::string stationsToJsonImpl(const Map& map, int nearestX) {
         const Station& station = map.station(i);
         JsonValue item = JsonValue::makeObject();
         item.set("id", JsonValue::makeString(station.id));
+        if (!station.creationId.empty()) item.set("creationId", JsonValue::makeString(station.creationId));
         item.set("name", JsonValue::makeString(station.name));
         item.set("x", JsonValue::makeNumber(station.position.x));
         item.set("y", JsonValue::makeNumber(station.position.y));
+        writeLabelFont(item, station.labelFont);
         stations->push(item);
     }
     root.set("stations", stations);
@@ -184,25 +161,55 @@ std::string networkToJsonImpl(const Network& network) {
         item.set("stops", stops);
         JsonValue ops = JsonValue::makeObject();
         ops.set("dwellSec", JsonValue::makeNumber(line.ops().dwellSec));
-        JsonValue run = JsonValue::makeArray();
-        for (std::size_t r = 0; r < line.ops().segmentRunSec.size(); ++r) {
-            run.push(JsonValue::makeNumber(line.ops().segmentRunSec[r]));
-        }
-        ops.set("segmentRunSec", run);
-        JsonValue headway = JsonValue::makeArray();
-        for (std::size_t h = 0; h < line.ops().headway.size(); ++h) {
-            JsonValue period = JsonValue::makeObject();
-            period.set("start", JsonValue::makeNumber(line.ops().headway[h].startSec));
-            period.set("end", JsonValue::makeNumber(line.ops().headway[h].endSec));
-            period.set("headway", JsonValue::makeNumber(line.ops().headway[h].headwaySec));
-            headway.push(period);
-        }
-        ops.set("headway", headway);
+        ops.set("segmentRunSec", segmentRunTimesToJson(line.ops().segmentRunSec));
+        ops.set("headway", headwayToJson(line.ops().headway));
         item.set("ops", ops);
         lines->push(item);
     }
     root.set("lines", lines);
+    JsonValue transfers = transfersToJson(network);
+    if (!transfers.array.empty()) root.set("transfers", std::move(transfers));
     return jsonToString(root);
+}
+
+int transferLineIndex(const JsonValue& item, const char* field, int offset) {
+    const JsonValue* value = item.find(field);
+    const double index = value ? value->numberOr(-1) : -1;
+    if (index < 0 || index >= kTransferIndexLimit - offset || std::floor(index) != index) {
+        return -1;
+    }
+    return offset + static_cast<int>(index);
+}
+
+bool readTransfers(const JsonValue& root, const Network& network,
+                   DynamicArray<TransferRecord>& records, std::string* error) {
+    const JsonValue* transfers = root.find("transfers");
+    if (!transfers) {
+        return true;
+    }
+    if (!transfers->isArray()) {
+        if (error) *error = "cuc5n: transfers must be an array";
+        return false;
+    }
+    const int offset = static_cast<int>(network.lines().size());
+    for (std::size_t i = 0; i < transfers->array.size(); ++i) {
+        const JsonValue* item = transfers->array[i];
+        const JsonValue* station = item->find("station");
+        const JsonValue* seconds = item->find("seconds");
+        TransferRecord record;
+        record.station = station ? network.map().findStation(station->stringOr("")) : kInvalidIndex;
+        record.fromLine = transferLineIndex(*item, "fromLine", offset);
+        record.toLine = transferLineIndex(*item, "toLine", offset);
+        record.seconds = seconds ? seconds->numberOr(-1) : -1;
+        if (record.station < 0 || record.station >= kTransferIndexLimit || record.fromLine < 0 ||
+            record.toLine < 0 || record.fromLine == record.toLine ||
+            !std::isfinite(record.seconds) || record.seconds < 0) {
+            if (error) *error = "cuc5n: invalid transfer record " + std::to_string(records.size());
+            return false;
+        }
+        records.push_back(record);
+    }
+    return true;
 }
 
 void pushSupplemental(Map& map, DynamicArray<std::string>& from, DynamicArray<std::string>& to,
@@ -231,11 +238,91 @@ int defaultNearestX(int stationCount) {
 
 int buildNearestEdges(Map& map, int nearestX) { return map.connectNearestStations(nearestX); }
 
+JsonValue transfersToJson(const Network& network) {
+    const auto records = network.transferRecords();
+    JsonValue transfers = JsonValue::makeArray();
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        const TransferRecord& record = records[i];
+        JsonValue item = JsonValue::makeObject();
+        item.set("station", JsonValue::makeString(network.map().station(record.station).id));
+        item.set("fromLine", JsonValue::makeNumber(record.fromLine));
+        item.set("toLine", JsonValue::makeNumber(record.toLine));
+        item.set("seconds", JsonValue::makeNumber(record.seconds));
+        transfers.push(std::move(item));
+    }
+    return transfers;
+}
+
+JsonValue segmentRunTimesToJson(const DynamicArray<double>& seconds) {
+    JsonValue array = JsonValue::makeArray();
+    for (std::size_t i = 0; i < seconds.size(); ++i) {
+        array.push(JsonValue::makeNumber(seconds[i]));
+    }
+    return array;
+}
+
+JsonValue headwayToJson(const DynamicArray<HeadwayPeriod>& periods) {
+    JsonValue array = JsonValue::makeArray();
+    for (std::size_t i = 0; i < periods.size(); ++i) {
+        const HeadwayPeriod& period = periods[i];
+        JsonValue row = JsonValue::makeObject();
+        row.set("start", JsonValue::makeNumber(period.startSec));
+        row.set("end", JsonValue::makeNumber(period.endSec));
+        row.set("headway", JsonValue::makeNumber(period.headwaySec));
+        array.push(std::move(row));
+    }
+    return array;
+}
+
 std::string mapToJson(const Map& map) { return mapToJsonImpl(map); }
 std::string stationsToJson(const Map& map, int nearestX) {
     return stationsToJsonImpl(map, nearestX);
 }
 std::string networkToJson(const Network& network) { return networkToJsonImpl(network); }
+
+void writeLabelFont(JsonValue& object, const LabelFont& font) {
+    if (font.empty()) {
+        return;
+    }
+    JsonValue field = JsonValue::makeObject();
+    if (!font.family.empty()) {
+        field.set("family", JsonValue::makeString(font.family));
+    }
+    if (font.sizePx != 0) {
+        field.set("sizePx", JsonValue::makeNumber(font.sizePx));
+    }
+    if (font.weight != 0) {
+        field.set("weight", JsonValue::makeNumber(font.weight));
+    }
+    object.set("labelFont", field);
+}
+
+LabelFont readLabelFont(const JsonValue& object, LabelFont font) {
+    const JsonValue* field = object.find("labelFont");
+    if (field == nullptr) {
+        return font;
+    }
+    if (field->isNull()) {
+        return {};
+    }
+    const JsonValue* family = field->find("family");
+    if (family != nullptr && family->isString() &&
+        std::none_of(family->string.begin(), family->string.end(),
+                     [](unsigned char c) { return c < 0x20; })) {
+        font.family = family->string;
+    }
+    auto readNumber = [field](const char* key, int current, int min, int max) {
+        const JsonValue* member = field->find(key);
+        const double value = member == nullptr ? current : member->numberOr(current);
+        if (value == 0 || (value >= min && value <= max)) {
+            return static_cast<int>(std::lround(value));
+        }
+        return current;
+    };
+    font.sizePx = readNumber("sizePx", font.sizePx, 8, 48);
+    font.weight = readNumber("weight", font.weight, 100, 900);
+    return font;
+}
 
 std::string manifestToJson(const CityMeta& meta) {
     JsonValue root = JsonValue::makeObject();
@@ -271,6 +358,7 @@ bool mapFromJson(const std::string& text, Map& map, std::string* error) {
             continue;
         }
         BackgroundFeature feature;
+        feature.labelFont = readLabelFont(element);
         const JsonValue* id = element.find("id");
         feature.id = id != nullptr ? id->stringOr("") : "";
         const JsonValue* name = element.find("name");
@@ -355,6 +443,8 @@ bool stationsFromJson(const std::string& text, Map& map, int* nearestX, std::str
             continue;
         }
         Station station;
+        station.labelFont = readLabelFont(item);
+        if (const auto* created = item.find("creationId")) station.creationId = created->stringOr("");
         const JsonValue* id = item.find("id");
         station.id = id != nullptr ? id->stringOr("") : "";
         if (station.id.empty()) {
@@ -406,10 +496,19 @@ bool networkFromJson(const std::string& text, Network& network, std::string* err
     if (!parseJson(text, &root, error)) {
         return false;
     }
+    DynamicArray<TransferRecord> records;
+    if (!readTransfers(root, network, records, error)) {
+        return false;
+    }
     const JsonValue* lines = arrayField(root, "lines");
     if (lines == nullptr) {
+        if (!records.empty()) {
+            if (error) *error = "cuc5n: missing lines for transfer records";
+            return false;
+        }
         return true;  // 允许空线网
     }
+    DynamicArray<Line> parsedLines;
     for (std::size_t i = 0; i < lines->array.size(); ++i) {
         const JsonValue& item = *lines->array[i];
         if (!item.isObject()) {
@@ -437,8 +536,8 @@ bool networkFromJson(const std::string& text, Network& network, std::string* err
             }
             if (valid) {
                 line.setStations(indices);
-            } else if (error != nullptr) {
-                *error = "cuc5n: line references unknown station";
+            } else {
+                if (error) *error = "cuc5n: line references unknown station";
                 return false;
             }
         }
@@ -472,7 +571,14 @@ bool networkFromJson(const std::string& text, Network& network, std::string* err
                 }
             }
         }
-        network.addLine(line);
+        parsedLines.push_back(std::move(line));
+    }
+    for (std::size_t i = 0; i < parsedLines.size(); ++i) {
+        network.addLine(std::move(parsedLines[i]));
+    }
+    for (std::size_t i = 0; i < records.size(); ++i) {
+        const TransferRecord& record = records[i];
+        network.setTransferTime(record.station, record.fromLine, record.toLine, record.seconds);
     }
     return true;
 }
@@ -507,66 +613,39 @@ bool manifestFromJson(const std::string& text, CityMeta* meta, std::string* erro
 }
 
 bool loadCity(const std::string& directory, Network& network, CityMeta* meta,
-              std::string* error) {
+              std::string* error, CityFiles* loaded) {
     const std::filesystem::path root = std::filesystem::u8path(directory);
-    std::string text;
-    if (!readTextFile(root / "manifest.json", &text, error)) {
-        return false;
-    }
+    CityFiles files;
+    if (!readCityFiles(root, files, error)) return false;
     CityMeta local;
-    if (!manifestFromJson(text, &local, error)) {
-        return false;
-    }
-    if (!readTextFile(root / "map.cuc5m", &text, error)) {
-        return false;
-    }
-    if (!mapFromJson(text, network.map(), error)) {
-        return false;
-    }
-    if (!readTextFile(root / "stations.cuc5s", &text, error)) {
-        return false;
-    }
     int nearestX = 0;
-    if (!stationsFromJson(text, network.map(), &nearestX, error)) {
-        return false;
-    }
-    if (!readTextFile(root / "network.cuc5n", &text, error)) {
-        return false;
-    }
-    if (!networkFromJson(text, network, error)) {
-        return false;
-    }
+    if (!manifestFromJson(files.manifest, &local, error) ||
+        !mapFromJson(files.map, network.map(), error) ||
+        !stationsFromJson(files.stations, network.map(), &nearestX, error) ||
+        !networkFromJson(files.network, network, error)) return false;
     local.stationCount = network.map().stationCount();
     local.lineCount = static_cast<int>(network.lines().size());
     local.nearestX = nearestX > 0 ? nearestX : defaultNearestX(local.stationCount);
     if (meta != nullptr) {
         *meta = local;
     }
+    if (loaded) *loaded = std::move(files);
     return true;
 }
 
 bool saveCity(const std::string& directory, const Network& network, const CityMeta& meta,
-              std::string* error) {
-    std::error_code ec;
-    const std::filesystem::path root = std::filesystem::u8path(directory);
-    std::filesystem::create_directories(root, ec);
-    if (ec) {
-        if (error != nullptr) {
-            *error = "cannot create city directory: " + ec.message();
-        }
-        return false;
-    }
+              std::string* error, const CityFiles* expected, CityFiles* written, bool newOnly) {
     CityMeta resolved = meta;
     resolved.stationCount = network.map().stationCount();
     resolved.lineCount = static_cast<int>(network.lines().size());
     if (resolved.nearestX <= 0) {
         resolved.nearestX = defaultNearestX(resolved.stationCount);
     }
-    return writeTextFile(root / "manifest.json", manifestToJson(resolved), error) &&
-           writeTextFile(root / "map.cuc5m", mapToJson(network.map()), error) &&
-           writeTextFile(root / "stations.cuc5s",
-                         stationsToJson(network.map(), resolved.nearestX), error) &&
-           writeTextFile(root / "network.cuc5n", networkToJson(network), error);
+    CityFiles files{mapToJson(network.map()), stationsToJson(network.map(), resolved.nearestX),
+                    networkToJson(network), manifestToJson(resolved)};
+    if (!publishCityFiles(std::filesystem::u8path(directory), files, error, expected, newOnly)) return false;
+    if (written) *written = std::move(files);
+    return true;
 }
 
 bool importLegacy(const std::string& mapPath, const std::string& linePath, Network& network,

@@ -1,0 +1,78 @@
+[  1%] Building CXX object CMakeFiles/uc_core.dir/src/nav/router.cpp.o
+[  2%] Linking CXX static library libuc_core.a
+[ 11%] Built target uc_core
+[ 11%] Built target uc_tests_autogen_timestamp_deps
+[ 16%] Built target uc_scene
+[ 26%] Built target uc_plan
+[ 35%] Built target uc_v5
+[ 35%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 35%] Built target uc_ui_autogen_timestamp_deps
+[ 35%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 36%] Built target uc_tests_autogen
+[ 36%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 36%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 37%] Built target uc_nav_tests_autogen
+[ 38%] Linking CXX executable uc_city_export
+[ 40%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 41%] Linking CXX executable plan_lab
+[ 42%] Built target uc_ui_autogen
+[ 43%] Linking CXX executable uc_tests
+[ 45%] Built target uc_city_export
+[ 46%] Built target plan_lab
+[ 47%] Built target uc_scene_tests_autogen
+[ 48%] Built target uc_v5_tests_autogen
+[ 52%] Built target uc_tests
+[ 53%] Linking CXX executable uc_nav_tests
+[ 55%] Built target uc_plan_tests_autogen
+[ 67%] Built target uc_ui
+[ 68%] Linking CXX executable uc_scene_tests
+[ 70%] Linking CXX executable uc_v5_tests
+[ 73%] Built target uc_nav_tests
+[ 75%] Linking CXX executable uc_plan_tests
+[ 78%] Built target uc_scene_tests
+[ 78%] Built target urbanchain_autogen_timestamp_deps
+[ 82%] Built target uc_v5_tests
+[ 83%] Built target urbanchain_autogen
+[ 88%] Linking CXX executable urbanchain
+[ 88%] Built target uc_plan_tests
+[ 92%] Built target urbanchain
+[ 92%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 93%] Built target uc_ui_tests_autogen
+[ 95%] Linking CXX executable uc_ui_tests
+[ 98%] Built target uc_ui_tests
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar
+[ 11%] Built target uc_core
+[ 11%] Built target uc_tests_autogen_timestamp_deps
+[ 16%] Built target uc_scene
+[ 25%] Built target uc_v5
+[ 35%] Built target uc_plan
+[ 35%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 35%] Built target uc_ui_autogen_timestamp_deps
+[ 35%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 36%] Built target uc_tests_autogen
+[ 36%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 37%] Automatic MOC for target uc_nav_tests
+[ 37%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 40%] Built target uc_city_export
+[ 42%] Built target uc_sidecar
+[ 45%] Built target plan_lab
+[ 45%] Built target uc_nav_tests_autogen
+[ 46%] Built target uc_ui_autogen
+[ 47%] Built target uc_scene_tests_autogen
+[ 48%] Built target uc_v5_tests_autogen
+[ 53%] Built target uc_tests
+[ 55%] Building CXX object CMakeFiles/uc_nav_tests.dir/tests/nav_tests.cpp.o
+[ 56%] Built target uc_plan_tests_autogen
+[ 61%] Built target uc_scene_tests
+[ 73%] Built target uc_ui
+[ 78%] Built target uc_v5_tests
+[ 83%] Built target uc_plan_tests
+[ 83%] Built target urbanchain_autogen_timestamp_deps
+[ 85%] Built target urbanchain_autogen
+[ 90%] Built target urbanchain
+[ 90%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 91%] Built target uc_ui_tests_autogen
+[ 96%] Built target uc_ui_tests
+[ 97%] Linking CXX executable uc_nav_tests
+[100%] Built target uc_nav_tests

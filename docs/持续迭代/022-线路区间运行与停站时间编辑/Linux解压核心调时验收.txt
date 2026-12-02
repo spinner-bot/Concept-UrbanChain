@@ -1,0 +1,1 @@
+Two unequal sections, zero and fractional dwell/run values, six directional routes, inactive service, transfer and schedule preservation, atomic undo/redo, invalid inputs, stale station order/identity, legacy command and precise disk round-trip passed.

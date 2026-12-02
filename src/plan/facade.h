@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include "core/line.h"
@@ -21,9 +22,15 @@ struct PlanRequest {
     double minCoverage = 0.8;
 };
 
+struct PlanComparison {
+    Metrics existing;
+    Metrics proposed;
+};
+
 struct PlanOutcome {
     DynamicArray<Line> lines;
     Metrics metrics;
+    std::optional<PlanComparison> comparison;
     int steps = 0;
     int localMoves = 0;
     long long elapsedMs = 0;
@@ -33,7 +40,7 @@ struct PlanOutcome {
 
 // 在给定站点图上运行自动规划。map 的边即为可建设区间。
 bool runPlanning(const Map& map, const PlanRequest& request, PlanOutcome* outcome,
-                 std::string* error);
+                 std::string* error, const DynamicArray<Line>* existingLines = nullptr);
 
 }  // namespace plan
 }  // namespace uc

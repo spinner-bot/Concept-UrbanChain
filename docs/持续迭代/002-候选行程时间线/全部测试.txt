@@ -1,0 +1,23 @@
+Test project /data/Users/sqs/urbanchain-iterations-build
+    Start 1: uc_tests
+1/6 Test #1: uc_tests .........................   Passed    0.01 sec
+    Start 2: uc_scene_tests
+2/6 Test #2: uc_scene_tests ...................   Passed    0.00 sec
+    Start 3: uc_v5_tests
+3/6 Test #3: uc_v5_tests ......................   Passed    0.01 sec
+    Start 4: uc_nav_tests
+4/6 Test #4: uc_nav_tests .....................   Passed    0.00 sec
+    Start 5: uc_plan_tests
+5/6 Test #5: uc_plan_tests ....................   Passed    0.03 sec
+    Start 6: uc_ui_tests
+6/6 Test #6: uc_ui_tests ......................   Passed    1.76 sec
+
+100% tests passed out of 6
+
+Total Test time (real) =   1.81 sec
+legacy: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+directory: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+package: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+snapshot: [(45, 645), (240, 840)] expected [(45, 645), (240, 840)]
+existing v5: [(120, 720), (120, 720)] expected [(120, 720), (120, 720)]
+版本记录校验通过：current=5.2.0, versions=4, historyStart=5.0.0

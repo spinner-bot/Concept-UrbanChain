@@ -1,0 +1,18 @@
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.1' (uid=1000 pid=2131796 comm="/work/UrbanChain-conflicts/unpacked/Concept-UrbanC" label="unconfined")
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=1000 pid=2131808 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=1000 pid=2131814 comm="/usr/libexec/xdg-document-portal " label="unconfined")
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=1000 pid=2131808 comm="/usr/libexec/xdg-desktop-portal " label="unconfined")
+
+** (xdg-desktop-portal-gtk:2131829): WARNING **: 20:34:58.799: error: Could not connect: No such file or directory
+
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+** (/usr/libexec/xdg-desktop-portal:2131808): WARNING **: 20:34:58.818: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+[W][97510.821034] pw.context   | [       context.c:  115 try_load_conf()] 0x5627b8c40990: can't load config client.conf: No such file or directory
+[E][97510.821058] pw.context   | [       context.c:  282 pw_context_new()] 0x5627b8c40990: can't load config client.conf: No such file or directory
+
+** (/usr/libexec/xdg-desktop-portal:2131808): WARNING **: 20:34:58.828: Failed connect to PipeWire: Couldn't create PipeWire context
+dbus-daemon[2131792]: [session uid=1000 pid=2131792] Successfully activated service 'org.freedesktop.portal.Desktop'
+5.15.0 showed two calculated journeys with departure times, baselines and current results. Expanded details included the line and waiting time. Available controls: ['关闭', '重新计算', '东站 → 西站08:00:05', '查看当前路线', '更新此基准', '移除', '东站 → 西站21:10']

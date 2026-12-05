@@ -11,8 +11,16 @@ echo   Concept UrbanChain 5  桌面端启动器
 echo  ==========================================
 echo.
 
+set "NEEDS_BUILD="
 if not exist "%ROOT%\build\uc_sidecar.exe" (
-    echo [1/3] 首次启动：正在构建 C++ 核心...
+    set "NEEDS_BUILD=1"
+) else (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$exe=Get-Item -LiteralPath '%ROOT%\build\uc_sidecar.exe'; $sources=@('%ROOT%\src','%ROOT%\tools','%ROOT%\third_party','%ROOT%\CMakeLists.txt') | Where-Object { Test-Path -LiteralPath $_ }; $newer=Get-ChildItem -LiteralPath $sources -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $exe.LastWriteTime } | Select-Object -First 1; if($newer){exit 0}else{exit 1}"
+    if not errorlevel 1 set "NEEDS_BUILD=1"
+)
+
+if defined NEEDS_BUILD (
+    echo [1/3] 检测到源码更新，正在构建 C++ 核心...
     call "%ROOT%\tools\build.bat"
     if errorlevel 1 (
         echo.

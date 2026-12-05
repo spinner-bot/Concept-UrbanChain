@@ -20,7 +20,7 @@ def check(process):
     def assert_stale(token):
         assert call("applyPlan", ok=False, proposalId=token)["error"] == "stale plan proposal"
 
-    demo = Path(__file__).resolve().parents[1] / "data/cities/demo"
+    demo = Path(__file__).resolve().parents[1] / "archive/legacy-cities/cities/demo"
     original = call("loadCity", path=str(demo))
     result = prepare()
     comparison = result["comparison"]

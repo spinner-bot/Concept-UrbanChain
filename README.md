@@ -96,5 +96,6 @@ Windows 使用对应的 .exe 路径。自定义 Cargo 目标目录或多配置 C
 
 开发工作区可在城市库直接打开鹤汀兰都，独立桌面可从导入列表选择示例。也可以导入 [单文件城市包](data/鹤汀兰都.cuc5)。浏览器版城市库提供只读地图。桌面导航可试查「风梳镇 → 临川东站」或「锦岚中心 → 鹤汀机场二号航站楼」。
 
-`data/cities/` 另有 `city60`、`city96`、`city_demo`、`demo` 四个示例。
-`data/*.cuc4m` 与 `data/*.cuc3l` 为旧格式源文件，可用于验证只读导入。
+`data/cities/` 只保留 `hetin-landu` 作为标准示例城市。旧示例 `city60`、`city96`、
+`city_demo`、`demo` 及其 `.cuc4m` / `.cuc3l` 源文件已移至 `archive/legacy-cities/`，
+程序不再读取；需要验证旧格式只读导入时，可从该归档目录手动选择文件。

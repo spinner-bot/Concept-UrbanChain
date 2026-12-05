@@ -37,14 +37,16 @@ def hashes(directory):
 
 
 def check(executable, root):
-    data = Path(__file__).resolve().parents[1] / "data"
+    source = Path(__file__).resolve().parents[1]
+    data = source / "data"
+    archive = source / "archive/legacy-cities"
     library = root / "cities"
     existing = library / "city60"
-    shutil.copytree(data / "cities/city60", existing)
+    shutil.copytree(archive / "cities/city60", existing)
     package = root / "北港 #1 & 支线+.cuc5"
     shutil.copyfile(data / "鹤汀兰都.cuc5", package)
     original_package = sha256(package.read_bytes()).digest()
-    legacy = dict(path=str(data / "city60.cuc4m"), lines=str(data / "city60.cuc3l"),
+    legacy = dict(path=str(archive / "legacy/city60.cuc4m"), lines=str(archive / "legacy/city60.cuc3l"),
                   format="legacy", library=str(library))
     fields = dict(path=str(package), library=str(library), format="package")
     with client(executable) as call:
@@ -84,7 +86,7 @@ def check(executable, root):
         other_name = root / "镜浦.cuc5"
         shutil.copyfile(package, other_name)
         assert call("importToLibrary", **{**fields, "path": str(other_name)})["state"]["meta"]["id"] == "镜浦"
-        call("loadCity", path=str(data / "cities/demo"))
+        call("loadCity", path=str(archive / "cities/demo"))
         saved = call("command", command=dict(op="renameStation", index=0, value="未保存"))
         proposal = call("preparePlan", speed="full")
         names_before = set(library.iterdir())

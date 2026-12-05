@@ -218,7 +218,7 @@ def verify_faults(exe, root):
 
 
 def verify_planning(exe, root):
-    source = Path(__file__).resolve().parents[1] / "data/cities/demo"
+    source = Path(__file__).resolve().parents[1] / "archive/legacy-cities/cities/demo"
     drafts, library = root / "plans", root / "copies"
     for mode in ("applyPlan", "applyPreview", "plan"):
         with session(exe, drafts) as (process, call):

@@ -362,7 +362,7 @@ async function bootstrap() {
   try {
     if (!desktop) {
       const city = await findCity(
-        typeof route.query.city === 'string' ? route.query.city : 'city60',
+        typeof route.query.city === 'string' ? route.query.city : 'hetin-landu',
       ).catch(() => null)
       cityName.value = city?.name ?? '示例城市'
       const response = await fetch(city?.scene || '/demo-scene.json')

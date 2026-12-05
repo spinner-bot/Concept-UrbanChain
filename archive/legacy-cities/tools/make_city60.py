@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Generate data/city60.cuc4m: an irregular ~60-station simulated city.
+"""Generate archive/legacy-cities/legacy/city60.cuc4m: an irregular ~60-station simulated city.
 
 Deliberately avoids the concentric-ring / radial symmetry of earlier demos:
 - off-centre main hub, secondary hubs, uneven station spacing;
@@ -289,7 +289,7 @@ class City:
 def main():
     city = City()
     city.build()
-    out = Path(__file__).resolve().parent.parent / "data" / "city60.cuc4m"
+    out = Path(__file__).resolve().parent.parent / "legacy" / "city60.cuc4m"
     city.write(out)
 
 

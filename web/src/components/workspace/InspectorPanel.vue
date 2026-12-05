@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import {
   ChevronDown,
   ChevronRight,
@@ -28,6 +28,7 @@ import LineTimes from './LineTimes.vue'
 import LineStops from './LineStops.vue'
 import TransferTimes from './TransferTimes.vue'
 import NearestConnections from './NearestConnections.vue'
+import PassengerConnectivity from './PassengerConnectivity.vue'
 import { t } from '@/i18n'
 
 const props = defineProps<{
@@ -38,6 +39,8 @@ const props = defineProps<{
   advanced: boolean
   metrics: PlanMetrics | null
   busy: boolean
+  lost: boolean
+  locate: (target: HitResult) => Promise<void>
   reload: () => Promise<boolean>
   saveCommand: (name: string, fields: Record<string, unknown>) => Promise<boolean>
   saveServicePeriods: (line: number, rows: ServicePeriod[]) => Promise<boolean>
@@ -47,6 +50,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'update:selection', value: HitResult | null): void
   (event: 'command', name: string, fields: Record<string, unknown>): void
+  (event: 'lost'): void
   (event: 'plan'): void
   (event: 'update:previewMode', value: 'off' | 'turbo' | 'fast' | 'balanced'): void
   (event: 'save'): void
@@ -93,6 +97,16 @@ const selectedStation = computed<StationMeta | null>(() => {
   if (props.selection?.kind !== 'station') return null
   return stations.value.find((item) => item.index === props.selection?.index) ?? null
 })
+
+const stationHeading = ref<HTMLElement>()
+
+async function inspectStation(station: StationMeta) {
+  const current = stations.value.find(s => s.id === station.id && s.creationId === station.creationId)
+  if (!current) return
+  await props.locate({ kind: 'station', index: current.index })
+  await nextTick()
+  if (selectedStation.value?.id === station.id) stationHeading.value?.focus()
+}
 
 const selectedLine = computed<LineMeta | null>(() => {
   if (props.selection?.kind !== 'line') return null
@@ -376,6 +390,7 @@ function renameElement(element: ElementMeta, event: Event) {
       </template>
 
       <template v-else-if="mode === 'plan'">
+        <PassengerConnectivity :city="document" :lost="lost" @locate="inspectStation" @lost="emit('lost')" />
         <NearestConnections v-if="state" :key="state.meta.id" :count="state.nearestX" :stations="stations.length"
           :disabled="busy" :save="saveCommand" />
         <div class="preview-control">
@@ -409,7 +424,7 @@ function renameElement(element: ElementMeta, event: Event) {
         </div>
 
         <template v-if="selectedStation">
-          <div class="section-label">{{ t('站点属性') }}</div>
+          <div ref="stationHeading" class="section-label station-heading" tabindex="-1"><span>{{ t('站点属性') }}</span><span>{{ selectedStation.id }}</span></div>
           <div class="detail-card">
             <label class="field">
               <span>{{ t('名称') }}</span>

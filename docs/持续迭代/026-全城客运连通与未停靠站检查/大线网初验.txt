@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/026-全城客运连通与未停靠站检查/verify_network.py", line 55, in <module>
+    verify(*map(Path,sys.argv[1:]))
+  File "/data/Users/sqs/urbanchain-iterations/docs/持续迭代/026-全城客运连通与未停靠站检查/verify_network.py", line 49, in verify
+    assert len(old_reach)==223 and old_reach in actual.keys()
+TypeError: unhashable type: 'set'

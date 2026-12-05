@@ -1,0 +1,40 @@
+2026-12-05 Windows 复核（独立构建目录 F:\dev-tools\build\uc-521，MSVC Release，UC_BUILD_GUI=OFF）
+
+构建：uc_sidecar、uc_tests、uc_scene_tests、uc_v5_tests、uc_nav_tests、uc_plan_tests 全部编译通过。
+并行 2 时出现过 C1060 编译器堆空间不足，改为 --parallel 1 后完成；与代码无关。
+
+C++ 测试
+uc_tests          all tests passed
+uc_scene_tests    all scene tests passed
+uc_v5_tests       v5 tests passed
+uc_nav_tests      nav tests passed
+uc_plan_tests     all plan tests passed
+
+Python 集成测试（使用本次构建的 uc_sidecar.exe）
+passenger_connectivity  通过：空城、全未覆盖、七站分区、42 条定向行程、停运、纯物理连边、换乘、并组、增补覆盖、撤销/重做、删改站、全部撤除服务、磁盘独立状态与重开。
+library_import          通过：并发导入保留不同副本，源城市与包 SHA-256 不变，失败导入保留未保存编辑与提案。
+plan_session            通过：既有线网、空网与断网服务三组规划会话。
+recovery_drafts         通过：草稿恢复、并发恢复、损坏快照隔离、规划预览不产生草稿。
+city_save               通过：读取失败重试、保留名冲突、三个读者 300 次载入、两个写者 24 次保存。
+conflict_save           通过：旧目录并发写恰有一个成功，失败方保留编辑与恢复草稿。
+savepoint_history       通过：保存点撤销、失败编辑保留重做、强制退出后的恢复。
+service_periods         通过：分时段发车间隔、撤销/重做、保存重开与旧协议。
+station_reach           通过：全对检查、分数等待、换乘、停运与孤立站、300/300.5 秒边界。
+line_stops              通过：站序反转、四向行程、过期身份与断网拒绝、插入与旁路。
+line_times              通过：不等区间、分数/零运行与停站、六条定向路线、原子撤销。
+commute_export          通过：Unicode 目标路径、扩展名大小写、替换与失败保留。
+commute_comparison      通过：改名、删站、同名同号替换、撤销与包往返。
+route_diagnostics       通过：同站、无班次等诊断码。
+transfer_pair           通过：单向与成对换乘时间、撤销/重做与往返。
+package_export          首次在 F:\ClaudeData\tmp 下导出被系统拒绝（Access is denied），
+                        改用 F:\dev-tools\tmp 后通过：首次导出、替换、重试、目录保留、并发发布与暂存清理。
+
+前端
+npm run typecheck       通过（vue-tsc --noEmit）。
+npm run build           通过，1665 个模块，发行资源生成于 web/dist。
+
+版本
+python tools/check_versions.py：current=5.21.0, versions=28, historyStart=5.0.0，通过。
+
+未在本机执行
+verify_desktop.py 依赖 Linux 桌面与 xdotool，Windows 环境无法运行；该交互验收仍待补。

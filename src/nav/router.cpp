@@ -214,28 +214,42 @@ OriginService Router::originService(const Network& network, Index origin, double
     return service;
 }
 
+DynamicArray<Index> passengerComponents(const Network& network) {
+    const int count = network.map().stationCount();
+    UnionFind connected(count);
+    DynamicArray<Index> groups;
+    groups.resize(static_cast<std::size_t>(count));
+    for (Index i = 0; i < count; ++i) groups[i] = kInvalidIndex;
+
+    for (std::size_t l = 0; l < network.lines().size(); ++l) {
+        const auto& stops = network.lines()[l].stations();
+        if (stops.size() < 2) continue;
+        groups[stops.front()] = stops.front();
+        for (std::size_t i = 1; i < stops.size(); ++i) {
+            connected.unite(stops[i - 1], stops[i]);
+            groups[stops[i]] = stops[i];
+        }
+    }
+    for (Index i = 0; i < count; ++i) {
+        if (groups[i] != kInvalidIndex) groups[i] = connected.find(i);
+    }
+    return groups;
+}
+
 RouteDiagnosis Router::diagnoseNoRoute(const Network& network, Index origin, Index destination,
                                        double departTimeSec) const {
     const int count = network.map().stationCount();
     if (origin < 0 || destination < 0 || origin >= count || destination >= count) return {};
     if (origin == destination) return {NoRouteReason::SameStation};
 
-    UnionFind connected(count);
-    const auto service = originService(network, origin, departTimeSec);
-    bool destinationServed = false;
-    for (std::size_t l = 0; l < network.lines().size(); ++l) {
-        const Line& line = network.lines()[l];
-        const auto& stops = line.stations();
-        if (stops.size() < 2) continue;
-        for (std::size_t i = 0; i < stops.size(); ++i) {
-            destinationServed = destinationServed || stops[i] == destination;
-            if (i > 0) connected.unite(stops[i - 1], stops[i]);
-        }
-    }
-    if (!service.served && !destinationServed) return {NoRouteReason::BothUnserved};
-    if (!service.served) return {NoRouteReason::OriginUnserved};
+    const auto groups = passengerComponents(network);
+    const bool originServed = groups[origin] != kInvalidIndex;
+    const bool destinationServed = groups[destination] != kInvalidIndex;
+    if (!originServed && !destinationServed) return {NoRouteReason::BothUnserved};
+    if (!originServed) return {NoRouteReason::OriginUnserved};
     if (!destinationServed) return {NoRouteReason::DestinationUnserved};
-    if (!connected.connected(origin, destination)) return {NoRouteReason::Disconnected};
+    if (groups[origin] != groups[destination]) return {NoRouteReason::Disconnected};
+    const auto service = originService(network, origin, departTimeSec);
     if (!service.open) return {NoRouteReason::OriginClosed, service.nextStart};
     return {NoRouteReason::NoTimedJourney};
 }

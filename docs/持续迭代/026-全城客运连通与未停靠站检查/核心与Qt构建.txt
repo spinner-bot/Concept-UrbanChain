@@ -1,0 +1,53 @@
+[  0%] Built target uc_city_rename_probe_autogen_timestamp_deps
+[  1%] Building CXX object CMakeFiles/uc_core.dir/src/nav/router.cpp.o
+[  2%] Built target uc_city_rename_probe_autogen
+[  6%] Built target uc_city_rename_probe
+[  7%] Linking CXX static library libuc_core.a
+[ 15%] Built target uc_core
+[ 27%] Built target uc_v5
+[ 27%] Built target uc_tests_autogen_timestamp_deps
+[ 31%] Built target uc_scene
+[ 31%] Built target uc_nav_tests_autogen_timestamp_deps
+[ 32%] Building CXX object CMakeFiles/uc_plan.dir/src/plan/evaluator.cpp.o
+[ 34%] Linking CXX executable uc_city_export
+[ 35%] Built target uc_tests_autogen
+[ 35%] Built target uc_scene_tests_autogen_timestamp_deps
+[ 35%] Built target uc_v5_tests_autogen_timestamp_deps
+[ 36%] Built target uc_nav_tests_autogen
+[ 36%] Built target uc_ui_autogen_timestamp_deps
+[ 37%] Building CXX object CMakeFiles/uc_tests.dir/tests/test_main.cpp.o
+[ 38%] Built target uc_scene_tests_autogen
+[ 39%] Built target uc_city_export
+[ 40%] Built target uc_v5_tests_autogen
+[ 42%] Building CXX object CMakeFiles/uc_nav_tests.dir/tests/nav_tests.cpp.o
+[ 43%] Built target uc_ui_autogen
+[ 44%] Linking CXX executable uc_scene_tests
+[ 47%] Built target uc_scene_tests
+[ 48%] Linking CXX executable uc_v5_tests
+[ 52%] Built target uc_v5_tests
+[ 53%] Building CXX object CMakeFiles/uc_ui.dir/src/ui/main_window.cpp.o
+[ 54%] Linking CXX executable uc_nav_tests
+[ 56%] Built target uc_nav_tests
+[ 57%] Linking CXX static library libuc_plan.a
+[ 64%] Built target uc_plan
+[ 65%] Linking CXX executable plan_lab
+[ 67%] Building CXX object CMakeFiles/uc_sidecar.dir/tools/uc_sidecar.cpp.o
+[ 68%] Built target plan_lab
+[ 68%] Built target uc_plan_tests_autogen_timestamp_deps
+[ 69%] Built target uc_plan_tests_autogen
+[ 70%] Linking CXX executable uc_plan_tests
+[ 73%] Built target uc_plan_tests
+[ 75%] Linking CXX executable uc_tests
+[ 77%] Built target uc_tests
+[ 78%] Linking CXX static library libuc_ui.a
+[ 87%] Built target uc_ui
+[ 87%] Built target urbanchain_autogen_timestamp_deps
+[ 88%] Built target urbanchain_autogen
+[ 89%] Linking CXX executable urbanchain
+[ 93%] Built target urbanchain
+[ 93%] Built target uc_ui_tests_autogen_timestamp_deps
+[ 94%] Built target uc_ui_tests_autogen
+[ 95%] Linking CXX executable uc_ui_tests
+[ 98%] Built target uc_ui_tests
+[100%] Linking CXX executable uc_sidecar
+[100%] Built target uc_sidecar

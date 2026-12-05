@@ -1,0 +1,1 @@
+Empty and entirely unserved cities, seven-station partition, 42 directed journeys, closed service, physical-only edge, interchange, joining two groups, adding coverage, undo/redo, renumbered/deleted station, all services removed, independent disk state and reopen passed.

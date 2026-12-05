@@ -1,0 +1,1 @@
+223 stations, 30 lines: 1 passenger group, 0 unserved. Membership and line assignments match the independent traversal. 222 prior individual timed journeys from 花坞路 corroborate all other members. One report including IPC and JSON parsing: 0.00816s.

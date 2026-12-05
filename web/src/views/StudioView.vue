@@ -362,7 +362,7 @@ async function bootstrap() {
   try {
     if (!desktop) {
       const city = await findCity(
-        typeof route.query.city === 'string' ? route.query.city : 'city60',
+        typeof route.query.city === 'string' ? route.query.city : 'hetin-landu',
       ).catch(() => null)
       cityName.value = city?.name ?? '示例城市'
       const response = await fetch(city?.scene || '/demo-scene.json')
@@ -1467,6 +1467,9 @@ onBeforeUnmount(() => {
       :advanced="advanced"
       :metrics="metrics"
       :busy="busy || sessionLost || loading"
+      :lost="sessionLost"
+      :locate="locateObject"
+      @lost="sessionLost = true"
       :preview-mode="previewMode"
       :save-service-periods="saveServicePeriods"
       :save-command="onInspectorCommand"
@@ -1489,7 +1492,7 @@ onBeforeUnmount(() => {
         {{ t('恢复草稿未能更新，请手动保存。') }}
       </span>
       <span v-else>{{ desktop ? 'C++ sidecar · SceneSnapshot v1' : t('静态场景只读') }}</span>
-      <b>v5.20.0</b>
+      <b>v5.21.0</b>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

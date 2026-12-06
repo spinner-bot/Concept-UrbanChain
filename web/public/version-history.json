@@ -1,9 +1,30 @@
 {
   "schemaVersion": 1,
-  "current": "5.22.0",
+  "current": "5.22.1",
   "updatedAt": "2026-12-06",
   "historyStart": "5.0.0",
   "versions": [
+    {
+      "version": "5.22.1",
+      "date": "2026-12-06",
+      "channel": "stable",
+      "title": "主页背景线网动画",
+      "user": {
+        "summary": "主页背景改为抽象线网动画，与工作台视觉统一。",
+        "highlights": [
+          "主页背景不再是真实城市地图，改为缓慢漂移的发光线网与站点。",
+          "深色与浅色主题分别配色；系统开启减少动效时保持静态。"
+        ]
+      },
+      "developer": {
+        "summary": "HomeBackdrop 移除 SceneSnapshot 依赖，改为程序化生成线网并逐帧绘制。",
+        "highlights": [
+          "以固定种子生成曲线网络与站点，30fps 画布更新，DPR 上限 1.5。",
+          "支持主题切换、鼠标视差与 prefers-reduced-motion。",
+          "移除主页极光层，修复中央矩形光晕，保留鼠标聚光与视差。"
+        ]
+      }
+    },
     {
       "version": "5.22.0",
       "date": "2026-12-06",

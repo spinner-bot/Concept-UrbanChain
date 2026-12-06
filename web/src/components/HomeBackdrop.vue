@@ -1,25 +1,24 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { drawScene, fitCamera, worldToScreen } from '@/scene/renderer'
-import type { Camera, SceneSnapshot } from '@/scene/types'
 
-const props = defineProps<{ src: string; theme: 'dark' | 'light' }>()
+const props = defineProps<{ theme: 'dark' | 'light' }>()
 
-const canvas = ref<HTMLCanvasElement | null>(null)
-const failed = ref(false)
-
-interface Pulse {
-  points: number[]
-  cumulative: number[]
-  total: number
+interface Station {
+  index: number
   phase: number
-  speed: number
+  size: number
 }
 
-let snapshot: SceneSnapshot | null = null
-let offscreen: HTMLCanvasElement | null = null
-let camera: Camera | null = null
-let pulses: Pulse[] = []
+interface NetworkLine {
+  points: [number, number][]
+  color: string
+  phase: number
+  speed: number
+  stations: Station[]
+}
+
+const canvas = ref<HTMLCanvasElement | null>(null)
+
 let context: CanvasRenderingContext2D | null = null
 let width = 0
 let height = 0
@@ -28,60 +27,108 @@ let frame = 0
 let lastTime = 0
 let reduced = false
 let visible = true
+let startedAt = 0
 let targetX = 0
 let targetY = 0
 let pointerX = 0
 let pointerY = 0
+let lines: NetworkLine[] = []
 
-function accent() {
-  return props.theme === 'light' ? '#0e9f93' : '#3ce6d2'
+function palette() {
+  return props.theme === 'light'
+    ? ['#0e9f93', '#2b7fe0', '#6d4de0']
+    : ['#3ce6d2', '#5ea8ff', '#9b7bff']
 }
 
-function buildPulses(snap: SceneSnapshot) {
-  pulses = []
-  for (const layer of snap.layers) {
-    for (const primitive of layer.primitives) {
-      if (primitive.semantic?.kind !== 'line' || primitive.kind !== 'polyline') continue
-      const points = primitive.points
-      if (!points || points.length < 4) continue
-      const cumulative = [0]
-      for (let i = 2; i < points.length; i += 2) {
-        const dx = points[i] - points[i - 2]
-        const dy = points[i + 1] - points[i - 1]
-        cumulative.push(cumulative[cumulative.length - 1] + Math.hypot(dx, dy))
-      }
-      const total = cumulative[cumulative.length - 1]
-      if (total <= 0) continue
-      pulses.push({
-        points,
-        cumulative,
-        total,
-        phase: (pulses.length * 0.37) % 1,
-        speed: 0.025 + (pulses.length % 4) * 0.008,
-      })
-      if (pulses.length >= 8) return
+function seeded(seed: number) {
+  return () => {
+    seed += 0x6d2b79f5
+    let t = seed
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function smooth(points: [number, number][], samples = 26): [number, number][] {
+  const padded = [points[0], ...points, points[points.length - 1]]
+  const out: [number, number][] = []
+  for (let i = 1; i < padded.length - 2; i++) {
+    const p0 = padded[i - 1]
+    const p1 = padded[i]
+    const p2 = padded[i + 1]
+    const p3 = padded[i + 2]
+    for (let j = 0; j < samples; j++) {
+      const t = j / samples
+      const t2 = t * t
+      const t3 = t2 * t
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t +
+        (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+        (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3)
+      const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t +
+        (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+        (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+      out.push([x, y])
     }
   }
+  out.push(points[points.length - 1])
+  return out
 }
 
-function pointAt(pulse: Pulse, distance: number): [number, number] {
-  const points = pulse.points
-  for (let i = 1; i < pulse.cumulative.length; i++) {
-    if (distance > pulse.cumulative[i]) continue
-    const previous = pulse.cumulative[i - 1]
-    const span = pulse.cumulative[i] - previous || 1
-    const t = (distance - previous) / span
-    const x = points[(i - 1) * 2] + (points[i * 2] - points[(i - 1) * 2]) * t
-    const y = points[(i - 1) * 2 + 1] + (points[i * 2 + 1] - points[(i - 1) * 2 + 1]) * t
-    return [x, y]
+function generate() {
+  const random = seeded(20261206)
+  const colors = palette()
+  lines = []
+  for (let i = 0; i < 6; i++) {
+    const diagonal = i % 3 === 2
+    const control: [number, number][] = []
+    if (diagonal) {
+      const left = random() > 0.5
+      const x0 = left ? -0.15 : 1.15
+      const x1 = left ? 1.15 : -0.15
+      const y0 = 0.1 + random() * 0.8
+      const y1 = 0.1 + random() * 0.8
+      for (let p = 0; p < 5; p++) {
+        const t = p / 4
+        control.push([
+          x0 + (x1 - x0) * t + (random() - 0.5) * 0.08,
+          y0 + (y1 - y0) * t + (random() - 0.5) * 0.18,
+        ])
+      }
+    } else {
+      const base = 0.14 + i * 0.13 + (random() - 0.5) * 0.05
+      for (let p = 0; p < 6; p++) {
+        const t = p / 5
+        control.push([
+          -0.12 + t * 1.24,
+          base + Math.sin(t * Math.PI * 1.6 + i) * (0.05 + random() * 0.05) +
+            (random() - 0.5) * 0.04,
+        ])
+      }
+    }
+    const points = smooth(control)
+    const stations: Station[] = []
+    for (let s = 1; s < 6; s++) {
+      const index = Math.round((s / 6 + random() * 0.04) * (points.length - 1))
+      stations.push({
+        index: Math.min(points.length - 1, Math.max(0, index)),
+        phase: random() * Math.PI * 2,
+        size: random() > 0.72 ? 3.4 : 2.4,
+      })
+    }
+    lines.push({
+      points,
+      color: colors[i % colors.length],
+      phase: random(),
+      speed: 0.018 + random() * 0.02,
+      stations,
+    })
   }
-  const index = points.length - 2
-  return [points[index], points[index + 1]]
 }
 
-function rebuild() {
+function resize() {
   const element = canvas.value
-  if (!element || !snapshot) return
+  if (!element) return
   const rect = element.getBoundingClientRect()
   width = Math.max(1, Math.round(rect.width))
   height = Math.max(1, Math.round(rect.height))
@@ -90,64 +137,89 @@ function rebuild() {
   element.height = Math.round(height * ratio)
   context = element.getContext('2d')
   if (!context) return
-
-  // 预渲染到较低分辨率，放大时自然柔化，避免逐帧 CSS 模糊。
-  const buildRatio = Math.min(ratio, 1.25)
-  const off = document.createElement('canvas')
-  off.width = Math.round(width * buildRatio)
-  off.height = Math.round(height * buildRatio)
-  const offContext = off.getContext('2d')
-  if (!offContext) return
-
-  const filtered: SceneSnapshot = {
-    ...snapshot,
-    layers: snapshot.layers.map(layer => ({
-      ...layer,
-      primitives: layer.primitives.filter(primitive => primitive.kind !== 'text'),
-    })),
-  }
-  camera = fitCamera(filtered, width, height)
-  offContext.setTransform(buildRatio, 0, 0, buildRatio, 0, 0)
-  drawScene(offContext, filtered, camera, width, height, null,
-    props.theme === 'light' ? '#eef1f6' : '#080d17')
-  offscreen = off
-  buildPulses(filtered)
   if (reduced) draw(performance.now())
 }
 
 function draw(now: number) {
   const element = canvas.value
   if (!element || !context) return
-  const driftX = reduced ? 0 : Math.sin(now / 11000) * 11 + pointerX * 20
-  const driftY = reduced ? 0 : Math.cos(now / 14000) * 8 + pointerY * 14
+
+  const elapsed = reduced ? 4000 : now - startedAt
+  const raw = Math.min(1, Math.max(0, elapsed / 1800))
+  const progress = 1 - Math.pow(1 - raw, 3)
+  const driftX = reduced ? 0 : Math.sin(now / 9000) * 12 + pointerX * 22
+  const driftY = reduced ? 0 : Math.cos(now / 12000) * 9 + pointerY * 15
 
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.clearRect(0, 0, element.width, element.height)
+  context.setTransform(ratio, 0, 0, ratio, 0, 0)
+  context.translate(width / 2 + driftX, height / 2 + driftY)
+  context.scale(1.04, 1.04)
+  context.translate(-width / 2, -height / 2)
 
-  if (offscreen) {
-    context.globalAlpha = props.theme === 'light' ? 0.3 : 0.42
-    context.setTransform(ratio, 0, 0, ratio, driftX * ratio, driftY * ratio)
-    context.drawImage(offscreen, 0, 0, width, height)
+  for (const line of lines) {
+    const mapped = line.points.map(([x, y]) => [x * width, y * height] as [number, number])
+    const length = mapped.reduce((sum, point, index) =>
+      index ? sum + Math.hypot(point[0] - mapped[index - 1][0], point[1] - mapped[index - 1][1]) : 0, 0)
+
+    const path = new Path2D()
+    path.moveTo(mapped[0][0], mapped[0][1])
+    for (let i = 1; i < mapped.length; i++) path.lineTo(mapped[i][0], mapped[i][1])
+
+    const visibleLength = Math.max(0, length * progress)
+    context.setLineDash([visibleLength, length + 20])
+
+    context.strokeStyle = line.color
+    context.globalAlpha = 0.085
+    context.lineWidth = 8
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    context.stroke(path)
+
+    context.globalAlpha = 0.58
+    context.lineWidth = 1.7
+    context.stroke(path)
     context.globalAlpha = 1
-  }
+    context.setLineDash([])
 
-  if (camera && !reduced) {
-    context.setTransform(ratio, 0, 0, ratio, 0, 0)
-    context.fillStyle = accent()
-    for (const pulse of pulses) {
-      const t = ((now / 1000) * pulse.speed + pulse.phase) % 1
-      const [wx, wy] = pointAt(pulse, t * pulse.total)
-      const [sx, sy] = worldToScreen(camera, wx, wy)
+    for (const station of line.stations) {
+      const point = mapped[station.index]
+      if (!point) continue
+      const appear = Math.min(1, Math.max(0, (progress - station.index / mapped.length) * 14))
+      if (appear <= 0) continue
+      const pulse = reduced ? 0 : Math.sin(now / 900 + station.phase) * 0.7
+      context.globalAlpha = 0.22 * appear
+      context.fillStyle = line.color
+      context.beginPath()
+      context.arc(point[0], point[1], station.size + 3.4 + pulse, 0, Math.PI * 2)
+      context.fill()
+      context.globalAlpha = 0.9 * appear
+      context.fillStyle = props.theme === 'light' ? '#ffffff' : '#e9f6ff'
+      context.beginPath()
+      context.arc(point[0], point[1], station.size, 0, Math.PI * 2)
+      context.fill()
+      context.strokeStyle = line.color
+      context.globalAlpha = 0.8 * appear
+      context.lineWidth = 1.2
+      context.stroke()
+    }
+
+    if (!reduced && progress >= 1) {
+      const t = ((now / 1000) * line.speed + line.phase) % 1
+      const index = Math.min(mapped.length - 1, Math.floor(t * (mapped.length - 1)))
+      const point = mapped[index]
+      context.fillStyle = line.color
       context.globalAlpha = 0.16
       context.beginPath()
-      context.arc(sx + driftX, sy + driftY, 6.5, 0, Math.PI * 2)
+      context.arc(point[0], point[1], 9, 0, Math.PI * 2)
       context.fill()
       context.globalAlpha = 1
       context.beginPath()
-      context.arc(sx + driftX, sy + driftY, 2.1, 0, Math.PI * 2)
+      context.arc(point[0], point[1], 2.4, 0, Math.PI * 2)
       context.fill()
     }
   }
+  context.globalAlpha = 1
 }
 
 const kFrameInterval = 1000 / 30
@@ -187,35 +259,25 @@ function onVisibility() {
   else stop()
 }
 
-async function load() {
-  failed.value = false
-  snapshot = null
-  offscreen = null
-  if (!props.src) { failed.value = true; return }
-  try {
-    const response = await fetch(props.src, { cache: 'no-cache' })
-    if (!response.ok) throw new Error(String(response.status))
-    snapshot = await response.json() as SceneSnapshot
-    rebuild()
-    start()
-  } catch {
-    failed.value = true
-  }
-}
-
 let observer: ResizeObserver | null = null
 
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  observer = new ResizeObserver(() => rebuild())
+  startedAt = performance.now()
+  generate()
+  resize()
+  observer = new ResizeObserver(() => resize())
   if (canvas.value) observer.observe(canvas.value)
   window.addEventListener('pointermove', onPointerMove)
   document.addEventListener('visibilitychange', onVisibility)
-  void load()
+  if (reduced) draw(performance.now())
+  else start()
 })
 
-watch(() => props.src, () => { stop(); void load() })
-watch(() => props.theme, () => { rebuild() })
+watch(() => props.theme, () => {
+  generate()
+  if (reduced) draw(performance.now())
+})
 
 onBeforeUnmount(() => {
   stop()
@@ -226,7 +288,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="backdrop" :class="{ failed }" aria-hidden="true">
+  <div class="backdrop" :class="{ light: theme === 'light' }" aria-hidden="true">
+    <div class="backdrop-grid" />
+    <div class="orb orb-a" />
+    <div class="orb orb-b" />
     <canvas ref="canvas" class="backdrop-canvas" />
     <div class="backdrop-veil" />
   </div>
@@ -240,29 +305,84 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+.backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(118, 166, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(118, 166, 255, 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 78% 68% at 50% 44%, #000 18%, transparent 86%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 68% at 50% 44%, #000 18%, transparent 86%);
+}
+
+.backdrop.light .backdrop-grid {
+  background-image:
+    linear-gradient(rgba(30, 60, 110, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 60, 110, 0.055) 1px, transparent 1px);
+}
+
 .backdrop-canvas {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.backdrop.failed .backdrop-canvas {
-  display: none;
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.68;
+  will-change: transform;
 }
 
-.backdrop.failed {
-  background:
-    radial-gradient(60% 50% at 50% 42%, var(--accent-soft), transparent 70%),
-    radial-gradient(40% 40% at 78% 70%, var(--violet-soft), transparent 72%);
+.orb-a {
+  width: min(560px, 46vw);
+  height: min(560px, 46vw);
+  top: -8%;
+  left: 6%;
+  background: radial-gradient(circle, rgba(60, 230, 210, 0.22), transparent 68%);
+  animation: orb-drift-a 22s ease-in-out infinite alternate;
+}
+
+.orb-b {
+  width: min(620px, 50vw);
+  height: min(620px, 50vw);
+  right: 2%;
+  bottom: -12%;
+  background: radial-gradient(circle, rgba(155, 123, 255, 0.22), transparent 68%);
+  animation: orb-drift-b 26s ease-in-out infinite alternate;
+}
+
+.backdrop.light .orb-a {
+  background: radial-gradient(circle, rgba(14, 159, 147, 0.16), transparent 68%);
+}
+
+.backdrop.light .orb-b {
+  background: radial-gradient(circle, rgba(109, 77, 224, 0.14), transparent 68%);
 }
 
 .backdrop-veil {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 44% 38% at 50% 44%,
-      color-mix(in srgb, var(--bg) 66%, transparent) 0%, transparent 74%),
-    radial-gradient(ellipse 76% 68% at 50% 44%, transparent 0%, var(--bg) 84%),
-    linear-gradient(180deg, var(--bg) 0%, transparent 15%, transparent 78%, var(--bg) 100%);
+    radial-gradient(ellipse 48% 42% at 50% 44%,
+      color-mix(in srgb, var(--bg) 56%, transparent) 0%, transparent 74%),
+    radial-gradient(ellipse 80% 72% at 50% 44%, transparent 0%, var(--bg) 86%),
+    linear-gradient(180deg, var(--bg) 0%, transparent 14%, transparent 80%, var(--bg) 100%);
+}
+
+@keyframes orb-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(40px, 30px, 0) scale(1.08); }
+}
+
+@keyframes orb-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-46px, -26px, 0) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb { animation: none !important; }
 }
 </style>

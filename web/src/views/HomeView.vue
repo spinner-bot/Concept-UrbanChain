@@ -92,7 +92,6 @@ async function refresh() {
 
 const recentCity = computed(() => cities.value.find(city => city.id === lastCityId.value))
 const featuredCity = computed(() => recentCity.value ?? cities.value[0])
-const featuredScene = computed(() => featuredCity.value?.scene ?? '')
 
 function openCity(id: string) {
   if (!disposed) void router.push({ path: '/studio', query: { city: id } })
@@ -115,7 +114,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="home" :style="pointerStyle" @pointermove="trackPointer" @pointerleave="resetPointer">
-    <HomeBackdrop :src="featuredScene" :theme="theme" />
+    <HomeBackdrop :theme="theme" />
     <div class="spotlight" aria-hidden="true" />
 
     <header class="cover-top" data-tauri-drag-region>
@@ -192,7 +191,7 @@ onBeforeUnmount(() => {
 
     <footer class="cover-footer">
       <span>Concept UrbanChain</span>
-      <span class="footer-version">v5.22.0</span>
+      <span class="footer-version">v5.22.1</span>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
@@ -312,24 +311,6 @@ onBeforeUnmount(() => {
   max-width: 1100px;
   transform: translate3d(calc(var(--mx, 0) * -7px), calc(var(--my, 0) * -4px), 0);
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cover::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: 44%;
-  width: min(900px, 92vw);
-  height: min(480px, 62vh);
-  transform: translate(-50%, -50%);
-  background:
-    radial-gradient(ellipse at 42% 45%, var(--accent-soft), transparent 68%),
-    radial-gradient(ellipse at 66% 58%, var(--violet-soft), transparent 66%);
-  opacity: 0.9;
-  pointer-events: none;
-  animation: aurora 20s ease-in-out infinite alternate;
-  will-change: transform;
 }
 
 .cover-kicker {
@@ -619,17 +600,13 @@ onBeforeUnmount(() => {
   100% { left: 98%; opacity: 0; }
 }
 
-@keyframes aurora {
-  from { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
-  to { transform: translate(-52%, -48%) scale(1.08) rotate(4deg); }
-}
+
 
 @media (prefers-reduced-motion: reduce) {
   .cover,
   .cover-kicker,
   .wordmark-word,
   .route-line,
-  .route-line::after,
   .route-dot,
   .cover-sub,
   .cover-actions,
@@ -640,11 +617,10 @@ onBeforeUnmount(() => {
     opacity: 1 !important;
     filter: none !important;
   }
-  .cover::before,
   .route-line::after {
     animation: none !important;
+    opacity: 0 !important;
   }
-  .route-line::after { opacity: 0 !important; }
 }
 
 /* ---------- 响应式 ---------- */

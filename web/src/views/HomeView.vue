@@ -5,8 +5,10 @@ import {
   ArrowRight,
   FolderOpen,
   Globe2,
+  Map as MapIcon,
   Moon,
   Plus,
+  RefreshCw,
   Search,
   X,
   Settings,
@@ -82,18 +84,7 @@ function clearSearch() {
 
 const lastCityId = ref<string | null>(null)
 const recentCity = computed(() => cities.value.find(city => city.id === lastCityId.value))
-const recentHasNamesake = computed(() => recentCity.value &&
-  cities.value.some(city => city.id !== recentCity.value?.id && city.name === recentCity.value?.name))
 const featuredCity = computed(() => recentCity.value ?? cities.value[0])
-const totals = computed(() => {
-  let stations = 0
-  let lines = 0
-  for (const city of cities.value) {
-    stations += city.stationCount
-    lines += city.lineCount
-  }
-  return { stations, lines }
-})
 
 function mergeCatalog(remote: Awaited<ReturnType<typeof listDesktopCities>>): CityInfo[] {
   return remote.map((city) => ({
@@ -228,197 +219,198 @@ async function runImport(file: ImportSource) {
   }
 }
 
+const librarySection = ref<HTMLElement | null>(null)
+function scrollToLibrary() {
+  librarySection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function openNewCity() {
+  if (isDesktop() && !canWrite.value) return
+  void router.push({ path: '/studio', query: { new: '1', mode: 'create' } })
+}
+
+const continueCity = computed(() => recentCity.value ?? featuredCity.value)
+
 onMounted(refreshCities)
 </script>
 
 <template>
   <div class="home">
-    <div class="home-grid" aria-hidden="true" />
-    <header class="home-nav" data-tauri-drag-region>
-      <div class="brand">
-        <div class="brand-mark">UC</div>
-        <div class="brand-copy">
+    <header class="home-topbar" data-tauri-drag-region>
+      <nav class="home-nav" :aria-label="t('主页导航')">
+        <button type="button" class="nav-link" @click="scrollToLibrary">{{ t('城市库') }}</button>
+        <button type="button" class="nav-link" :disabled="isDesktop() && !canWrite" @click="openNewCity">{{ t('新建城市') }}</button>
+        <button type="button" class="nav-link" :disabled="isDesktop() && !canWrite" @click="openImport">{{ t('导入城市包') }}</button>
+      </nav>
+
+      <div class="home-brand" data-tauri-drag-region>
+        <div class="home-brand-mark" aria-hidden="true">UC</div>
+        <div class="home-brand-copy">
           <strong>Concept UrbanChain</strong>
-          <small>Transit Studio 5</small>
+          <small>{{ t('概念都市链 · 城市轨道交通线网规划工作台') }}</small>
         </div>
       </div>
-      <div class="home-nav-actions">
-        <span class="version-pill">v5.21.0</span>
-        <button class="icon-button" type="button" :title="t('设置')" @click="settingsOpen = true">
-          <Settings :size="16" />
+
+      <div class="home-actions">
+        <button type="button" class="action-link" @click="settingsOpen = true">
+          <Settings :size="15" aria-hidden="true" /><span>{{ t('设置') }}</span>
         </button>
-        <button class="locale-toggle" type="button" :title="t('切换语言')" @click="toggleLocale">
-          <Globe2 :size="14" />
-          <span>{{ locale === 'en' ? '中' : 'EN' }}</span>
+        <button type="button" class="action-link" :title="t('切换语言')" @click="toggleLocale">
+          <Globe2 :size="15" aria-hidden="true" /><span>{{ locale === 'en' ? '中' : 'EN' }}</span>
         </button>
-        <button class="theme-toggle" type="button" @click="toggleTheme">
+        <button type="button" class="icon-button" :title="theme === 'dark' ? t('浅色') : t('深色')" @click="toggleTheme">
           <Sun v-if="theme === 'dark'" :size="16" />
           <Moon v-else :size="16" />
         </button>
+        <WindowControls />
       </div>
-      <WindowControls />
     </header>
 
-    <main class="home-main">
-      <RecoveryPanel v-if="isDesktop()" :library="libraryPath" :can-restore="canWrite" @busy="recovering = $event" @recovered="id => router.push(studioLocation(id))" />
-      <section class="hero">
-        <div class="hero-copy">
-          <div class="eyebrow"><span /> TRANSIT STUDIO · 5</div>
-          <h1 v-if="locale === 'zh'">让线网<br /><em>从城市中生长。</em></h1>
-          <h1 v-else>Let the network<br /><em>grow from the city.</em></h1>
-          <p>{{ t('开始创作副标题') }}</p>
-          <div class="hero-actions">
-            <RouterLink v-if="!isDesktop() || canWrite" class="primary-action" :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'">
-              <Plus :size="16" />
-              {{ t('开始创作') }}
-            </RouterLink>
-            <RouterLink v-if="featuredCity" class="secondary-action" :to="studioLocation(featuredCity.id)">
-              <FolderOpen :size="16" />
-              <span class="resume-label">{{ recentCity ? t('继续打开「{name}」', { name: recentCity.name }) : isDesktop() ? t('打开「{name}」', { name: featuredCity.name }) : t('打开示例城市') }}</span>
-              <small v-if="recentHasNamesake" class="resume-id">{{ recentCity?.id }}</small>
-              <ArrowRight :size="14" />
-            </RouterLink>
-          </div>
-          <div class="hero-meta">
-            <span><b>{{ totals.stations }}</b> {{ t('站点') }}</span>
-            <span><b>{{ totals.lines }}</b> {{ t('线路') }}</span>
-            <span><b>{{ cities.length }}</b> {{ t('城市包') }}</span>
-            <span><b>Canvas 2D</b> 渲染</span>
-            <span><b>SceneSnapshot</b> 协议</span>
-          </div>
-        </div>
+    <div class="home-scroll">
+      <div class="home-page">
+        <main class="home-main">
+          <RecoveryPanel v-if="isDesktop()" :library="libraryPath" :can-restore="canWrite" @busy="recovering = $event" @recovered="id => router.push(studioLocation(id))" />
 
-        <div class="hero-visual" aria-hidden="true">
-          <div class="orb orb-a" />
-          <div class="orb orb-b" />
-          <svg viewBox="0 0 640 520" class="hero-map">
-            <defs>
-              <linearGradient id="heroLineA" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#3ce6d2" />
-                <stop offset="1" stop-color="#5ea8ff" />
-              </linearGradient>
-              <linearGradient id="heroLineB" x1="1" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#9b7bff" />
-                <stop offset="1" stop-color="#3ce6d2" />
-              </linearGradient>
-            </defs>
-            <path class="river" d="M20 380 C120 320 180 300 260 250 S420 210 620 150" />
-            <path class="road" d="M60 120 L240 80 L420 140 L590 90" />
-            <path class="road" d="M90 430 L180 260 L320 330 L520 240" />
-            <path class="road thin" d="M120 80 L160 420 M280 90 L250 430 M460 120 L430 380" />
-            <path class="line-a" d="M80 300 C150 210 230 250 300 190 S430 170 560 220" />
-            <path class="line-b" d="M150 420 C210 330 280 350 330 260 S450 130 540 180" />
-            <g class="nodes">
-              <circle cx="80" cy="300" r="5" />
-              <circle cx="180" cy="245" r="5" />
-              <circle cx="300" cy="190" r="6" />
-              <circle cx="420" cy="180" r="5" />
-              <circle cx="560" cy="220" r="5" />
-              <circle cx="150" cy="420" r="5" />
-              <circle cx="270" cy="300" r="5" />
-              <circle cx="330" cy="260" r="6" />
-              <circle cx="450" cy="155" r="5" />
-              <circle cx="540" cy="180" r="5" />
-            </g>
-          </svg>
-          <div class="hero-scan" />
-        </div>
-      </section>
+          <section class="continue" :class="{ 'continue-empty': !continueCity }" aria-labelledby="continue-title">
+            <div class="continue-copy">
+              <span class="section-kicker">{{ continueCity ? (recentCity ? t('继续工作') : t('打开城市')) : t('开始') }}</span>
+              <h1 id="continue-title">{{ continueCity ? continueCity.name : t('开始你的第一座城市') }}</h1>
+              <p v-if="continueCity">
+                {{ t('{stations} 座车站 · {lines} 条线路', { stations: continueCity.stationCount, lines: continueCity.lineCount }) }}
+                <template v-if="recentCity">
+                  <span class="dot">·</span>{{ t('上次打开') }} <span class="city-id">{{ recentCity.id }}</span>
+                </template>
+              </p>
+              <p v-else>{{ t('新建或导入一座城市，开始规划线网。') }}</p>
+            </div>
+            <div class="continue-actions">
+              <template v-if="continueCity">
+                <RouterLink class="primary-action" :to="studioLocation(continueCity.id)">
+                  {{ t('继续进入') }} <ArrowRight :size="16" aria-hidden="true" />
+                </RouterLink>
+                <button type="button" class="secondary-action" @click="scrollToLibrary">
+                  {{ t('查看全部城市') }}
+                </button>
+              </template>
+              <template v-else>
+                <button type="button" class="primary-action" :disabled="isDesktop() && !canWrite" @click="openNewCity">
+                  <Plus :size="16" aria-hidden="true" />{{ t('新建城市') }}
+                </button>
+                <button type="button" class="secondary-action" :disabled="isDesktop() && !canWrite" @click="openImport">
+                  <Upload :size="15" aria-hidden="true" />{{ t('导入城市包') }}
+                </button>
+              </template>
+            </div>
+          </section>
 
-      <section class="library">
-        <div class="library-head">
-          <div>
-            <div class="eyebrow small"><span /> CITY LIBRARY</div>
-            <h2>{{ t('城市库') }}</h2>
-            <p role="status">
-              {{ scanning ? t('扫描中') : terms.length
-                ? t('匹配 {matches} / {total} 个城市', { matches: visibleCities.length, total: cities.length })
-                : `${t('城市库副标题')} · ${cities.length} ${t('城市包')}` }}
+          <section ref="librarySection" class="library" aria-labelledby="library-title">
+            <header class="library-head">
+              <div class="library-title">
+                <h2 id="library-title">{{ t('城市库') }}</h2>
+                <p role="status">
+                  {{ scanning ? t('扫描中') : terms.length
+                    ? t('匹配 {matches} / {total} 个城市', { matches: visibleCities.length, total: cities.length })
+                    : cities.length === 1 ? t('共 1 个城市') : t('共 {n} 个城市', { n: cities.length }) }}
+                </p>
+              </div>
+              <div class="library-tools">
+                <div class="library-search">
+                  <Search :size="15" aria-hidden="true" />
+                  <input ref="searchInput" v-model="search" type="search"
+                    :aria-label="t('按城市名或编号查找')" :placeholder="t('按城市名或编号查找')"
+                    @keydown.esc="clearSearch" />
+                  <button v-if="search" type="button" :aria-label="t('清除查找')" @click="clearSearch">
+                    <X :size="14" />
+                  </button>
+                </div>
+                <button v-if="isDesktop()" ref="libraryButton" class="tool-button" type="button"
+                  :disabled="changeDisabled" @click="changeLibrary()">
+                  <FolderOpen :size="15" aria-hidden="true" /> {{ t('选择城市库…') }}
+                </button>
+                <button v-if="libraryPath && libraryPath !== defaultPath" class="tool-button" type="button"
+                  :disabled="changeDisabled" @click="changeLibrary(true)">{{ t('使用默认库') }}</button>
+                <button class="tool-button" type="button" :disabled="scanning || switching" :title="t('刷新')" @click="refreshCities">
+                  <RefreshCw :size="15" aria-hidden="true" /> {{ t('刷新') }}
+                </button>
+              </div>
+            </header>
+
+            <small v-if="libraryPath" class="library-path">{{ t('城市库目录') }} · {{ libraryPath }}</small>
+
+            <p v-if="selectionError" class="library-notice" role="alert">{{ selectionError }}</p>
+            <div v-if="libraryError" class="library-notice" role="alert">
+              <span>{{ t('城市库读取失败') }} · {{ libraryError }}</span>
+              <button type="button" class="tool-button" :disabled="changeDisabled" @click="refreshCities">{{ t('重试') }}</button>
+            </div>
+            <p v-else-if="!scanning && !cities.length && !terms.length" class="library-notice">
+              {{ t('城市库为空，可新建城市或导入城市包。') }}
             </p>
-            <small v-if="libraryPath" class="library-path">{{ libraryPath }}</small>
-          </div>
-          <div class="library-actions">
-            <div class="library-search">
-              <Search :size="15" aria-hidden="true" />
-              <input ref="searchInput" v-model="search" type="search"
-                :aria-label="t('按城市名或编号查找')" :placeholder="t('按城市名或编号查找')"
-                @keydown.esc="clearSearch" />
-              <button v-if="search" type="button" :aria-label="t('清除查找')" @click="clearSearch">
-                <X :size="14" />
+            <div v-else-if="!scanning && terms.length && !visibleCities.length" class="library-notice">
+              <span>{{ t('没有匹配的城市') }}</span>
+              <button type="button" class="tool-button" @click="clearSearch">{{ t('显示全部城市') }}</button>
+            </div>
+
+            <div class="city-grid">
+              <RouterLink
+                v-for="city in visibleCities"
+                :key="city.id"
+                class="city-card"
+                :to="studioLocation(city.id)"
+              >
+                <div class="city-mark" aria-hidden="true"><MapIcon :size="20" /></div>
+                <div class="city-body">
+                  <div class="city-title">
+                    <strong>{{ city.name }}</strong>
+                    <span class="city-id">{{ city.id }}</span>
+                  </div>
+                  <div class="city-meta">
+                    <span>{{ city.stationCount }} {{ t('站点') }}</span>
+                    <span>{{ city.lineCount }} {{ t('线路') }}</span>
+                  </div>
+                </div>
+                <ArrowRight class="city-open" :size="16" aria-hidden="true" />
+              </RouterLink>
+
+              <RouterLink
+                v-if="!terms.length && (!isDesktop() || canWrite)"
+                class="city-card city-card-new"
+                :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'"
+              >
+                <div class="city-mark" aria-hidden="true"><Plus :size="20" /></div>
+                <div class="city-body">
+                  <div class="city-title">
+                    <strong>{{ t('新建城市') }}</strong>
+                    <span class="city-id">new</span>
+                  </div>
+                  <p>{{ t('创建空白地图并进入创作模式') }}</p>
+                </div>
+              </RouterLink>
+
+              <button
+                v-if="!terms.length && (!isDesktop() || canWrite)"
+                type="button"
+                class="city-card city-card-new"
+                @click="openImport"
+              >
+                <div class="city-mark" aria-hidden="true"><Upload :size="20" /></div>
+                <div class="city-body">
+                  <div class="city-title">
+                    <strong>{{ t('导入城市包') }}</strong>
+                    <span class="city-id">cuc5</span>
+                  </div>
+                  <p>{{ t('从文件或城市库导入') }}</p>
+                </div>
               </button>
             </div>
-            <button class="ghost-action" type="button" :disabled="isDesktop() && !canWrite" @click="openImport">
-              <Upload :size="15" />
-              {{ t('导入城市包') }}
-            </button>
-            <button v-if="isDesktop()" ref="libraryButton" class="ghost-action select-library" type="button" :disabled="changeDisabled" @click="changeLibrary()">
-              <FolderOpen :size="15" aria-hidden="true" /> {{ t('选择城市库…') }}
-            </button>
-            <button v-if="libraryPath && libraryPath !== defaultPath" class="ghost-action default-library" type="button"
-              :disabled="changeDisabled" @click="changeLibrary(true)">{{ t('使用默认库') }}</button>
-          </div>
-        </div>
+          </section>
+        </main>
 
-        <p v-if="selectionError" class="library-no-results" role="alert">{{ selectionError }}</p>
-        <div v-if="libraryError" class="library-no-results" role="alert">
-          <p>{{ t('城市库读取失败') }} · {{ libraryError }}</p>
-          <button type="button" class="ghost-action" :disabled="changeDisabled" @click="refreshCities">{{ t('重试') }}</button>
-        </div>
-        <p v-else-if="!scanning && !cities.length && !terms.length" class="library-no-results">{{ t('城市库为空，可新建城市或导入城市包。') }}</p>
-        <div v-else-if="!scanning && terms.length && !visibleCities.length" class="library-no-results">
-          <p>{{ t('没有匹配的城市') }}</p>
-          <button type="button" class="ghost-action" @click="clearSearch">{{ t('显示全部城市') }}</button>
-        </div>
-        <div class="city-grid">
-          <RouterLink
-            v-for="(city, index) in visibleCities"
-            :key="city.id"
-            class="city-card"
-            :to="studioLocation(city.id)"
-          >
-            <div class="city-thumb city-thumb-demo" :class="`accent-${index % 4}`">
-              <span class="thumb-line l1" />
-              <span class="thumb-line l2" />
-              <span class="thumb-line l3" />
-              <span class="thumb-node n1" />
-              <span class="thumb-node n2" />
-              <span class="thumb-node n3" />
-              <span class="thumb-node n4" />
-            </div>
-            <div class="city-body">
-              <div class="city-title">
-                <strong>{{ city.name }}</strong>
-                <span>{{ city.id }}</span>
-              </div>
-              <p>{{ t('本地城市包副标题', { n: city.nearestX }) }}</p>
-              <div class="city-meta">
-                <span>{{ city.stationCount }} {{ t('站点') }}</span>
-                <span>{{ city.lineCount }} {{ t('线路') }}</span>
-                <span>cuc5</span>
-              </div>
-            </div>
-            <div class="city-open">{{ t('进入预览') }} <ArrowRight :size="14" /></div>
-          </RouterLink>
-
-          <RouterLink
-            v-if="!terms.length && (!isDesktop() || canWrite)"
-            class="city-card empty"
-            :to="isDesktop() ? '/studio?new=1&mode=create' : '/studio'"
-          >
-            <div class="city-thumb city-thumb-empty">
-              <Plus :size="26" />
-            </div>
-            <div class="city-body">
-              <div class="city-title">
-                <strong>{{ t('新建城市') }}</strong>
-                <span>new</span>
-              </div>
-              <p>{{ t('创建空白地图并进入创作模式') }}</p>
-            </div>
-          </RouterLink>
-        </div>
-      </section>
-    </main>
+        <footer class="home-footer">
+          <span>Concept UrbanChain · {{ t('课程设计项目') }}</span>
+          <span class="footer-version">v5.21.0</span>
+        </footer>
+      </div>
+    </div>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
 
@@ -427,13 +419,13 @@ onMounted(refreshCities)
       <div class="import-card">
         <header>
           <div>
-            <span class="eyebrow small"><span /> IMPORT</span>
+            <span class="section-kicker">{{ t('导入') }}</span>
             <h3 id="import-title">{{ t('导入城市包') }}</h3>
           </div>
           <button type="button" class="import-close" :disabled="importBusy" :aria-label="t('关闭')" @click="closeImport">×</button>
         </header>
         <p class="import-hint">{{ t('导入城市包说明') }}</p>
-        <button v-if="isDesktop()" ref="externalButton" type="button" class="ghost-action import-external" autofocus
+        <button v-if="isDesktop()" ref="externalButton" type="button" class="secondary-action import-external" autofocus
           :disabled="importBusy" @click="importFromComputer">
           <FolderOpen :size="15" /> {{ t('从计算机选择文件…') }}
         </button>
@@ -472,160 +464,236 @@ onMounted(refreshCities)
         <p v-if="importError" class="import-error" role="alert">{{ importError }}</p>
       </div>
     </dialog>
-
-    <footer class="home-footer">
-      <span>Concept UrbanChain 5 · {{ t('课程设计项目') }}</span>
-      <span>SceneSnapshot protocol · Canvas 2D · Vue 3</span>
-    </footer>
   </div>
 </template>
 
 <style scoped>
 .home {
-  position: relative;
-  min-height: 100vh;
-  overflow-y: auto;
-  padding: 0 48px;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
-.home-grid {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(rgba(118, 166, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(118, 166, 255, 0.04) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 10%, #000 20%, transparent 90%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 10%, #000 20%, transparent 90%);
+/* ---------- 顶部：产品名居中，导航两侧 ---------- */
+
+.home-topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  min-height: 76px;
+  padding: 0 18px 0 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  z-index: 10;
 }
 
 .home-nav {
-  position: relative;
-  z-index: 2;
-  max-width: 1380px;
-  margin: 0 auto;
-  height: 74px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border);
+  gap: 2px;
+  min-width: 0;
 }
 
-.home-nav-actions {
+.nav-link {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+.nav-link:hover {
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+.nav-link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: none;
+}
+
+.home-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 11px;
+  justify-self: center;
+  min-width: 0;
 }
 
-.version-pill {
-  padding: 5px 9px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  color: var(--text-3);
+.home-brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), #2b8cff);
+  color: #041018;
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.06em;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px -10px rgba(60, 230, 210, 0.9);
+}
+
+.home-brand-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-brand-copy strong {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.home-brand-copy small {
+  color: var(--text-3);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.home-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 2px;
+}
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+.action-link:hover {
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+/* ---------- 可滚动内容 ---------- */
+
+.home-scroll {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.home-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .home-main {
-  position: relative;
-  z-index: 2;
-  max-width: 1380px;
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 56px 0 40px;
+  padding: 36px 32px 24px;
 }
 
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
-  align-items: center;
-  gap: 32px;
-  min-height: 500px;
-}
+/* ---------- 继续工作 ---------- */
 
-.eyebrow {
+.continue {
   display: flex;
   align-items: center;
-  gap: 9px;
-  color: var(--accent);
+  justify-content: space-between;
+  gap: 28px;
+  padding: 28px 30px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px;
+  background: linear-gradient(115deg, var(--surface), var(--surface-2));
+}
+
+.continue-empty {
+  border-left-color: var(--border-strong);
+}
+
+.continue-copy {
+  min-width: 0;
+}
+
+.section-kicker {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  margin-bottom: 20px;
 }
 
-.eyebrow span {
-  width: 26px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent));
+.continue h1 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
-.eyebrow.small {
-  color: var(--text-3);
-  margin-bottom: 10px;
-}
-
-.hero h1 {
-  margin: 0 0 22px;
-  font-size: clamp(42px, 5.8vw, 82px);
-  line-height: 1.04;
-  letter-spacing: -0.035em;
-  font-weight: 600;
-  background: linear-gradient(105deg, #ffffff 0%, #c8f6ef 32%, #a9c6ff 64%, #ffffff 92%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: hero-shimmer 9s ease-in-out infinite;
-}
-
-.hero h1 em {
-  font-style: normal;
-  color: var(--accent);
-  background: none;
-  -webkit-text-fill-color: var(--accent);
-}
-
-@keyframes hero-shimmer {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-.hero p {
-  max-width: 520px;
-  color: var(--text-2);
-  font-size: 14.5px;
-  line-height: 1.9;
-  margin: 0 0 26px;
-}
-
-.hero-actions {
+.continue p {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.continue .dot {
+  color: var(--text-3);
+}
+
+.continue-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 26px;
 }
 
 .primary-action,
-.secondary-action,
-.ghost-action {
+.secondary-action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   height: 38px;
-  padding: 0 15px;
+  padding: 0 16px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 550;
-  transition: var(--transition);
   text-decoration: none;
+  white-space: nowrap;
+  transition: var(--transition);
 }
 
 .primary-action {
   color: #041018;
   background: linear-gradient(135deg, var(--accent), #8af5e8);
-  box-shadow: 0 12px 30px -16px rgba(60, 230, 210, 0.9);
+  box-shadow: 0 10px 26px -16px rgba(60, 230, 210, 0.9);
+}
+
+.primary-action:hover {
+  filter: brightness(1.04);
 }
 
 .primary-action:disabled {
@@ -637,361 +705,301 @@ onMounted(refreshCities)
 .secondary-action {
   color: var(--text);
   border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--surface);
 }
 
 .secondary-action:hover {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--accent);
 }
 
-.ghost-action {
-  height: 34px;
-  color: var(--text-2);
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.ghost-action:hover { color: var(--text); border-color: var(--border-strong); }
-
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.05em;
-}
-
-.hero-meta b { color: var(--text-2); font-weight: 500; }
-
-.hero-visual {
-  position: relative;
-  min-height: 440px;
-  display: grid;
-  place-items: center;
-}
-
-.hero-map {
-  width: 100%;
-  max-width: 620px;
-  filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.45));
-  animation: float-map 8s ease-in-out infinite;
-}
-
-@keyframes float-map {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-.hero-map .road {
-  fill: none;
-  stroke: rgba(154, 186, 230, 0.28);
-  stroke-width: 5;
-  stroke-linecap: round;
-}
-
-.hero-map .road.thin { stroke-width: 2; stroke: rgba(154, 186, 230, 0.14); }
-
-.hero-map .river {
-  fill: none;
-  stroke: rgba(60, 230, 210, 0.2);
-  stroke-width: 18;
-  stroke-linecap: round;
-}
-
-.hero-map .line-a,
-.hero-map .line-b {
-  fill: none;
-  stroke-width: 4.5;
-  stroke-linecap: round;
-  stroke-dasharray: 900;
-  stroke-dashoffset: 900;
-  animation: draw-line 4s ease forwards;
-}
-
-.hero-map .line-a { stroke: url(#heroLineA); }
-.hero-map .line-b { stroke: url(#heroLineB); animation-delay: 0.8s; }
-
-@keyframes draw-line {
-  to { stroke-dashoffset: 0; }
-}
-
-.hero-map .nodes circle {
-  fill: #07111e;
-  stroke: var(--accent);
-  stroke-width: 1.5;
-  filter: drop-shadow(0 0 6px rgba(60, 230, 210, 0.6));
-}
-
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(70px);
+.secondary-action:disabled {
   opacity: 0.45;
-  pointer-events: none;
+  cursor: not-allowed;
 }
 
-.orb-a {
-  width: 300px;
-  height: 300px;
-  top: 8%;
-  left: 18%;
-  background: radial-gradient(circle, rgba(60, 230, 210, 0.5), transparent 68%);
-}
-
-.orb-b {
-  width: 260px;
-  height: 260px;
-  right: 4%;
-  bottom: 6%;
-  background: radial-gradient(circle, rgba(155, 123, 255, 0.45), transparent 68%);
-}
-
-.hero-scan {
-  position: absolute;
-  inset: 4% 8%;
-  border-radius: 40%;
-  border: 1px solid rgba(60, 230, 210, 0.08);
-  pointer-events: none;
-}
-
-.secondary-action { min-width: 0; max-width: 100%; }
-.resume-id { min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-.resume-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ---------- 城市库 ---------- */
 
 .library {
-  margin-top: 42px;
-  padding-top: 28px;
-  border-top: 1px solid var(--border);
+  margin-top: 40px;
 }
 
 .library-head {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+  flex-wrap: wrap;
 }
 
-.library-head h2 {
-  margin: 0 0 5px;
-  font-size: 22px;
-  letter-spacing: -0.02em;
+.library-title h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 620;
+  letter-spacing: -0.015em;
 }
 
-.library-head p {
+.library-title p {
   margin: 0;
   color: var(--text-3);
   font-size: 12px;
 }
 
-.library-path { display: block; color: var(--text-2); overflow-wrap: anywhere; user-select: text; }
-.library-actions, .library-search { display: flex; align-items: center; gap: 8px; }
-.library-actions { flex-wrap: wrap; }
+.library-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .library-search {
-  padding: 0 10px; height: 36px; border: 1px solid var(--border); border-radius: 8px;
-  color: var(--text-2); background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-3);
+  background: var(--surface);
+  transition: var(--transition);
 }
-.library-search:focus-within { border-color: var(--accent); }
+
+.library-search:focus-within {
+  border-color: var(--accent);
+}
+
 .library-search input {
-  width: 10.5rem; min-width: 0; padding: 3px; color: var(--text);
-  font: inherit; font-size: 12px; background: transparent; border: 0;
+  width: 11rem;
+  min-width: 0;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
 }
-.library-search input::-webkit-search-cancel-button { display: none; }
-.library-search button { display: grid; place-items: center; color: var(--text-2); }
-.library-no-results {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px;
-  border: 1px dashed var(--border); border-radius: 10px; color: var(--text-2);
+
+.library-search input::-webkit-search-cancel-button {
+  display: none;
 }
-.library-no-results p { margin: 0; }
+
+.library-search button {
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+
+.tool-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+  background: transparent;
+  transition: var(--transition);
+}
+
+.tool-button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.tool-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.library-path {
+  display: block;
+  margin-top: 10px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.library-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.library-notice p {
+  margin: 0;
+}
 
 .city-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
 }
 
 .city-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 0;
-  min-height: 150px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 15px 16px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
-  overflow: hidden;
-  text-decoration: none;
+  border-radius: 12px;
+  background: var(--surface);
   color: inherit;
+  text-decoration: none;
   transition: var(--transition);
 }
 
 .city-card:hover {
   border-color: var(--border-strong);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
+  background: var(--surface-2);
 }
 
-.city-card.empty { opacity: 0.58; cursor: default; }
-.city-card.empty:hover { transform: none; box-shadow: none; }
-
-.city-thumb {
-  position: relative;
-  min-height: 150px;
-  overflow: hidden;
-  background: #0b1524;
-}
-
-.city-thumb-demo {
-  background:
-    radial-gradient(circle at 70% 30%, rgba(60, 230, 210, 0.16), transparent 55%),
-    linear-gradient(145deg, #0b1524, #111f34);
-}
-
-.city-thumb-demo.accent-1 {
-  background:
-    radial-gradient(circle at 30% 30%, rgba(155, 123, 255, 0.2), transparent 55%),
-    linear-gradient(145deg, #0b1524, #1a1730);
-}
-
-.city-thumb-demo.accent-2 {
-  background:
-    radial-gradient(circle at 60% 60%, rgba(94, 168, 255, 0.2), transparent 55%),
-    linear-gradient(145deg, #0b1524, #101c30);
-}
-
-.city-thumb-demo.accent-3 {
-  background:
-    radial-gradient(circle at 40% 70%, rgba(255, 200, 87, 0.16), transparent 55%),
-    linear-gradient(145deg, #0b1524, #211b12);
-}
-
-.thumb-line {
-  position: absolute;
-  height: 2px;
-  border-radius: 99px;
-  transform-origin: left center;
-}
-
-.thumb-line.l1 { width: 90px; left: 24px; top: 76px; background: #3ce6d2; transform: rotate(-22deg); }
-.thumb-line.l2 { width: 74px; left: 48px; top: 52px; background: #9b7bff; transform: rotate(38deg); }
-.thumb-line.l3 { width: 66px; left: 28px; top: 104px; background: #5ea8ff; transform: rotate(12deg); }
-
-.thumb-node {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #07111e;
-  border: 1.5px solid #dffcf7;
-}
-
-.thumb-node.n1 { left: 22px; top: 72px; }
-.thumb-node.n2 { left: 70px; top: 54px; }
-.thumb-node.n3 { left: 106px; top: 82px; }
-.thumb-node.n4 { left: 56px; top: 108px; }
-
-.city-thumb-empty {
+.city-mark {
+  width: 42px;
+  height: 42px;
+  flex: none;
   display: grid;
   place-items: center;
-  color: var(--text-3);
-  border-right: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .city-body {
-  padding: 16px 18px;
+  flex: 1;
+  min-width: 0;
   display: grid;
-  align-content: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .city-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 
-.city-title strong { font-size: 13px; font-weight: 600; }
+.city-title strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-.city-title span {
-  font-family: var(--font-mono);
-  font-size: 9px;
+.city-id {
+  flex: none;
   color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.city-body p {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 11.5px;
-  line-height: 1.65;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
 }
 
 .city-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-.city-meta span {
-  padding: 2px 7px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  gap: 12px;
   color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .city-open {
-  position: absolute;
-  right: 14px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--accent);
-  font-size: 10.5px;
-  opacity: 0;
-  transform: translateX(-4px);
+  flex: none;
+  color: var(--text-3);
+  opacity: 0.5;
   transition: var(--transition);
 }
 
-.city-card:hover .city-open { opacity: 1; transform: none; }
+.city-card:hover .city-open {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.city-card-new .city-mark {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-3);
+}
+
+.city-card-new p {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+/* ---------- 页脚 ---------- */
 
 .home-footer {
-  position: relative;
-  z-index: 2;
-  max-width: 1380px;
-  margin: 0 auto;
+  flex: none;
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 20px 0 26px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px 32px 26px;
   border-top: 1px solid var(--border);
   color: var(--text-3);
+  font-size: 11px;
+}
+
+.footer-version {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.05em;
 }
 
+/* ---------- 导入弹窗 ---------- */
+
 .import-backdrop {
-  position: fixed; inset: 0; width: 100%; height: 100%;
-  max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: transparent; color: var(--text);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
 }
-.import-backdrop[open] { display: grid; place-items: center; }
-.import-backdrop::backdrop { background: rgba(3, 6, 12, .62); backdrop-filter: blur(8px); }
+
+.import-backdrop[open] {
+  display: grid;
+  place-items: center;
+}
+
+.import-backdrop::backdrop {
+  background: rgba(3, 6, 12, 0.62);
+  backdrop-filter: blur(8px);
+}
 
 .import-card {
   width: min(480px, calc(100vw - 40px));
-  max-height: calc(100dvh - 32px); overflow-y: auto;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   padding: 22px;
-  border-radius: 16px;
   border: 1px solid var(--border-strong);
+  border-radius: 16px;
   background: var(--surface-solid);
   box-shadow: 0 40px 110px -40px rgba(0, 0, 0, 0.9);
 }
@@ -1002,8 +1010,12 @@ onMounted(refreshCities)
   justify-content: space-between;
 }
 
+.import-card .section-kicker {
+  margin-bottom: 6px;
+}
+
 .import-card h3 {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 18px;
   font-weight: 650;
 }
@@ -1030,7 +1042,9 @@ onMounted(refreshCities)
   line-height: 1.6;
 }
 
-.import-external { margin-bottom: 12px; }
+.import-external {
+  margin-bottom: 12px;
+}
 
 .import-list {
   display: flex;
@@ -1045,8 +1059,8 @@ onMounted(refreshCities)
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 9px;
   border: 1px solid var(--border);
+  border-radius: 9px;
   background: var(--surface-2);
   color: var(--text-2);
   text-align: left;
@@ -1069,17 +1083,17 @@ onMounted(refreshCities)
 }
 
 .import-size {
+  color: var(--text-3);
   font-family: var(--font-mono);
   font-size: 9px;
-  color: var(--text-3);
 }
 
 .import-spinner {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
   border: 2px solid var(--border-strong);
   border-top-color: var(--accent);
+  border-radius: 50%;
   animation: spin 0.9s linear infinite;
 }
 
@@ -1095,10 +1109,10 @@ onMounted(refreshCities)
 
 .import-section-title {
   margin: 16px 0 8px;
+  color: var(--text-3);
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--text-3);
 }
 
 .import-error {
@@ -1111,20 +1125,45 @@ onMounted(refreshCities)
   to { transform: rotate(360deg); }
 }
 
-@media (max-width: 980px) {
-  .home { padding: 0 22px; }
-  .hero { grid-template-columns: 1fr; }
-  .hero-visual { min-height: 320px; order: -1; }
-  .city-grid { grid-template-columns: 1fr; }
-  .version-pill { display: none; }
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1080px) {
+  .city-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-brand-copy small { display: none; }
+}
+
+@media (max-width: 820px) {
+  .home-topbar {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 6px 12px;
+    min-height: 0;
+    padding: 10px 14px;
+  }
+  .home-brand {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .home-nav {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .home-actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .home-main { padding: 24px 18px 18px; }
+  .continue { flex-direction: column; align-items: stretch; }
+  .continue-actions { flex-wrap: wrap; }
+  .home-footer { padding: 16px 18px 22px; }
 }
 
 @media (max-width: 620px) {
-  .library-head { align-items: stretch; flex-direction: column; }
+  .action-link span { display: none; }
+  .city-grid { grid-template-columns: 1fr; }
   .library-search { flex: 1 1 10rem; }
   .library-search input { width: 0; flex: 1; }
-  .city-card { grid-template-columns: 1fr; }
-  .city-thumb { min-height: 110px; }
-  .home-footer { flex-direction: column; }
+  .home-footer { flex-direction: column; align-items: flex-start; }
 }
 </style>

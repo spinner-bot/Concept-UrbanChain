@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept UrbanChain · 核心架构说明</title>
+<style>
+  :root {
+    --bg: #060a11;
+    --bg2: #0a1120;
+    --panel: #0d1626;
+    --panel2: #111d31;
+    --text: #e9f1ff;
+    --muted: #9fb0cf;
+    --dim: #66789a;
+    --line: rgba(120, 166, 255, 0.14);
+    --line2: rgba(120, 166, 255, 0.32);
+    --mint: #3ce6d2;
+    --blue: #5ea8ff;
+    --violet: #9b7bff;
+    --amber: #ffc857;
+    --red: #ff6b8a;
+    --green: #5ee6a8;
+    --shadow: 0 30px 80px -50px rgba(0, 0, 0, 0.9);
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    --sans: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  html[data-theme="light"] {
+    --bg: #eef2f8;
+    --bg2: #e6ecf5;
+    --panel: #ffffff;
+    --panel2: #f4f7fb;
+    --text: #101b2c;
+    --muted: #52617a;
+    --dim: #8493a9;
+    --line: rgba(30, 60, 110, 0.12);
+    --line2: rgba(30, 60, 110, 0.26);
+    --mint: #0e9f93;
+    --blue: #2b7fe0;
+    --violet: #6d4de0;
+    --amber: #b7790b;
+    --red: #c23a55;
+    --green: #168a5b;
+    --shadow: 0 24px 60px -40px rgba(18, 27, 43, 0.5);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      radial-gradient(900px 520px at 88% -8%, color-mix(in srgb, var(--mint) 8%, transparent), transparent 62%),
+      radial-gradient(760px 520px at -8% 12%, color-mix(in srgb, var(--violet) 9%, transparent), transparent 62%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 80%);
+    opacity: 0.55;
+    z-index: 0;
+  }
+  a { color: var(--mint); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); font-size: 0.86em; }
+  code {
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--panel2) 70%, transparent);
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  ::selection { background: color-mix(in srgb, var(--mint) 30%, transparent); }
+
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    width: 0;
+    background: linear-gradient(90deg, var(--mint), var(--blue), var(--violet));
+    z-index: 100;
+    transition: width 80ms linear;
+  }
+
+  .layout {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 26px 18px 22px 24px;
+    border-right: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    backdrop-filter: blur(16px);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; margin-bottom: 26px; }
+  .brand-mark {
+    width: 36px; height: 36px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--mint), #2b8cff);
+    color: #041018;
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: 12px;
+    box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--mint) 80%, transparent);
+  }
+  .brand-copy { display: grid; gap: 1px; min-width: 0; }
+  .brand-copy strong { font-size: 13.5px; letter-spacing: 0.01em; }
+  .brand-copy small { color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .toc { display: grid; gap: 2px; }
+  .toc a {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12.5px;
+    text-decoration: none;
+    transition: 160ms ease;
+  }
+  .toc a:hover { color: var(--text); background: var(--panel2); }
+  .toc a.active { color: var(--mint); background: color-mix(in srgb, var(--mint) 9%, transparent); }
+  .toc a .n { flex: none; width: 18px; color: var(--dim); font-family: var(--mono); font-size: 9px; }
+  .toc a.active .n { color: var(--mint); }
+  .toc .sub { padding-left: 27px; font-size: 11.5px; }
+  .sidebar-foot {
+    margin-top: 24px; padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: grid; gap: 10px;
+  }
+  .side-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .side-actions button, .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit; font-size: 11.5px;
+    cursor: pointer;
+    transition: 160ms ease;
+  }
+  .side-actions button:hover, .btn:hover { color: var(--text); border-color: var(--line2); background: var(--panel2); }
+  .side-note { color: var(--dim); font-size: 10.5px; line-height: 1.6; }
+
+  /* ---------- Main ---------- */
+  main { padding: 56px clamp(22px, 5vw, 76px) 90px; min-width: 0; }
+
+  .hero { padding-bottom: 46px; border-bottom: 1px solid var(--line); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 10px;
+    border: 1px solid var(--line2);
+    border-radius: 99px;
+    color: var(--mint);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+  .hero h1 {
+    margin: 20px 0 16px;
+    font-size: clamp(34px, 4.6vw, 58px);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    font-weight: 650;
+  }
+  .hero h1 span {
+    display: block;
+    color: transparent;
+    background-image: linear-gradient(100deg, var(--text) 0%, var(--text) 30%, var(--mint) 62%, var(--violet) 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p.lead { max-width: 760px; margin: 0 0 24px; color: var(--muted); font-size: 14.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .chip {
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 10.5px;
+  }
+  .chip b { color: var(--text); font-weight: 600; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn.primary {
+    color: #041018;
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--mint), #8af5e8);
+    box-shadow: 0 12px 30px -18px color-mix(in srgb, var(--mint) 90%, transparent);
+    font-weight: 600;
+  }
+  .btn.primary:hover { filter: brightness(1.05); color: #041018; }
+
+  section { padding: 54px 0 8px; border-bottom: 1px solid var(--line); }
+  section:last-of-type { border-bottom: 0; }
+  .section-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+  .section-head .num {
+    color: var(--mint);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+  h2 { margin: 0; font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -0.025em; font-weight: 650; }
+  .section-sub { max-width: 820px; margin: 0 0 26px; color: var(--muted); font-size: 13.5px; }
+  h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -0.01em; }
+  h4 { margin: 0 0 6px; font-size: 13px; }
+
+  .grid { display: grid; gap: 14px; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--panel) 86%, transparent);
+    box-shadow: var(--shadow);
+    transition: 180ms ease;
+  }
+  .card:hover { border-color: var(--line2); transform: translateY(-2px); }
+  .card p { margin: 0; color: var(--muted); font-size: 12.8px; }
+  .card p + p { margin-top: 8px; }
+  .card .k { color: var(--text); font-weight: 600; }
+  .card .tag, .tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .principle { border-left: 3px solid var(--mint); }
+  .principle:nth-child(2) { border-left-color: var(--blue); }
+  .principle:nth-child(3) { border-left-color: var(--violet); }
+  .principle strong { display: block; margin-bottom: 4px; font-size: 13.5px; }
+
+  /* Metro / pipeline */
+  .metro {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--panel2) 60%, transparent), transparent 70%),
+      color-mix(in srgb, var(--panel) 88%, transparent);
+  }
+  .metro::before {
+    content: "";
+    position: absolute;
+    left: 36px; right: 36px; top: 50%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--mint), var(--blue), var(--violet));
+    opacity: 0.35;
+  }
+  .stop {
+    position: relative;
+    flex: 1 1 150px;
+    min-width: 140px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--panel);
+    z-index: 1;
+  }
+  .stop::before {
+    content: "";
+    position: absolute;
+    top: -4px; left: 16px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 12px var(--mint);
+  }
+  .stop small { display: block; color: var(--dim); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; }
+  .stop b { display: block; margin: 3px 0; font-size: 13px; }
+  .stop span { color: var(--muted); font-size: 11px; }
+  .stop:nth-child(2)::before { background: var(--blue); box-shadow: 0 0 12px var(--blue); }
+  .stop:nth-child(3)::before { background: var(--violet); box-shadow: 0 0 12px var(--violet); }
+  .stop:nth-child(4)::before { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+  .stop:nth-child(5)::before { background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+  .branch {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin: 10px 0 0 26px;
+    padding-left: 18px;
+    border-left: 2px dashed var(--line2);
+  }
+  .branch .stop { flex: 1 1 130px; }
+  .branch .stop::before { top: 50%; left: -21px; transform: translateY(-50%); }
+  .return-path {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 12px; padding: 10px 14px;
+    border: 1px dashed var(--line2);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 12px;
+    background: color-mix(in srgb, var(--panel2) 50%, transparent);
+  }
+  .return-path b { color: var(--mint); font-family: var(--mono); font-size: 11px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; background: color-mix(in srgb, var(--panel2) 60%, transparent); }
+  tr:last-child td { border-bottom: 0; }
+  td.num { color: var(--mint); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+  td code { white-space: nowrap; }
+
+  /* Module cards */
+  .module {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--panel) 90%, transparent);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .module-head {
+    display: flex; align-items: center; gap: 13px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--mint) 5%, transparent), transparent 55%);
+  }
+  .module-head .idx {
+    width: 34px; height: 34px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    border: 1px solid var(--line2);
+    color: var(--mint);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .module-head h3 { margin: 0; font-size: 17px; }
+  .module-head .role { color: var(--muted); font-size: 12px; }
+  .module-head .tag { margin-left: auto; }
+  .module-body { padding: 20px 22px 22px; }
+  .module-body > p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .module-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+  .module-grid h4 { color: var(--dim); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .points { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.6px; }
+  .points li { margin: 4px 0; }
+  .points li::marker { color: var(--mint); }
+  .facts { display: grid; gap: 7px; }
+  .fact { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; font-size: 11.8px; }
+  .fact dt { color: var(--dim); }
+  .fact dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  summary {
+    cursor: pointer;
+    color: var(--blue);
+    font-size: 12.5px;
+    list-style: none;
+    display: flex; align-items: center; gap: 7px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+"; color: var(--blue); font-family: var(--mono); }
+  details[open] summary::before { content: "−"; }
+  details .qa { margin: 10px 0 0; color: var(--muted); font-size: 12.4px; }
+  details .qa b { color: var(--text); }
+
+  /* Dependency diagram */
+  .dep { display: grid; gap: 6px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--panel) 88%, transparent); }
+  .dep-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .dep-node {
+    padding: 8px 14px;
+    border: 1px solid var(--line2);
+    border-radius: 9px;
+    background: var(--panel2);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text);
+  }
+  .dep-node.accent { border-color: color-mix(in srgb, var(--mint) 55%, transparent); color: var(--mint); }
+  .dep-arrow { text-align: center; color: var(--dim); font-size: 12px; line-height: 1; }
+  .dep-note { text-align: center; color: var(--dim); font-size: 11px; margin-top: 6px; }
+
+  /* Flows */
+  .flow-card { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel) 88%, transparent); }
+  .flow-card h3 { display: flex; align-items: center; gap: 9px; }
+  .flow-card h3 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+  .flow-card:nth-child(2) h3 .dot { background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+  .flow-card:nth-child(3) h3 .dot { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+  .flow-card:nth-child(4) h3 .dot { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .steps { counter-reset: step; margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 8px 10px 8px 34px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12.2px;
+    background: color-mix(in srgb, var(--panel2) 55%, transparent);
+  }
+  .steps li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute; left: 10px; top: 8px;
+    color: var(--mint);
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+  .steps b { color: var(--text); font-weight: 600; }
+
+  /* Decision cards */
+  .decision { border-top: 2px solid var(--mint); }
+  .decision:nth-child(2) { border-top-color: var(--blue); }
+  .decision:nth-child(3) { border-top-color: var(--violet); }
+  .decision:nth-child(4) { border-top-color: var(--amber); }
+  .decision:nth-child(5) { border-top-color: var(--green); }
+  .decision:nth-child(6) { border-top-color: var(--red); }
+  .decision .why { margin-top: 8px; color: var(--dim); font-size: 11.5px; }
+  .decision .why b { color: var(--muted); }
+
+  .pitch {
+    padding: 22px;
+    border: 1px solid var(--line2);
+    border-radius: 14px;
+    background:
+      linear-gradient(120deg, color-mix(in srgb, var(--mint) 7%, transparent), transparent 50%),
+      color-mix(in srgb, var(--panel) 92%, transparent);
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+  .pitch b { color: var(--mint); }
+  .layers { display: grid; gap: 10px; margin-top: 16px; }
+  .layer { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px; background: color-mix(in srgb, var(--panel) 80%, transparent); }
+  .layer .ln { color: var(--mint); font-family: var(--mono); font-size: 11px; }
+  .layer h4 { margin: 0 0 3px; }
+  .layer p { margin: 0; color: var(--muted); font-size: 12.3px; }
+  .qa-list { display: grid; gap: 8px; margin-top: 16px; }
+  .qa-list details { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--panel) 80%, transparent); }
+  .qa-list summary { color: var(--text); font-size: 12.8px; }
+  .qa-list .answer { margin: 8px 0 0; color: var(--muted); font-size: 12.4px; }
+
+  footer { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; color: var(--dim); font-size: 11px; }
+  footer .mono { font-size: 10px; }
+
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 18px 20px; }
+    .toc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toc .sub { display: none; }
+    .sidebar-foot { margin-top: 12px; padding-top: 12px; }
+    .side-note { display: none; }
+    main { padding-top: 36px; }
+    .module-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .toc { grid-template-columns: 1fr; }
+    .metro::before { display: none; }
+    .branch { margin-left: 0; padding-left: 0; border-left: 0; }
+    .branch .stop::before { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; animation: none !important; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    body::before, .sidebar, .progress, .hero-actions, .side-actions { display: none !important; }
+    .layout { display: block; }
+    main { padding: 0; }
+    .card, .module, .flow-card, .pitch, .layer, .qa-list details { break-inside: avoid; box-shadow: none; background: #fff; }
+    section { break-inside: auto; }
+    details { display: block; }
+    details > * { display: block !important; }
+    a { color: #000; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">UC</div>
+      <div class="brand-copy">
+        <strong>Concept UrbanChain</strong>
+        <small>Core Architecture</small>
+      </div>
+    </div>
+
+    <nav class="toc" aria-label="目录">
+      <a href="#overview"><span class="n">01</span>一页看懂</a>
+      <a href="#scope"><span class="n">02</span>代码范围</a>
+      <a href="#layers"><span class="n">03</span>分层架构</a>
+      <a href="#modules"><span class="n">04</span>模块详解</a>
+      <a class="sub" href="#m-ds">ds · 数据结构</a>
+      <a class="sub" href="#m-core">core · 数据模型</a>
+      <a class="sub" href="#m-io">io · 旧格式</a>
+      <a class="sub" href="#m-edit">edit · 编辑内核</a>
+      <a class="sub" href="#m-nav">nav · 导航</a>
+      <a class="sub" href="#m-plan">plan · 规划</a>
+      <a class="sub" href="#m-scene">scene · 场景</a>
+      <a class="sub" href="#m-v5">v5 · 持久化</a>
+      <a class="sub" href="#m-sidecar">sidecar · 集成层</a>
+      <a href="#deps"><span class="n">05</span>模块依赖</a>
+      <a href="#flows"><span class="n">06</span>关键数据流</a>
+      <a href="#decisions"><span class="n">07</span>设计主线</a>
+      <a href="#defense"><span class="n">08</span>答辩讲法</a>
+      <a href="#cheatsheet"><span class="n">09</span>速查表</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="side-actions">
+        <button type="button" id="themeToggle">切换主题</button>
+        <button type="button" id="printButton">打印 / PDF</button>
+      </div>
+      <p class="side-note">范围：C++ 核心（不含 <code>src/ui</code>）。<br>版本 5.23.1 · 答辩材料</p>
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero" id="top">
+      <span class="badge"><i></i> 答辩材料 · C++ CORE</span>
+      <h1>Concept UrbanChain<span>核心架构说明</span></h1>
+      <p class="lead">
+        从城市数据模型到自动规划、时间相关导航、场景快照与城市包持久化。
+        这份说明书只讲“上层”：每个模块负责什么、彼此如何衔接、为什么这样拆分。
+      </p>
+      <div class="chips">
+        <span class="chip"><b>8</b> 个核心模块</span>
+        <span class="chip"><b>~12,100</b> 行核心 C++</span>
+        <span class="chip"><b>4</b> 个静态库</span>
+        <span class="chip"><b>1</b> 条渲染协议</span>
+        <span class="chip">v5.23.1</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn primary" href="#overview">开始阅读</a>
+        <a class="btn" href="#defense">直接看答辩讲法</a>
+      </div>
+    </header>
+
+    <!-- 01 -->
+    <section id="overview">
+      <div class="section-head"><span class="num">01</span><h2>一页看懂</h2></div>
+      <p class="section-sub">
+        记忆主线：<b>用户在 Vue 工作台操作 → 命令经 Tauri 和 sidecar 进入 CitySession → Editor 修改 Network → 规划 / 导航 / 场景读取同一份 Network → SceneSnapshot 回到前端绘制</b>。
+      </p>
+
+      <div class="metro" role="img" aria-label="运行时主链路：Vue 工作台到 Tauri、sidecar、CitySession，再分派到核心模块">
+        <div class="stop"><small>交互层</small><b>Vue 工作台</b><span>web/src · Canvas 2D</span></div>
+        <div class="stop"><small>桌面壳</small><b>Tauri 2</b><span>IPC · 窗口管理</span></div>
+        <div class="stop"><small>协议层</small><b>uc_sidecar</b><span>JSON Lines over stdio</span></div>
+        <div class="stop"><small>会话层</small><b>CitySession</b><span>持有当前城市</span></div>
+        <div class="stop"><small>领域层</small><b>Editor / Network</b><span>业务权威</span></div>
+      </div>
+
+      <div class="branch" aria-label="CitySession 分派到的核心模块">
+        <div class="stop"><small>自动规划</small><b>plan</b><span>权重 / 需求 / 搜索 / 评价</span></div>
+        <div class="stop"><small>导航</small><b>nav</b><span>时间相关 Dijkstra</span></div>
+        <div class="stop"><small>渲染</small><b>scene</b><span>SceneSnapshot</span></div>
+        <div class="stop"><small>持久化</small><b>v5</b><span>城市目录 / cuc5 包</span></div>
+        <div class="stop"><small>基础</small><b>ds</b><span>自写容器与算法</span></div>
+      </div>
+
+      <div class="return-path">
+        <b>SceneSnapshot</b> 序列化为 JSON → 前端 Canvas 绘制 → 用户看到新的城市与线网
+      </div>
+
+      <div class="grid grid-3" style="margin-top:16px">
+        <div class="card principle">
+          <strong>C++ 是业务权威</strong>
+          <p>解析、校验、规划、导航、存档全部在核心完成；Vue 只发命令、收快照，不重复实现业务规则。</p>
+        </div>
+        <div class="card principle">
+          <strong>SceneSnapshot 是唯一渲染契约</strong>
+          <p>业务模型不依赖 Qt 或 Web。场景快照只描述“画什么”，换渲染器不需要改核心。</p>
+        </div>
+        <div class="card principle">
+          <strong>稳定 ID 管引用，下标管性能</strong>
+          <p>站点有稳定外部 ID，线路用数组下标；跨文件引用和内部遍历各取所需。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="scope">
+      <div class="section-head"><span class="num">02</span><h2>代码范围</h2></div>
+      <p class="section-sub">
+        答辩代码细节聚焦 <code>src/</code> 的 C++ 核心。以下 8 个模块是主线；<code>tools/uc_sidecar.cpp</code> 是集成层，讲架构时也会用到。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>模块</th><th>行数</th><th>一句话职责</th><th>构建目标</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>src/ds</code></td><td class="num">757</td><td>自写动态数组、哈希表、堆、并查集、排序、队列、栈</td><td><code>header-only</code></td></tr>
+            <tr><td><code>src/core</code></td><td class="num">1157</td><td>站点 / 地图 / 线路 / 线网 / 样条等业务模型</td><td><code>uc_core</code></td></tr>
+            <tr><td><code>src/io</code></td><td class="num">630</td><td>旧格式 cuc4m / cuc3l 只读导入</td><td><code>uc_core</code></td></tr>
+            <tr><td><code>src/edit</code></td><td class="num">1053</td><td>编辑命令、校验、撤销重做、脏标记</td><td><code>uc_core</code></td></tr>
+            <tr><td><code>src/nav</code></td><td class="num">628</td><td>时间相关最短路、候选路线、不可达诊断</td><td><code>uc_core</code></td></tr>
+            <tr><td><code>src/plan</code></td><td class="num">3827</td><td>权重、OD 需求、走廊、搜索、六目标评价</td><td><code>uc_plan</code></td></tr>
+            <tr><td><code>src/scene</code></td><td class="num">913</td><td>把 Network 构造成平台无关的场景快照</td><td><code>uc_scene</code></td></tr>
+            <tr><td><code>src/v5</code></td><td class="num">3117</td><td>城市格式、目录、cuc5 包、加密、恢复草稿</td><td><code>uc_v5</code></td></tr>
+            <tr><td><code>tools/uc_sidecar.cpp</code></td><td class="num">1506</td><td>JSON Lines 协议适配，连接前端与核心</td><td><code>uc_sidecar</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:14px">
+        <div class="card">
+          <h3>不纳入代码细节答辩</h3>
+          <p><span class="k">src/ui/</span>：可选 Qt Widgets 界面，由 <code>UC_BUILD_GUI</code> 控制；实际发布走 Vue + Tauri + sidecar。</p>
+          <p><span class="k">tests/</span>：C++ 与 Python 测试；属于验证设施。</p>
+          <p><span class="k">web/</span>：TypeScript 前端；讲架构与交互时可以提，但不是 C++ 核心细节。</p>
+        </div>
+        <div class="card">
+          <h3>边界口径</h3>
+          <p>如果老师点到 <code>src/ui/</code>，可以说明：这是早期可选的 Qt 外壳，发布版不使用；核心逻辑在 <code>src/core</code> 等模块中，Qt 和 Vue 都只是它的渲染器。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="layers">
+      <div class="section-head"><span class="num">03</span><h2>分层架构</h2></div>
+      <p class="section-sub">从用户操作到数据落盘，四层各司其职；上层可以替换，下层保持稳定。</p>
+      <div class="layers">
+        <div class="layer">
+          <div class="ln">L1</div>
+          <div><h4>交互层</h4><p>Vue 3 + TypeScript + Canvas 2D；负责界面、相机、绘制与输入。通过 Tauri IPC 与桌面壳通信。</p></div>
+        </div>
+        <div class="layer">
+          <div class="ln">L2</div>
+          <div><h4>协议 / 会话层</h4><p><code>uc_sidecar</code> 用 JSON Lines 收发请求；<code>CitySession</code> 保存当前城市，向上暴露编辑、规划、导航、导入导出等操作。</p></div>
+        </div>
+        <div class="layer">
+          <div class="ln">L3</div>
+          <div><h4>领域层</h4><p><code>Editor</code> 与 <code>Network</code> 是业务权威；<code>plan</code>、<code>nav</code>、<code>scene</code> 读取同一份 Network，分别完成规划、导航和场景构建。</p></div>
+        </div>
+        <div class="layer">
+          <div class="ln">L4</div>
+          <div><h4>基础设施层</h4><p><code>ds</code> 提供手写数据结构；<code>io</code> 兼容旧格式；<code>v5</code> 负责城市目录、cuc5 城市包、加密与恢复草稿。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="modules">
+      <div class="section-head"><span class="num">04</span><h2>模块详解</h2></div>
+      <p class="section-sub">每个模块按「职责 → 关键设计 → 答辩追问」展开。读完后应能说清：它为什么存在、和谁交互、边界在哪。</p>
+
+      <!-- ds -->
+      <article class="module" id="m-ds">
+        <div class="module-head">
+          <div class="idx">01</div>
+          <div><h3>ds · 基础数据结构</h3><div class="role">课程要求的手写容器与算法</div></div>
+          <span class="tag">基础设施 · header-only</span>
+        </div>
+        <div class="module-body">
+          <p>为所有上层模块提供不依赖 STL 容器的数据组织；把「用什么结构、为什么」变成可讲解的设计，而不是隐藏在使用库里。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li><b>DynamicArray</b>：连续存储，容量倍增，均摊插入 O(1)，支持拷贝 / 移动。</li>
+                <li><b>HashMap</b>：链地址法，装载因子 0.75 扩容；字符串 FNV-1a，整数 MurmurHash3 finalizer 混合。</li>
+                <li><b>BinaryMinHeap</b>：数组存储完全二叉树，供 Dijkstra 与 Top-k。</li>
+                <li><b>UnionFind</b>：按秩合并 + 路径压缩，求客运连通分量。</li>
+                <li><b>QuickSort</b>：三数取中，小区间切插入排序；Queue 用头指针 + 定期压缩。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>容器</dt><dd><code>dynamic_array.h</code> · <code>hash_map.h</code> · <code>queue.h</code> · <code>stack.h</code></dd></div>
+                <div class="fact"><dt>算法</dt><dd><code>binary_heap.h</code> · <code>union_find.h</code> · <code>sort.h</code></dd></div>
+                <div class="fact"><dt>使用方</dt><dd>core / plan / nav / v5 全部</dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么不用 STL？</b>课程要求自写数据结构；同时换来确定性内存布局、可讲解的扩容与冲突策略。</p>
+            <p class="qa"><b>各结构用在哪？</b>哈希表和动态数组是全局基础；堆用于 Dijkstra / Top-k；并查集用于客运连通分量；排序用于候选与输出确定性。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- core -->
+      <article class="module" id="m-core">
+        <div class="module-head">
+          <div class="idx">02</div>
+          <div><h3>core · 业务数据模型</h3><div class="role">城市、站点、线路、线网的定义与不变量</div></div>
+          <span class="tag">领域模型 · uc_core</span>
+        </div>
+        <div class="module-body">
+          <p>整个项目的“名词表”。其他模块都是围绕这份模型做编辑、规划、导航、渲染和存档。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li><b>Station</b>：稳定外部 <code>id</code> + 展示名 + 坐标 + <code>creationId</code>；<code>creationId</code> 区分钟点删除后重建的同编号新站。</li>
+                <li><b>Map</b>：站点集合 + 无向带权图 + 背景要素；同时维护邻接矩阵（O(1) 判边）、邻接表（遍历邻居）、边表（统计）与 <code>id → 下标</code> 哈希。</li>
+                <li><b>Line</b>：线路编号 / 名称 / 颜色 + 有序站点下标 + 运营参数（逐区间运行时间、停站时间、分时段发车间隔）。</li>
+                <li><b>Network</b>：Map + 线路集合 + 有向换乘时间；换乘键用 64 位打包（站点 / 上线 / 下线各 21 位）。</li>
+                <li><b>Spline</b>：向心 Catmull-Rom，只用于渲染平滑，不参与导航与规划。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>类型</dt><dd><code>types.h</code> · <code>station.h</code> · <code>line.h</code></dd></div>
+                <div class="fact"><dt>图</dt><dd><code>map.h/.cpp</code> · <code>network.h/.cpp</code></dd></div>
+                <div class="fact"><dt>渲染辅助</dt><dd><code>spline.h/.cpp</code></dd></div>
+                <div class="fact"><dt>不变量</dt><dd>线路是 Map 站点的合法简单路径；换乘记录按有向线路对保存</dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么站点要两个 ID？</b><code>id</code> 给文件、线路、换乘引用；<code>creationId</code> 用来识别“同一个编号但已经是新站”的情况，避免旧基准或旧引用误认。</p>
+            <p class="qa"><b>为什么维护三套图结构？</b>矩阵判边快，邻接表遍历省空间，边表适合统计与成本计算；城市规模下同时维护的代价可接受。</p>
+            <p class="qa"><b>删除线路后下标变了怎么办？</b><code>Network::removeLine</code> 会重排线路编号，并同步重映射换乘表里的线路索引。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- io -->
+      <article class="module" id="m-io">
+        <div class="module-head">
+          <div class="idx">03</div>
+          <div><h3>io · 旧格式兼容</h3><div class="role">cuc4m / cuc3l 只读导入</div></div>
+          <span class="tag">基础设施 · uc_core</span>
+        </div>
+        <div class="module-body">
+          <p>让旧地图和旧线路能被新版本打开，但不把旧格式的复杂度带进主流程。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li>解析旧地图元素、站点与旧线路站序。</li>
+                <li>导入后转换成 v5 的 <code>Map</code> / <code>Network</code>。</li>
+                <li>只读导入，不写回旧格式；旧数据从此进入新模型。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>地图</dt><dd><code>map_io.h/.cpp</code></dd></div>
+                <div class="fact"><dt>线路</dt><dd><code>line_io.h/.cpp</code></dd></div>
+                <div class="fact"><dt>调用方</dt><dd><code>CitySession::importLegacy</code></dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么只读？</b>旧格式不是产品主线，写回会引入双格式维护成本；转换后统一走 v5，边界更清晰。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- edit -->
+      <article class="module" id="m-edit">
+        <div class="module-head">
+          <div class="idx">04</div>
+          <div><h3>edit · 编辑内核</h3><div class="role">所有编辑操作的业务权威</div></div>
+          <span class="tag">领域服务 · uc_core</span>
+        </div>
+        <div class="module-body">
+          <p>前端只发“加站 / 移站 / 加线 / 改时间”等命令；是否合法、如何撤销、是否脏，都由这里决定。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li><code>Editor</code> 持有 <code>Network</code>、<code>CityMeta</code>、撤销 / 重做栈和保存点位置。</li>
+                <li>每次编辑把<b>整份 Network 快照</b>压入撤销栈；<code>savedPosition</code> 与栈深比较得到脏标记。</li>
+                <li>复合操作做成单步撤销：加站并连边、加线并写站序、整体替换线网、批量设置换乘时间。</li>
+                <li>校验站点、线路与整体网络；线路必须是合法简单路径。</li>
+                <li>同高程线状要素相交时插入共享顶点（隐式 Junction）。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>入口</dt><dd><code>editor.h/.cpp</code></dd></div>
+                <div class="fact"><dt>状态</dt><dd><code>Network network_</code> · <code>undo_</code> · <code>redo_</code> · <code>savedPosition_</code></dd></div>
+                <div class="fact"><dt>调用方</dt><dd><code>CitySession</code> / sidecar 命令</dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么用整份快照而不是命令对象？</b>实现简单、撤销正确性强，适合当前城市规模；代价是内存随编辑次数线性增长，未来可换增量命令。</p>
+            <p class="qa"><b>脏标记怎么判断？</b><code>savedPosition_</code> 记录保存时的栈深；撤销 / 重做移动游标，分支编辑会废弃旧的保存点。</p>
+            <p class="qa"><b>复合操作如何保证原子？</b>复合命令在一次调用内完成，失败回滚并只压入一条历史记录。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- nav -->
+      <article class="module" id="m-nav">
+        <div class="module-head">
+          <div class="idx">05</div>
+          <div><h3>nav · 时间相关导航</h3><div class="role">给定出发时刻，求最早到达与候选路线</div></div>
+          <span class="tag">领域服务 · uc_core</span>
+        </div>
+        <div class="module-body">
+          <p>不是静态最短路：等待时间依赖到达站台的时刻，换乘还要加上步行时间。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li>Dijkstra 状态是 <code>(站点, 当前线路)</code>，状态数 = 站点数 × 线路数；用自写二叉堆。</li>
+                <li>上车等待按“到达站台时刻所属发车间隔的一半”估算；换乘加有向步行时间。</li>
+                <li><code>findRoute</code> 单终点；<code>findRoutesFrom</code> 一次 Dijkstra 求到所有站；<code>findCandidates</code> 给最快 + 逐线惩罚 + 换乘惩罚候选。</li>
+                <li><code>diagnoseNoRoute</code> 区分同站、无线路、线网断开、起点未运营、该时刻无完整行程等。</li>
+                <li><code>passengerComponents</code> 用并查集按“线路相邻停靠 + 同站换乘”求客运连通分量。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>入口</dt><dd><code>router.h/.cpp</code></dd></div>
+                <div class="fact"><dt>输出</dt><dd><code>Journey</code> · <code>RouteCandidate</code> · <code>RouteDiagnosis</code></dd></div>
+                <div class="fact"><dt>依赖</dt><dd><code>Network</code> 的线路、区间时间、换乘表</dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么状态要带线路？</b>换乘代价与上下线路相关；只记站点无法区分“在站台上等哪条线”。</p>
+            <p class="qa"><b>等待时间为什么取一半间隔？</b>在均匀发车假设下，随机到达的平均等待是间隔的一半，作为可解释的期望值。</p>
+            <p class="qa"><b>候选路线为什么要惩罚？</b>避免所有候选都是同一条最快路；逐线惩罚和换乘惩罚强制搜索替代走廊。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- plan -->
+      <article class="module" id="m-plan">
+        <div class="module-head">
+          <div class="idx">06</div>
+          <div><h3>plan · 自动规划与六目标评价</h3><div class="role">从站点与需求出发生成线网</div></div>
+          <span class="tag">领域服务 · uc_plan</span>
+        </div>
+        <div class="module-body">
+          <p>规划不是“随机连线”，而是一条从权重、需求、走廊到搜索和评价的流水线；评价与搜索分离，保证最终解释。</p>
+          <div class="module-grid">
+            <div>
+              <h4>流水线</h4>
+              <ul class="points">
+                <li><b>权重</b>：K-means 聚类 + 双距离权重，得到站点权重。</li>
+                <li><b>需求</b>：重力模型 <code>OD<sub>ij</sub> ∝ w<sub>i</sub>w<sub>j</sub> / d<sub>ij</sub><sup>β</sup></code>。</li>
+                <li><b>走廊</b>：按 OD 流量选高流量边，收缩成走廊骨架。</li>
+                <li><b>搜索</b>：候选路径池 + 连通性保持的贪心覆盖 + 局部搜索 + 线路清理。</li>
+                <li><b>评价</b>：对完整线网计算 R1–R6；结构审计独立于指标。</li>
+              </ul>
+              <h4 style="margin-top:12px">六目标</h4>
+              <ul class="points">
+                <li>R1 加权覆盖率 · R2 建设成本 · R3 期望出行时间</li>
+                <li>R4 换乘次数 · R5 绕行度 · R6 过短线路惩罚</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>入口</dt><dd><code>facade.h/.cpp</code> · <code>PlanRequest</code></dd></div>
+                <div class="fact"><dt>权重/需求</dt><dd><code>weights</code> · <code>demand</code> · <code>plan_types</code></dd></div>
+                <div class="fact"><dt>搜索</dt><dd><code>corridor</code> · <code>search</code></dd></div>
+                <div class="fact"><dt>评价</dt><dd><code>evaluator</code> · <code>audit</code></dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>搜索和评价为什么分开？</b>搜索需要快速筛选，用静态指标预筛；最终方案再用完整 OD 计算 R3–R5，避免每次都跑全量。</p>
+            <p class="qa"><b>六目标怎么合成？</b>先统一方向与数值域，再按参数加权；搜索内部另有评分，只用于接受/排序，不等同于最终 R。</p>
+            <p class="qa"><b>贪心会陷入局部最优吗？</b>用多起点、走廊候选、局部搜索和线路清理缓解；同时用固定种子与时间预算保证可复现。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- scene -->
+      <article class="module" id="m-scene">
+        <div class="module-head">
+          <div class="idx">07</div>
+          <div><h3>scene · 场景快照与命中检测</h3><div class="role">业务模型与渲染之间的唯一契约</div></div>
+          <span class="tag">协议 / 视图 · uc_scene</span>
+        </div>
+        <div class="module-body">
+          <p>核心不直接画图，而是输出“画什么”；Vue Canvas 和可选 Qt 渲染器都只消费同一份快照。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li><code>SceneSnapshot</code>：按 z 排序的图层 + 图元（多边形 / 折线 / 圆 / 文字）。</li>
+                <li>图元携带 <code>StyleRole</code> 与 <code>SemanticKind + index</code>，可反查业务对象。</li>
+                <li><code>buildScene</code>：世界坐标 (x, y) 转画布 (x, −y)，生成站点、线路、边、背景与选中态。</li>
+                <li><code>CanvasController</code>：平台无关命中检测；前端与 Qt 都能复用。</li>
+                <li><code>scene_json</code>：快照序列化为 sidecar 协议 JSON。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>类型</dt><dd><code>scene_types.h</code></dd></div>
+                <div class="fact"><dt>构建</dt><dd><code>scene_builder.h/.cpp</code></dd></div>
+                <div class="fact"><dt>输出</dt><dd><code>scene_json.h/.cpp</code></dd></div>
+                <div class="fact"><dt>命中</dt><dd><code>canvas_controller.h/.cpp</code></dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么要有场景快照？</b>业务模型与渲染解耦；换前端、加只读浏览器版或 Qt 版，都只实现“怎么画”。</p>
+            <p class="qa"><b>为什么坐标要取反？</b>地图使用 y 向上的数学坐标，Canvas 使用 y 向下的屏幕坐标；只在构建器里转换一次。</p>
+            <p class="qa"><b>命中检测为什么在 C++？</b>统一规则、可测试，前端和 Qt 不各写一套；<code>semantic</code> 让命中结果直接对应业务对象。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- v5 -->
+      <article class="module" id="m-v5">
+        <div class="module-head">
+          <div class="idx">08</div>
+          <div><h3>v5 · 城市数据与持久化</h3><div class="role">城市目录、cuc5 包、加密与恢复</div></div>
+          <span class="tag">基础设施 · uc_v5</span>
+        </div>
+        <div class="module-body">
+          <p>把内存中的 <code>Network</code> 安全地写进磁盘、打包分发，并在异常退出后恢复。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li><b>城市目录</b>：<code>manifest.json + map.cuc5m + stations.cuc5s + network.cuc5n</code>；发布顺序固定，<b>manifest 最后写</b>作为提交点。</li>
+                <li><b>并发保护</b>：<code>.uc-city.lock</code> 文件锁；保存前比对期望文件，发现“城市已被其他窗口改动”。</li>
+                <li><b>cuc5 单文件包</b>：MSZIP 压缩 + AES-256-CTR 加密 + 密文 CRC-32；带版本号与压缩标志。</li>
+                <li><b>恢复草稿</b>：异常退出时保留可恢复副本，恢复时创建独立城市，不覆盖源城市。</li>
+                <li><b>旧格式</b>：由 <code>io</code> 导入后统一进入 v5 模型。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>编解码</dt><dd><code>city_io</code> · <code>json</code></dd></div>
+                <div class="fact"><dt>目录</dt><dd><code>city_directory</code> · <code>city_file_lock</code></dd></div>
+                <div class="fact"><dt>会话</dt><dd><code>city_session</code></dd></div>
+                <div class="fact"><dt>包/加密</dt><dd><code>package</code> · <code>aes</code> · <code>city_package</code></dd></div>
+                <div class="fact"><dt>恢复/导出</dt><dd><code>recovery_drafts</code> · <code>export_file</code></dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么 manifest 最后写？</b>四个文件不是一次原子替换；先写数据文件，最后写 manifest 作为“提交标记”，中途失败时旧 manifest 仍指向完整的一套数据。</p>
+            <p class="qa"><b>CRC 校验的是什么？</b>密文。解密前先校验，篡改任意字节会被拒绝。</p>
+            <p class="qa"><b>AES-CTR 为什么加密解密同一个函数？</b>CTR 是流密码：密钥流异或，异或两次还原。</p>
+          </details>
+        </div>
+      </article>
+
+      <!-- sidecar -->
+      <article class="module" id="m-sidecar">
+        <div class="module-head">
+          <div class="idx">09</div>
+          <div><h3>sidecar · 协议适配层</h3><div class="role">连接 Vue / Tauri 与 C++ 核心</div></div>
+          <span class="tag">集成层 · uc_sidecar</span>
+        </div>
+        <div class="module-body">
+          <p>不是算法模块，但它是架构里最关键的“桥”：把命令翻译成 C++ 调用，把结果翻译回 JSON。</p>
+          <div class="module-grid">
+            <div>
+              <h4>关键设计</h4>
+              <ul class="points">
+                <li>JSON Lines over stdin/stdout；请求带 <code>id</code> 与 <code>type</code>。</li>
+                <li>响应统一返回 <code>ok / error / scene / state / document</code>。</li>
+                <li>长驻进程持有 <code>CitySession</code>；一次请求处理一个命令。</li>
+                <li>前端意外断开时退出；下次请求由 Tauri 自动重启。</li>
+              </ul>
+            </div>
+            <div>
+              <h4>关键文件</h4>
+              <dl class="facts">
+                <div class="fact"><dt>入口</dt><dd><code>tools/uc_sidecar.cpp</code></dd></div>
+                <div class="fact"><dt>依赖</dt><dd><code>uc_plan</code> · <code>uc_v5</code> · <code>uc_scene</code> · <code>uc_core</code></dd></div>
+                <div class="fact"><dt>前端</dt><dd><code>web/src/api/desktop.ts</code></dd></div>
+              </dl>
+            </div>
+          </div>
+          <details>
+            <summary>答辩追问</summary>
+            <p class="qa"><b>为什么要 sidecar，而不是前端直接调 C++？</b>浏览器不能直接执行本地原生代码；sidecar 把 C++ 作为独立进程隔离，崩溃可重启，协议也可调试。</p>
+            <p class="qa"><b>为什么用 JSON Lines？</b>逐行请求 / 响应，天然支持长驻进程和流式读写；字段可读，便于前端、测试和日志。</p>
+          </details>
+        </div>
+      </article>
+    </section>
+
+    <!-- 05 -->
+    <section id="deps">
+      <div class="section-head"><span class="num">05</span><h2>模块依赖</h2></div>
+      <p class="section-sub">上层依赖下层，反过来不成立；这是能替换前端、能独立测试的根本原因。</p>
+      <div class="dep">
+        <div class="dep-row"><span class="dep-node">交互层 · Vue / Tauri</span></div>
+        <div class="dep-arrow">↓ JSON Lines</div>
+        <div class="dep-row"><span class="dep-node accent">uc_sidecar</span><span class="dep-node accent">CitySession</span></div>
+        <div class="dep-arrow">↓ 调用</div>
+        <div class="dep-row">
+          <span class="dep-node">plan</span>
+          <span class="dep-node">nav</span>
+          <span class="dep-node">scene</span>
+          <span class="dep-node">v5</span>
+          <span class="dep-node">edit</span>
+        </div>
+        <div class="dep-arrow">↓ 依赖</div>
+        <div class="dep-row"><span class="dep-node">core · Map / Network / Line / Station</span><span class="dep-node">io</span></div>
+        <div class="dep-arrow">↓ 依赖</div>
+        <div class="dep-row"><span class="dep-node accent">ds · 手写容器与算法</span></div>
+        <div class="dep-note">依赖方向永远向下：core 不知道 Web，scene 不知道 Qt，plan / nav 不依赖渲染。</div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:14px">
+        <div class="card">
+          <h3>所有权关系</h3>
+          <p><code>CitySession</code> 拥有 <code>Editor</code>；<code>Editor</code> 拥有 <code>Network</code>；<code>Network</code> 拥有 <code>Map</code>、<code>Line[]</code> 和换乘表；<code>Map</code> 拥有站点、边和背景。</p>
+          <p>规划、导航、场景拿到的都是 <b>const Network&amp;</b>，只读，不改文档。</p>
+        </div>
+        <div class="card">
+          <h3>引用关系</h3>
+          <p><code>Station.id</code> 是跨文件、跨线路的稳定引用；<code>Line.stations</code> 存站点数组下标；换乘表用线路下标对。</p>
+          <p>数组下标换性能，稳定 ID 换长期可读性；两者在编辑层同步维护。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="flows">
+      <div class="section-head"><span class="num">06</span><h2>关键数据流</h2></div>
+      <p class="section-sub">四条流程覆盖了答辩最常问的“它到底怎么跑起来”。</p>
+      <div class="grid grid-2">
+        <div class="flow-card">
+          <h3><span class="dot"></span>一次编辑</h3>
+          <ol class="steps">
+            <li>Vue 发出命令，经 Tauri 写入 sidecar。</li>
+            <li><code>CitySession</code> 转交 <code>Editor</code>，先校验参数与不变量。</li>
+            <li><code>Editor</code> 压入撤销快照，修改 <code>Network</code>，更新脏标记。</li>
+            <li><code>scene::buildScene</code> 生成新快照，随响应返回前端。</li>
+            <li>前端 Canvas 重绘；属性面板读取 <code>document</code> 摘要。</li>
+          </ol>
+        </div>
+        <div class="flow-card">
+          <h3><span class="dot"></span>自动规划</h3>
+          <ol class="steps">
+            <li><code>PlanRequest</code> 进入 <code>plan::runPlanning</code>。</li>
+            <li>计算站点权重与重力模型 OD。</li>
+            <li>构建走廊骨架，生成候选路径池。</li>
+            <li>贪心覆盖 + 局部搜索 + 线路清理。</li>
+            <li>完整线网计算 R1–R6，返回方案与对照。</li>
+          </ol>
+        </div>
+        <div class="flow-card">
+          <h3><span class="dot"></span>导航查询</h3>
+          <ol class="steps">
+            <li>起终点、出发时刻进入 <code>Router</code>。</li>
+            <li>状态 <code>(站点, 线路)</code> 上跑时间相关 Dijkstra。</li>
+            <li>等待取半间隔，换乘加步行时间，重建 <code>Journey</code>。</li>
+            <li>生成候选，或输出 <code>RouteDiagnosis</code> 说明不可达原因。</li>
+            <li>前端按区间高亮线路，并标识换乘与起终点。</li>
+          </ol>
+        </div>
+        <div class="flow-card">
+          <h3><span class="dot"></span>保存与加载</h3>
+          <ol class="steps">
+            <li><code>CitySession::saveDirectory</code> 生成四份 JSON。</li>
+            <li>写数据文件，最后写 manifest 作为提交点。</li>
+            <li>单文件导出：MSZIP 压缩 → AES-256-CTR 加密 → 写 CRC。</li>
+            <li>加载时先校验版本 / CRC，再解压解密、解析 JSON。</li>
+            <li>异常退出时，草稿目录保留可恢复副本。</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="decisions">
+      <div class="section-head"><span class="num">07</span><h2>设计主线</h2></div>
+      <p class="section-sub">这六条是“为什么这样设计”的答案，比单个函数更重要。</p>
+      <div class="grid grid-3">
+        <div class="card decision">
+          <h3>C++ 是业务权威</h3>
+          <p>校验、编辑、规划、导航、存档都在核心；前端只做交互和绘制。</p>
+          <p class="why"><b>收益：</b>规则只有一份，Qt / Web 不会产生两套行为。</p>
+        </div>
+        <div class="card decision">
+          <h3>SceneSnapshot 是契约</h3>
+          <p>核心输出平台无关的场景，前端只消费快照。</p>
+          <p class="why"><b>收益：</b>换渲染器不碰业务；只读浏览器版和桌面版共享协议。</p>
+        </div>
+        <div class="card decision">
+          <h3>稳定 ID + 下标</h3>
+          <p>站点用稳定 ID 管长期引用，内部用数组下标换性能。</p>
+          <p class="why"><b>收益：</b>文件可读、跨文件引用稳，同时遍历和命中仍然快。</p>
+        </div>
+        <div class="card decision">
+          <h3>搜索与评价分离</h3>
+          <p>搜索用静态预筛快速迭代，最终方案再算完整 OD 指标。</p>
+          <p class="why"><b>收益：</b>可解释、可复现，指标不会为了搜索速度被简化。</p>
+        </div>
+        <div class="card decision">
+          <h3>原子保存 + 并发检测</h3>
+          <p>先写数据文件，manifest 最后提交；文件锁与期望文件校验发现并发改动。</p>
+          <p class="why"><b>收益：</b>中断不破坏上一版，多窗口不互相覆盖。</p>
+        </div>
+        <div class="card decision">
+          <h3>可复现</h3>
+          <p>固定随机种子、显式时间预算、确定性排序；候选与诊断有明确规则。</p>
+          <p class="why"><b>收益：</b>同一输入能得到同一结果，测试与答辩都能复跑。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 -->
+    <section id="defense">
+      <div class="section-head"><span class="num">08</span><h2>答辩讲法</h2></div>
+      <p class="section-sub">建议自上而下讲：先给全景，再落到模块，最后才根据提问进入代码。</p>
+
+      <div class="pitch">
+        <b>30 秒版本：</b>
+        Concept UrbanChain 是一个城市轨道交通线网规划工作台。前端用 Vue 负责界面与 Canvas 绘制，
+        通过 Tauri 和 JSON Lines 协议驱动一个长驻的 C++ sidecar。C++ 核心用 <code>Network</code> 统一管理地图、线路和换乘，
+        <code>plan</code> 做自动规划与六目标评价，<code>nav</code> 做时间相关导航，<code>scene</code> 把业务模型转成平台无关的场景快照，
+        <code>v5</code> 负责城市目录和加密城市包。所有编辑都经过 <code>Editor</code> 校验并支持撤销，保证前端只是渲染器，业务权威在核心。
+      </div>
+
+      <div class="layers">
+        <div class="layer"><div class="ln">上层</div><div><h4>整体架构与模块关系</h4><p>本页第 1–5 节：四层架构、模块职责、依赖方向、数据流。目标是能画出一张图。</p></div></div>
+        <div class="layer"><div class="ln">中层</div><div><h4>函数 / 类 / 模块业务逻辑</h4><p>每个模块卡片里的“关键设计”和关键文件；能说清入口、输入输出和边界。</p></div></div>
+        <div class="layer"><div class="ln">下层</div><div><h4>具体代码逻辑</h4><p>现场打开文件，按注释和变量作用解释；不要求背下每一行。</p></div></div>
+      </div>
+
+      <div class="qa-list">
+        <details>
+          <summary>这个项目最核心的难点是什么？</summary>
+          <p class="answer">把“可编辑的城市数据、自动规划、时间相关导航、持久化”统一到一套模型上，并让前端只做渲染。难点在模块边界、撤销与保存的一致性、规划评价的可解释性。</p>
+        </details>
+        <details>
+          <summary>为什么用 C++ + Web 前端？</summary>
+          <p class="answer">C++ 承担性能与业务权威，便于展示数据结构和算法；Web 提供更自由的界面与 Canvas 渲染。两者通过 sidecar 协议解耦，崩溃可隔离、可重启。</p>
+        </details>
+        <details>
+          <summary>自写数据结构用在哪里？</summary>
+          <p class="answer">动态数组和哈希表是全局基础；二叉堆用于 Dijkstra 和 Top-k；并查集用于客运连通分量；排序用于候选与确定性输出。</p>
+        </details>
+        <details>
+          <summary>导航为什么不能直接用静态最短路？</summary>
+          <p class="answer">等待时间依赖到达站台的时刻，换乘还依赖上下线路；所以状态要带线路，边权是时间相关的到达时间，而不是固定距离。</p>
+        </details>
+        <details>
+          <summary>自动规划如何保证结果合理？</summary>
+          <p class="answer">先用权重与 OD 需求约束候选，再用连通性保持的贪心覆盖、局部搜索和线路清理；最终用 R1–R6 完整评价，并保留结构与几何审计。</p>
+        </details>
+        <details>
+          <summary>城市数据如何保证不丢？</summary>
+          <p class="answer">目录保存按“数据文件 → manifest”的顺序发布，manifest 是提交点；并发用文件锁和期望文件校验；异常退出有恢复草稿；单文件包有 CRC 校验。</p>
+        </details>
+        <details>
+          <summary>如果城市规模变大，哪里先成为瓶颈？</summary>
+          <p class="answer">撤销栈保存整份 Network 快照，内存会随编辑次数和城市规模增长；其次是全量场景快照的序列化。前者可换增量命令，后者可做增量场景或视口裁剪。</p>
+        </details>
+        <details>
+          <summary>src/ui 是什么？为什么不算核心？</summary>
+          <p class="answer">早期可选的 Qt Widgets 桌面界面，由 CMake 选项控制；实际发布走 Vue + Tauri + sidecar。它和 Vue 一样只是核心的渲染器，所以代码细节答辩不把它当业务核心。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- 09 -->
+    <section id="cheatsheet">
+      <div class="section-head"><span class="num">09</span><h2>速查表</h2></div>
+      <p class="section-sub">临场快速回忆：模块 → 一句话 → 关键入口。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>模块</th><th>一句话</th><th>关键入口</th></tr></thead>
+          <tbody>
+            <tr><td><code>ds</code></td><td>手写容器与算法，支撑所有上层</td><td><code>DynamicArray</code> · <code>HashMap</code> · <code>BinaryMinHeap</code> · <code>UnionFind</code></td></tr>
+            <tr><td><code>core</code></td><td>城市 / 站点 / 线路 / 线网模型</td><td><code>Map</code> · <code>Network</code> · <code>Line</code> · <code>Station</code></td></tr>
+            <tr><td><code>io</code></td><td>旧地图与旧线路只读导入</td><td><code>map_io</code> · <code>line_io</code></td></tr>
+            <tr><td><code>edit</code></td><td>编辑校验、撤销重做与脏标记</td><td><code>Editor</code></td></tr>
+            <tr><td><code>nav</code></td><td>时间相关最短路、候选与诊断</td><td><code>Router</code> · <code>findRoute</code> · <code>findCandidates</code></td></tr>
+            <tr><td><code>plan</code></td><td>权重 / 需求 / 走廊 / 搜索 / 六目标</td><td><code>runPlanning</code> · <code>evaluateNetwork</code></td></tr>
+            <tr><td><code>scene</code></td><td>业务模型转平台无关场景</td><td><code>buildScene</code> · <code>SceneSnapshot</code> · <code>CanvasController</code></td></tr>
+            <tr><td><code>v5</code></td><td>城市目录、cuc5 包、加密、恢复</td><td><code>city_io</code> · <code>CitySession</code> · <code>package</code> · <code>Aes256</code></td></tr>
+            <tr><td><code>sidecar</code></td><td>协议桥，连接前端与核心</td><td><code>uc_sidecar.cpp</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>一句话串起整个项目</h3>
+        <p>
+          <b>Vue 发命令 → sidecar 进 CitySession → Editor 修改 Network → plan / nav / scene 读取同一份线网 → SceneSnapshot 回到前端绘制 → v5 把城市安全写盘或打包。</b>
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      <span>Concept UrbanChain · 核心架构说明 · 答辩材料</span>
+      <span class="mono">scope: src/ (excl. src/ui) · v5.23.1</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+  (() => {
+    const root = document.documentElement;
+    const stored = localStorage.getItem('uc-doc-theme');
+    if (stored === 'light' || stored === 'dark') root.dataset.theme = stored;
+
+    const themeButton = document.getElementById('themeToggle');
+    themeButton.addEventListener('click', () => {
+      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      root.dataset.theme = next;
+      localStorage.setItem('uc-doc-theme', next);
+    });
+
+    document.getElementById('printButton').addEventListener('click', () => {
+      document.querySelectorAll('details').forEach(item => { item.open = true; });
+      window.print();
+    });
+
+    const progress = document.getElementById('progress');
+    const links = Array.from(document.querySelectorAll('.toc a'));
+    const targets = links
+      .map(link => ({ link, section: document.querySelector(link.getAttribute('href')) }))
+      .filter(item => item.section);
+
+    const update = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - doc.clientHeight;
+      progress.style.width = (max > 0 ? (doc.scrollTop / max) * 100 : 0) + '%';
+
+      const probe = window.scrollY + Math.min(220, window.innerHeight * 0.28);
+      let current = targets[0];
+      for (const item of targets) {
+        if (item.section.getBoundingClientRect().top + window.scrollY <= probe) current = item;
+      }
+      if (current) {
+        for (const { link, section } of targets) {
+          link.classList.toggle('active', section === current.section);
+        }
+      }
+    };
+    document.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  })();
+</script>
+</body>
+</html>

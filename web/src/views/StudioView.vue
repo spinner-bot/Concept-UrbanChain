@@ -53,7 +53,7 @@ import {
   type ServicePeriod,
   type WorkspaceState,
 } from '@/api/desktop'
-import type { SceneHighlight } from '@/scene/renderer'
+import type { RouteSegment, SceneHighlight, TransferStop } from '@/scene/renderer'
 import { locale, t, toggleLocale } from '@/i18n'
 import {
   beginEdit,
@@ -195,14 +195,24 @@ const navHighlight = computed<SceneHighlight | null>(() => {
   if (reachMode.value) return { stations: reachStations.value, endpoints: { from: endpoints.from } }
   const route = navRoutes.value[navActive.value]
   if (!route && endpoints.from === undefined && endpoints.to === undefined) return null
-  const lines = new Set<number>()
+  const legs = route?.legs ?? []
+  const segments: RouteSegment[] = []
   const stations = new Set<number>()
-  for (const leg of route?.legs ?? []) {
-    lines.add(leg.line)
+  const transfers: TransferStop[] = []
+  for (let i = 0; i < legs.length; i++) {
+    const leg = legs[i]
+    segments.push({ line: leg.line, from: leg.fromStation, to: leg.toStation })
     stations.add(leg.fromStation)
     stations.add(leg.toStation)
+    if (i > 0 && legs[i - 1].line !== leg.line) {
+      transfers.push({
+        station: leg.fromStation,
+        fromLine: legs[i - 1].line,
+        toLine: leg.line,
+      })
+    }
   }
-  return { lines: [...lines], stations: [...stations], endpoints }
+  return { segments, stations: [...stations], transfers, endpoints }
 })
 
 const draftHint = computed(() => {

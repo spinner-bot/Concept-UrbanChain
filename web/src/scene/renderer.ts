@@ -267,10 +267,236 @@ function findRegionPath(snapshot: SceneSnapshot, camera: Camera): Path2D | null 
   return null
 }
 
+export interface RouteSegment {
+  line: number
+  from: number
+  to: number
+}
+
+export interface TransferStop {
+  station: number
+  fromLine: number
+  toLine: number
+}
+
 export interface SceneHighlight {
+  // 兼容旧调用：整条线路高亮。路线查询优先使用 segments。
   lines?: number[]
+  segments?: RouteSegment[]
   stations?: number[]
+  transfers?: TransferStop[]
   endpoints?: { from?: number; to?: number }
+}
+
+interface PolylinePosition {
+  segment: number
+  t: number
+}
+
+function projectToPolyline(points: number[], x: number, y: number): PolylinePosition {
+  let best: PolylinePosition & { distance: number } = { segment: 0, t: 0, distance: Infinity }
+  for (let i = 2; i + 1 < points.length; i += 2) {
+    const x1 = points[i - 2]
+    const y1 = points[i - 1]
+    const x2 = points[i]
+    const y2 = points[i + 1]
+    const dx = x2 - x1
+    const dy = y2 - y1
+    const lengthSquared = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / lengthSquared))
+    const px = x1 + dx * t
+    const py = y1 + dy * t
+    const distance = (x - px) * (x - px) + (y - py) * (y - py)
+    if (distance < best.distance) best = { segment: i / 2 - 1, t, distance }
+  }
+  return { segment: best.segment, t: best.t }
+}
+
+function slicePolyline(points: number[], a: PolylinePosition, b: PolylinePosition): number[] {
+  let start = a
+  let end = b
+  if (start.segment > end.segment || (start.segment === end.segment && start.t > end.t)) {
+    start = b
+    end = a
+  }
+  const xAt = (position: PolylinePosition) => {
+    const offset = position.segment * 2
+    return points[offset] + (points[offset + 2] - points[offset]) * position.t
+  }
+  const yAt = (position: PolylinePosition) => {
+    const offset = position.segment * 2
+    return points[offset + 1] + (points[offset + 3] - points[offset + 1]) * position.t
+  }
+  const result = [xAt(start), yAt(start)]
+  if (start.segment === end.segment) {
+    result.push(xAt(end), yAt(end))
+    return result
+  }
+  for (let vertex = start.segment + 1; vertex <= end.segment; vertex++) {
+    result.push(points[vertex * 2], points[vertex * 2 + 1])
+  }
+  result.push(xAt(end), yAt(end))
+  return result
+}
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function isLightBackground(background: string): boolean {
+  const match = /^#([0-9a-f]{6})$/i.exec(background.trim())
+  if (!match) return false
+  const value = parseInt(match[1], 16)
+  const r = (value >> 16) & 0xff
+  const g = (value >> 8) & 0xff
+  const b = value & 0xff
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150
+}
+
+function strokeRouteSegment(
+  ctx: CanvasRenderingContext2D,
+  points: number[],
+  camera: Camera,
+  color: string,
+) {
+  pathFromPoints(ctx, points, camera, false)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.globalAlpha = 0.2
+  ctx.lineWidth = 24
+  ctx.stroke()
+  ctx.globalAlpha = 0.95
+  ctx.lineWidth = 7
+  ctx.stroke()
+  ctx.globalAlpha = 0.32
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 1.6
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawTransferGlyph(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  colors: [string, string],
+) {
+  const rotation = prefersReducedMotion ? 0 : (performance.now() / 1000) * 1.1
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate(rotation)
+  ctx.lineCap = 'round'
+
+  const arrow = (end: number, scale: number) => {
+    const tipX = Math.cos(end) * radius
+    const tipY = Math.sin(end) * radius
+    const tangentX = -Math.sin(end)
+    const tangentY = Math.cos(end)
+    const normalX = Math.cos(end)
+    const normalY = Math.sin(end)
+    ctx.beginPath()
+    ctx.moveTo(tipX + tangentX * 1.5 * scale, tipY + tangentY * 1.5 * scale)
+    ctx.lineTo(
+      tipX - tangentX * 4.4 * scale + normalX * 3.1 * scale,
+      tipY - tangentY * 4.4 * scale + normalY * 3.1 * scale,
+    )
+    ctx.lineTo(
+      tipX - tangentX * 4.4 * scale - normalX * 3.1 * scale,
+      tipY - tangentY * 4.4 * scale - normalY * 3.1 * scale,
+    )
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  colors.forEach((color, index) => {
+    const base = index === 0 ? 0.35 : Math.PI + 0.35
+    const end = base + Math.PI - 0.7
+
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.34)'
+    ctx.lineWidth = 3.8
+    ctx.beginPath()
+    ctx.arc(0, 0, radius, base, end)
+    ctx.stroke()
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)'
+    arrow(end, 1.34)
+
+    ctx.strokeStyle = color
+    ctx.lineWidth = 2.2
+    ctx.beginPath()
+    ctx.arc(0, 0, radius, base, end)
+    ctx.stroke()
+    ctx.fillStyle = color
+    arrow(end, 1)
+  })
+  ctx.restore()
+}
+
+function drawTransferMarker(
+  ctx: CanvasRenderingContext2D,
+  marker: StationMarker,
+  light: boolean,
+  colors: [string, string],
+) {
+  const radius = Math.max(marker.radius + 8, 13)
+  ctx.beginPath()
+  ctx.arc(marker.x, marker.y, radius + 5, 0, Math.PI * 2)
+  ctx.fillStyle = light ? 'rgba(183, 121, 11, 0.16)' : 'rgba(255, 200, 87, 0.18)'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(marker.x, marker.y, radius, 0, Math.PI * 2)
+  ctx.fillStyle = '#f8fbff'
+  ctx.fill()
+  ctx.strokeStyle = light ? '#b7790b' : '#ffc857'
+  ctx.lineWidth = 3
+  ctx.stroke()
+  drawTransferGlyph(ctx, marker.x, marker.y, radius * 0.64, colors)
+}
+
+function drawEndpointMarker(
+  ctx: CanvasRenderingContext2D,
+  marker: StationMarker,
+  kind: 'from' | 'to',
+) {
+  const radius = Math.max(marker.radius + 7, 12)
+  const color = kind === 'from' ? '#22c55e' : '#ef4444'
+  const bodyY = marker.y - radius * 1.7
+
+  // 贴地光晕
+  ctx.beginPath()
+  ctx.ellipse(marker.x, marker.y, radius * 0.85, radius * 0.32, 0, 0, Math.PI * 2)
+  ctx.fillStyle = kind === 'from' ? 'rgba(34, 197, 94, 0.24)' : 'rgba(239, 68, 68, 0.24)'
+  ctx.fill()
+
+  // 倒置水滴（尖端落在车站中心）
+  ctx.beginPath()
+  ctx.moveTo(marker.x, marker.y)
+  ctx.bezierCurveTo(
+    marker.x - radius * 0.9, marker.y - radius * 0.9,
+    marker.x - radius, bodyY + radius * 0.25,
+    marker.x - radius, bodyY,
+  )
+  ctx.arc(marker.x, bodyY, radius, Math.PI, 0)
+  ctx.bezierCurveTo(
+    marker.x + radius, bodyY + radius * 0.25,
+    marker.x + radius * 0.9, marker.y - radius * 0.9,
+    marker.x, marker.y,
+  )
+  ctx.closePath()
+  ctx.fillStyle = color
+  ctx.fill()
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 2.5
+  ctx.stroke()
+
+  // 内部白点
+  ctx.beginPath()
+  ctx.arc(marker.x, bodyY, radius * 0.38, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
 }
 
 export function drawScene(
@@ -287,16 +513,18 @@ export function drawScene(
   ctx.clearRect(0, 0, width, height)
   ctx.fillStyle = background
   ctx.fillRect(0, 0, width, height)
+  const light = isLightBackground(background)
 
   const region = findRegionPath(snapshot, camera)
   const clippedRoles = new Set<StyleRole>(['roadOuter', 'roadSurface', 'riverBank', 'riverSurface', 'coast'])
   const stationMarkers = new Map<number, StationMarker>()
+  const stationCenters = new Map<number, [number, number]>()
   const stationLabels = new Map<number, ScenePrimitive>()
   const stationSet = new Set(highlight?.stations)
   const emphasized = new Set(stationSet)
   const endpointMarkers = [
-    { index: highlight?.endpoints?.from, color: '#008b7e' },
-    { index: highlight?.endpoints?.to, color: '#c7680b' },
+    { index: highlight?.endpoints?.from, kind: 'from' as const },
+    { index: highlight?.endpoints?.to, kind: 'to' as const },
   ]
   for (const endpoint of endpointMarkers) {
     if (endpoint.index !== undefined) emphasized.add(endpoint.index)
@@ -318,6 +546,7 @@ export function drawScene(
             index, x, y, radius,
             bounds: { left: x - extent, top: y - extent, right: x + extent, bottom: y + extent },
           })
+          stationCenters.set(index, [primitive.center[0], primitive.center[1]])
         }
       }
       const clipped = clippedRoles.has(primitive.style.role)
@@ -392,26 +621,68 @@ export function drawScene(
   }
 
   if (highlight) {
+    const segmentsByLine = new Map<number, RouteSegment[]>()
+    for (const segment of highlight.segments ?? []) {
+      const list = segmentsByLine.get(segment.line)
+      if (list) list.push(segment)
+      else segmentsByLine.set(segment.line, [segment])
+    }
     const lineSet = new Set(highlight.lines ?? [])
-    if (lineSet.size > 0) {
+    const lineColors = new Map<number, string>()
+    if (segmentsByLine.size > 0 || lineSet.size > 0) {
       for (const layer of snapshot.layers) {
         for (const primitive of layer.primitives) {
           if (
-            primitive.semantic?.kind === 'line' &&
-            primitive.style.role === 'line' &&
-            primitive.points &&
-            lineSet.has(primitive.semantic.index)
+            primitive.semantic?.kind !== 'line' ||
+            primitive.style.role !== 'line' ||
+            !primitive.points
           ) {
+            continue
+          }
+          const index = primitive.semantic.index
+          lineColors.set(index, primitive.style.color ?? '#ffc857')
+          const segments = segmentsByLine.get(index)
+          if (segments) {
+            for (const segment of segments) {
+              const from = stationCenters.get(segment.from)
+              const to = stationCenters.get(segment.to)
+              if (!from || !to) continue
+              const sliced = slicePolyline(
+                primitive.points,
+                projectToPolyline(primitive.points, from[0], from[1]),
+                projectToPolyline(primitive.points, to[0], to[1]),
+              )
+              const color = primitive.style.color ?? '#ffc857'
+              if (sliced.length >= 4) strokeRouteSegment(ctx, sliced, camera, color)
+            }
+          } else if (lineSet.has(index)) {
             pathFromPoints(ctx, primitive.points, camera, false)
-            ctx.strokeStyle = 'rgba(255, 200, 87, 0.38)'
-            ctx.lineWidth = 16
+            ctx.save()
+            ctx.strokeStyle = primitive.style.color ?? '#ffc857'
+            ctx.globalAlpha = 0.28
+            ctx.lineWidth = 20
             ctx.lineCap = 'round'
             ctx.lineJoin = 'round'
             ctx.stroke()
+            ctx.restore()
           }
         }
       }
     }
+    // 区间高亮较宽，重绘站点让沿线中间站保持清晰。
+    for (const layer of snapshot.layers) {
+      for (const primitive of layer.primitives) {
+        if (primitive.kind === 'circle' && primitive.semantic?.kind === 'station') {
+          drawPrimitive(ctx, primitive, camera)
+        }
+      }
+    }
+
+    const overlaid = new Set<number>()
+    for (const endpoint of endpointMarkers) {
+      if (endpoint.index !== undefined) overlaid.add(endpoint.index)
+    }
+    for (const transfer of highlight.transfers ?? []) overlaid.add(transfer.station)
     if (stationSet.size > 0) {
       for (const layer of snapshot.layers) {
         for (const primitive of layer.primitives) {
@@ -419,33 +690,39 @@ export function drawScene(
             primitive.kind === 'circle' &&
             primitive.semantic?.kind === 'station' &&
             primitive.center &&
-            stationSet.has(primitive.semantic.index)
+            stationSet.has(primitive.semantic.index) &&
+            !overlaid.has(primitive.semantic.index)
           ) {
             const [cx, cy] = worldToScreen(camera, primitive.center[0], primitive.center[1])
+            const radius = stationMarkers.get(primitive.semantic.index)?.radius ?? 6
             ctx.beginPath()
-            ctx.arc(cx, cy, 12, 0, Math.PI * 2)
-            ctx.strokeStyle = 'rgba(255, 200, 87, 0.95)'
-            ctx.lineWidth = 2.5
+            ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2)
+            ctx.strokeStyle = light ? 'rgba(183, 121, 11, 0.95)' : 'rgba(255, 200, 87, 0.95)'
+            ctx.lineWidth = 3
             ctx.stroke()
             ctx.beginPath()
-            ctx.arc(cx, cy, 17, 0, Math.PI * 2)
-            ctx.strokeStyle = 'rgba(255, 200, 87, 0.3)'
-            ctx.lineWidth = 1.5
+            ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2)
+            ctx.strokeStyle = light ? 'rgba(183, 121, 11, 0.3)' : 'rgba(255, 200, 87, 0.3)'
+            ctx.lineWidth = 1.8
             ctx.stroke()
           }
         }
       }
     }
+    for (const transfer of highlight.transfers ?? []) {
+      const marker = stationMarkers.get(transfer.station)
+      if (!marker) continue
+      const fallback = light ? '#b7790b' : '#ffc857'
+      drawTransferMarker(ctx, marker, light, [
+        lineColors.get(transfer.fromLine) ?? fallback,
+        lineColors.get(transfer.toLine) ?? fallback,
+      ])
+    }
   }
 
-  for (const { index, color } of endpointMarkers) {
+  for (const { index, kind } of endpointMarkers) {
     const marker = index === undefined ? undefined : stationMarkers.get(index)
-    if (!marker) continue
-    ctx.beginPath()
-    ctx.arc(marker.x, marker.y, marker.radius + 3, 0, Math.PI * 2)
-    ctx.strokeStyle = color
-    ctx.lineWidth = 3
-    ctx.stroke()
+    if (marker) drawEndpointMarker(ctx, marker, kind)
   }
 
   drawStationLabels(

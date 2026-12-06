@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "current": "5.22.2",
+  "current": "5.23.0",
   "updatedAt": "2026-12-06",
   "historyStart": "5.0.0",
   "versions": [
     {
-      "version": "5.22.2",
+      "version": "5.23.0",
       "date": "2026-12-06",
       "channel": "stable",
       "title": "导航区间高亮与起终点标识",

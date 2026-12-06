@@ -1,9 +1,31 @@
 {
   "schemaVersion": 1,
-  "current": "5.21.0",
-  "updatedAt": "2026-12-02",
+  "current": "5.22.0",
+  "updatedAt": "2026-12-06",
   "historyStart": "5.0.0",
   "versions": [
+    {
+      "version": "5.22.0",
+      "date": "2026-12-06",
+      "channel": "stable",
+      "title": "启动器主页与城市库分层",
+      "user": {
+        "summary": "打开软件先进入封面式主页，城市库独立为二级页面。",
+        "highlights": [
+          "主页以产品主视觉和最近城市的继续入口为主，内容更精简。",
+          "城市库成为独立页面，可搜索、切换城市库、新建或导入城市。",
+          "主页背景使用真实城市地图，并随鼠标和动效缓慢变化。"
+        ]
+      },
+      "developer": {
+        "summary": "拆分主页与城市库路由，新增基于 SceneSnapshot 的动画背景组件。",
+        "highlights": [
+          "新增 /library 路由与 LibraryView，主页仅保留启动器职责；工作台返回链接同步指向城市库。",
+          "HomeBackdrop 预渲染场景到低分辨率缓存，30fps 画布漂移与线路光点，支持 prefers-reduced-motion。",
+          "新增艺术字产品名、鼠标视差、聚光、极光与入场动效；深色与浅色主题分别适配。"
+        ]
+      }
+    },
     {
       "version": "5.21.0",
       "date": "2026-12-02",

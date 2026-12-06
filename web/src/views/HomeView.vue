@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
 
     <footer class="cover-footer">
       <span>Concept UrbanChain</span>
-      <span class="footer-version">v5.21.0</span>
+      <span class="footer-version">v5.22.0</span>
     </footer>
 
     <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />

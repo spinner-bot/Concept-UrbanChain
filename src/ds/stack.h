@@ -40,11 +40,16 @@ namespace uc {
 //   - 所有操作都是 O(1)（push 的扩容是均摊 O(1)）。
 // 生命周期：无手写析构；DynamicArray 负责释放元素内存，拷贝/移动语义也由它提供。
 // ---------------------------------------------------------------------------
+
+// [L4] template <class T>：模板声明。T 不是某个具体类型，而是由调用方在编译期指定；
+//      Stack<int> 和 Stack<Line> 会被编译器生成成两个不同的类。
 template <class T>
 class Stack {
 public:
     // [L3] empty：判断栈是否为空。
     // 返回：空返回 true；复杂度 O(1)。
+    // [L4] 函数名后面的 const 表示“这个成员函数不修改对象状态”；
+    //      const Stack 对象也只能调用带 const 的成员函数。
     bool empty() const { return data_.empty(); }
 
     // [L3] size：返回当前元素个数。
@@ -57,6 +62,8 @@ public:
     // 参数：value 是 const 引用，表示只读、不拷贝实参本身；
     //      进入函数后 DynamicArray 会复制一份元素存入数组。
     // 复杂度：均摊 O(1)。
+    // [L4] const T& 是“只读引用”：函数拿到的是调用方对象的别名，
+    //      不会先复制一份再传进来；适合大对象或不想修改实参的场景。
     void push(const T& value) { data_.push_back(value); }
 
     // [L3] push（右值版本）：把一个临时对象/即将销毁的对象“移动”进栈。
@@ -70,6 +77,8 @@ public:
     // 返回：T&，外部可以通过它修改栈顶元素。
     // 异常：空栈时抛 std::out_of_range；调用前应先用 empty() 判断。
     // 复杂度：O(1)。
+    // [L4] 返回类型是 T&（引用）而不是 T（值）：调用方拿到的是栈内元素的别名，
+    //      修改它等于修改栈内元素，也不会产生一次拷贝。
     T& top() {
         if (empty()) {
             throw std::out_of_range("Stack::top on empty stack");
@@ -81,6 +90,7 @@ public:
     // [L3] top（只读版本）：const 对象调用这个重载，返回 const 引用。
     // [L4] const 成员函数承诺“不修改对象状态”；
     //      同一个函数名按对象是否 const 选择不同重载，这叫常量重载。
+    // [L4] 返回 const T&：仍然是引用（不拷贝），但只能读，不能通过它改栈内元素。
     const T& top() const {
         if (empty()) {
             throw std::out_of_range("Stack::top on empty stack");
@@ -104,6 +114,8 @@ private:
     // [L5] 本类小结：Stack 是一个很薄的适配器，真正的内存管理、扩容、
     // 拷贝/移动都在 DynamicArray 里完成。这样既满足“手写数据结构”的要求，
     // 又避免在每个容器里重复处理内存细节。
+    // [L4] 这是“组合”（has-a）而不是继承：Stack 拥有一个 DynamicArray 成员。
+    //      成员对象的生命周期跟随 Stack：不需要 new/delete，Stack 析构时自动析构。
     DynamicArray<T> data_;
 };
 

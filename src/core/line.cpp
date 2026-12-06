@@ -47,6 +47,11 @@ namespace uc {
 
 // [L3] 构造函数：创建一个线路对象。
 // 参数：id 线路编号；name 展示名；color 主题色（0xRRGGBB）。
+// [L4] std::uint32_t 是固定 32 位的无符号整数；颜色用 0xRRGGBB 表示，
+//      不依赖平台 int 的宽度，跨平台读写时更稳定。
+// [L4] 冒号后面是“成员初始化列表”：在进入函数体之前，按成员声明顺序
+//      直接初始化 id_ / name_ / color_。比在函数体里赋值更直接；
+//      如果成员是 const 或引用，也必须用初始化列表。
 // [L4] static_cast<std::string&&>(name) 把形参转成右值引用，
 //      让成员 name_ 直接“搬走”字符串内容，避免一次深拷贝。
 //      形参 name 是按值传入的，函数结束后销毁，不会影响调用方。
@@ -70,21 +75,32 @@ DynamicArray<SectionTime> sectionTimesForStops(const DynamicArray<Index>& oldSto
     // A line is a simple path. Looking up either endpoint also finds a reversed section.
     // [L4] 建立“站点下标 -> 它在旧站序中的位置”的哈希表，
     //      把“两个站是否相邻”的判断从线性扫描降为 O(1)。
+    // [L4] 这是模板实例化：HashMap<键类型, 值类型, 哈希函数类型>。
+    //      第三个参数 IntHash 是一个“函数对象”，负责把整数键散列到桶里。
     HashMap<Index, std::size_t, IntHash> positions(oldStops.size());
+    // [L4] 哈希表插入：set(键, 值)。同一个键再次 set 会覆盖旧值。
     for (std::size_t i = 0; i < oldStops.size(); ++i) positions.set(oldStops[i], i);
     DynamicArray<SectionTime> result;
     for (std::size_t i = 1; i < newStops.size(); ++i) {
+        // [L4] auto* 让编译器根据 find 的返回类型推导出指针类型；
+        //      find 找不到键时返回 nullptr（空指针），所以下一行要先判断非空。
         const auto* a = positions.find(newStops[i - 1]);
         const auto* b = positions.find(newStops[i]);
         SectionTime time;
         // [L4] 正反两个方向都算相邻：
         //      *a + 1 == *b 表示旧站序正向相邻；
         //      *b + 1 == *a 表示旧站序反向相邻（例如线路被反转）。
+        // [L4] 指针出现在 if 条件里表示“是否非空”；&& 是短路求值，
+        //      a 为空时不会继续执行后面的 *a，避免解引用空指针。
         if (a && b && (*a + 1 == *b || *b + 1 == *a)) {
-            // [L4] 取较小的位置作为区间起点：旧区间可能正向也可能是反向。
+            // [L4] *a / *b 是“解引用”：通过指针取出它指向的位置值；
+            //      auto 让编译器推导 section 的类型（这里是 std::size_t）；
+            //      三元表达式 ? : 在两个位置中选较小的。
             const auto section = *a < *b ? *a : *b;
             // [L4] retained = true 表示这个秒数是从旧线路继承来的，不是默认值；
             //      编辑界面可以据此区分“用户设过”和“系统补的默认值”。
+            // [L4] time = {秒数, true} 是“聚合初始化”：按 SectionTime 的成员顺序
+            //      给 seconds 和 retained 赋值，等价于分别写 time.seconds 与 time.retained。
             if (section < oldSeconds.size()) time = {oldSeconds[section], true};
         }
         result.push_back(time);
@@ -102,6 +118,8 @@ DynamicArray<SectionTime> sectionTimesForStops(const DynamicArray<Index>& oldSto
 // 复杂度：O(时段数)；时段数量很小，线性扫描足够。
 int LineOps::headwayAt(double timeSec) const {
     for (std::size_t i = 0; i < headway.size(); ++i) {
+        // [L4] const HeadwayPeriod&：用只读引用访问数组元素，避免复制整个时段结构体；
+        //      & 表示引用，不是取地址（这里读作“period 是 headway[i] 的别名”）。
         const HeadwayPeriod& period = headway[i];
         if (timeSec >= period.startSec && timeSec < period.endSec) {
             return period.headwaySec;
@@ -148,6 +166,11 @@ bool Line::validate(const Map& map, std::string* error) const {
     }
 
     for (int i = 0; i < stationCount(); ++i) {
+        // [L4] i 是 int，而数组下标需要 std::size_t（无符号）。
+        //      static_cast 做显式类型转换，告诉编译器“我知道这里非负”，
+        //      同时避免有符号 / 无符号混用的编译警告。
+        // [L4] Index 是 core/types.h 里的 int 别名，表示站点/线路的数组下标，
+        //      不是站点 ID；写 Index 是为了让“这是个索引”更醒目。
         const Index station = stations_[static_cast<std::size_t>(i)];
         if (station < 0 || station >= map.stationCount()) {
             if (error != nullptr) {
@@ -178,6 +201,8 @@ bool Line::validate(const Map& map, std::string* error) const {
     }
 
     // [L4] 站数 - 1 就是区间数；segmentRunSec 多一个或少一个都说明数据不一致。
+    // [L4] stationCount() 返回 int，-1 后仍是有符号结果；转成 std::size_t
+    //      后再和 segmentRunSec.size()（无符号）比较，避免符号混用。
     const std::size_t expectedSegments = static_cast<std::size_t>(stationCount() - 1);
     if (ops_.segmentRunSec.size() != expectedSegments) {
         if (error != nullptr) {
@@ -209,8 +234,11 @@ bool Line::validate(const Map& map, std::string* error) const {
     }
     // [L4] previousEnd 记录上一时段的终点。
     //      下一段起点早于它，说明时段重叠或没有按时间升序排列。
+    // [L4] 初值 -1 是“哨兵值”：第一个合法时段的 startSec 一定 >= 0，
+    //      所以不会把第一个时段误判成重叠。
     int previousEnd = -1;
     for (std::size_t i = 0; i < ops_.headway.size(); ++i) {
+        // [L4] 同样是只读引用，避免复制 HeadwayPeriod。
         const HeadwayPeriod& period = ops_.headway[i];
         if (period.headwaySec <= 0 || period.startSec >= period.endSec) {
             if (error != nullptr) {

@@ -23,3 +23,6 @@ web/src-tauri/gen/
 data/cities/*
 !data/cities/hetin-landu/
 *.uc-city.lock
+
+# Local scratch / pasted chat records
+temp/

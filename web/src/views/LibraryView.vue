@@ -414,7 +414,7 @@ onMounted(async () => {
 
         <footer class="home-footer">
           <span>Concept UrbanChain · {{ t('课程设计项目') }}</span>
-          <span class="footer-version">v5.23.0</span>
+          <span class="footer-version">v5.23.1</span>
         </footer>
       </div>
     </div>

@@ -1,9 +1,29 @@
 {
   "schemaVersion": 1,
-  "current": "5.23.0",
+  "current": "5.23.1",
   "updatedAt": "2026-12-06",
   "historyStart": "5.0.0",
   "versions": [
+    {
+      "version": "5.23.1",
+      "date": "2026-12-06",
+      "channel": "stable",
+      "title": "预览模式隐藏物理连边",
+      "user": {
+        "summary": "预览模式下不再显示站点之间的物理连边，只看运营线路。",
+        "highlights": [
+          "预览模式隐藏近邻连边，线网视图更干净。",
+          "规划与创作模式保持不变。"
+        ]
+      },
+      "developer": {
+        "summary": "提炼 visibleScene 场景可见性函数，预览模式过滤 edge 图元。",
+        "highlights": [
+          "新增 scene/visibility.ts，统一创作 / 规划 / 预览的图元过滤。",
+          "预览模式过滤 edge；隐藏地图时继续过滤 background，规划模式保持完整。"
+        ]
+      }
+    },
     {
       "version": "5.23.0",
       "date": "2026-12-06",

@@ -18,3 +18,8 @@ web/node_modules/
 web/dist/
 web/src-tauri/target/
 web/src-tauri/gen/
+
+# Runtime city library data; only the bundled example is tracked.
+data/cities/*
+!data/cities/hetin-landu/
+*.uc-city.lock

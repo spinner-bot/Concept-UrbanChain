@@ -1271,7 +1271,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="studio-shell">
     <header class="topbar" data-tauri-drag-region>
-      <RouterLink class="brand brand-link" to="/" :aria-label="t('返回城市库')">
+      <RouterLink class="brand brand-link" to="/library" :aria-label="t('返回城市库')">
         <div class="brand-mark">UC</div>
         <div class="brand-copy">
           <strong>Concept UrbanChain</strong>
@@ -1279,7 +1279,7 @@ onBeforeUnmount(() => {
         </div>
       </RouterLink>
       <div class="crumbs">
-        <RouterLink to="/">{{ t('城市库') }}</RouterLink>
+        <RouterLink to="/library">{{ t('城市库') }}</RouterLink>
         <span>/</span>
         <b>{{ cityName }}</b>
         <span v-if="state?.dirty" class="dirty-dot" role="img"
@@ -1380,7 +1380,7 @@ onBeforeUnmount(() => {
         <div class="empty-card">
           <h2>{{ errorMessage ? t('无法打开城市') : t('空白工作台') }}</h2>
           <p>{{ errorMessage || t('返回城市库新建城市或导入现有地图') }}</p>
-          <RouterLink class="empty-link" to="/">{{ t('返回城市库') }}</RouterLink>
+          <RouterLink class="empty-link" to="/library">{{ t('返回城市库') }}</RouterLink>
         </div>
       </div>
 
@@ -1388,7 +1388,7 @@ onBeforeUnmount(() => {
         <i />
         <template v-if="sessionLost">
           {{ t('编辑进程已退出，请返回城市库查看恢复草稿。') }}
-          <RouterLink class="recover-home" to="/">{{ t('返回城市库') }}</RouterLink>
+          <RouterLink class="recover-home" to="/library">{{ t('返回城市库') }}</RouterLink>
         </template>
         <template v-else>{{ statusText || `${t(modeLabel)} · ${desktop ? 'C++' : t('只读预览')}` }}</template>
       </div>

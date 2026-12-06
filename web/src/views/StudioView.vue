@@ -54,6 +54,7 @@ import {
   type WorkspaceState,
 } from '@/api/desktop'
 import type { RouteSegment, SceneHighlight, TransferStop } from '@/scene/renderer'
+import { visibleScene } from '@/scene/visibility'
 import { locale, t, toggleLocale } from '@/i18n'
 import {
   beginEdit,
@@ -228,29 +229,9 @@ const draftHint = computed(() => {
 
 const canvasBackground = computed(() => (theme.value === 'dark' ? '#080d17' : '#eef2f8'))
 
-// 创作模式只显示背景地图；预览模式可隐藏地图只看线网。
-const displayScene = computed<SceneSnapshot | null>(() => {
-  if (!scene.value) return scene.value
-  const hideNetwork = mode.value === 'create'
-  const hideBackground = mode.value === 'preview' && hideMap.value
-  if (!hideNetwork && !hideBackground) return scene.value
-  return {
-    ...scene.value,
-    layers: scene.value.layers.map((layer) => ({
-      ...layer,
-      primitives: layer.primitives.filter((primitive) => {
-        const kind = primitive.semantic?.kind
-        if (hideNetwork && (kind === 'station' || kind === 'line' || kind === 'edge')) {
-          return false
-        }
-        if (hideBackground && kind === 'background') {
-          return false
-        }
-        return true
-      }),
-    })),
-  }
-})
+// 创作模式只显示背景地图；预览模式隐藏物理连边，可再隐藏地图只看线网。
+const displayScene = computed<SceneSnapshot | null>(() =>
+  visibleScene(scene.value, { mode: mode.value, hideMap: hideMap.value }))
 
 const modeLabel = computed(() => {
   if (mode.value === 'create') return '创作'

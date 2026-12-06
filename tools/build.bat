@@ -23,6 +23,11 @@ if not defined VSPATH (
 )
 
 :have_vs
+rem vcvars calls vswhere internally; add the VS Installer directory to PATH
+rem to avoid the harmless "vswhere.exe not found" warning.
+if exist "C:\Program Files (x86)\Microsoft Visual Studio\Installer" (
+    set "PATH=C:\Program Files (x86)\Microsoft Visual Studio\Installer;%PATH%"
+)
 call "%VSPATH%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>nul
 if errorlevel 1 (
     echo [build] Failed to initialize MSVC environment.
@@ -44,10 +49,28 @@ set "QT_ARG=-DCMAKE_PREFIX_PATH=%QT_PATH%"
 set "PATH=%QT_PATH%\bin;%PATH%"
 :no_qt
 
+set "UC_RETRIED=0"
+
+:uc_configure
 "%CMAKE%" -S "%~dp0.." -B "%~dp0..\build" -G Ninja -DCMAKE_BUILD_TYPE=Release %QT_ARG%
-if errorlevel 1 exit /b 1
+if errorlevel 1 goto :uc_clean_retry
 
 "%CMAKE%" --build "%~dp0..\build"
-if errorlevel 1 exit /b 1
+if errorlevel 1 goto :uc_clean_retry
 
 echo [build] OK
+exit /b 0
+
+:uc_clean_retry
+rem A stale CMake cache may be incompatible with the current CMake/VS environment.
+rem It can fail during configure, or later when ninja re-runs CMake. Clear only
+rem the cache metadata (source and built exe files are untouched) and retry once.
+if "%UC_RETRIED%"=="1" (
+    echo [build] Build failed after clearing the stale CMake cache.
+    exit /b 1
+)
+set "UC_RETRIED=1"
+echo [build] Configure/build failed; clearing stale CMake cache and retrying...
+if exist "%~dp0..\build\CMakeCache.txt" del /f /q "%~dp0..\build\CMakeCache.txt" >nul 2>nul
+if exist "%~dp0..\build\CMakeFiles" rmdir /s /q "%~dp0..\build\CMakeFiles" >nul 2>nul
+goto :uc_configure

@@ -40,11 +40,14 @@ tools\build.bat
 
 :: 单元测试
 build\uc_tests.exe
+
 build\uc_scene_tests.exe
 build\uc_plan_tests.exe
 build\uc_v5_tests.exe
 build\uc_nav_tests.exe
 ```
+
+> 旧 CMake 缓存与当前 VS 环境不兼容时，`tools\build.bat` 会在配置或构建失败后自动清理 `build/CMakeCache.txt` 与 `build/CMakeFiles` 并重试一次；源码与已生成的 exe 不受影响。
 
 ```bash
 cd web

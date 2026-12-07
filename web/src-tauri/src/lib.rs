@@ -48,11 +48,15 @@ fn spawn_sidecar(paths: &RuntimePaths, low_priority: bool, drafts: Option<&Path>
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
         const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x00004000;
+        // 核心是控制台子系统程序；隐藏窗口，避免启动应用时额外弹出一个终端。
+        let mut flags = CREATE_NO_WINDOW;
         if low_priority {
             // 预览计算让位于编辑与绘制，避免抢占界面交互资源。
-            command.creation_flags(BELOW_NORMAL_PRIORITY_CLASS);
+            flags |= BELOW_NORMAL_PRIORITY_CLASS;
         }
+        command.creation_flags(flags);
     }
     let _ = low_priority;
     let mut child = command

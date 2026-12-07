@@ -80,6 +80,22 @@ python3 tools/package_desktop.py web/src-tauri/target/release/concept-urbanchain
 
 Windows 使用对应的 .exe 路径。自定义 Cargo 目标目录或多配置 CMake 构建时，传入实际生成的 release 宿主及核心文件。Windows GNU 构建使用静态 C++ 运行库，并保留 Cargo 在宿主旁生成的 WebView2Loader.dll。打包工具核对平台与架构，生成 out 下带版本号的 ZIP 及 SHA-256。可加 `--no-example` 生成只含程序与说明的包。
 
+### 构建 Windows 安装程序
+
+```bat
+tools\build_installer.bat
+```
+
+生成 `out\Concept UrbanChain 概念都市链 v5.23.1-setup.exe`（NSIS，当前用户安装，无需管理员）。安装器会：
+
+- 安装主程序、`uc_sidecar.exe`、`README.md` 与示例城市；
+- 创建开始菜单和桌面快捷方式，并提供卸载器；
+- 首次安装把示例城市放入用户城市库（已存在则跳过）；
+- 升级前结束正在运行的旧实例，卸载时也先结束进程再删除安装目录；
+- 保留 `%LOCALAPPDATA%\com.concept.urbanchain` 下的用户城市库，不随卸载删除。
+
+需要 Visual Studio 2022、Node、Rust，以及 NSIS（Tauri 缓存或系统安装均可）。
+
 ## 工作台
 
 1. 首页城市库读取当前用户的城市目录，开发启动器沿用工程的 `data/cities`。可导入 `.cuc5` 城市包或旧格式

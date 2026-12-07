@@ -26,3 +26,6 @@ data/cities/*
 
 # Local scratch / pasted chat records
 temp/
+
+# Generated sidecar copy for installer builds
+web/src-tauri/binaries/
